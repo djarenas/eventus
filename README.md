@@ -108,16 +108,34 @@ Issues, use cases, and contributions are warmly welcomed.
 
 ## Installation
 
-Once published to PyPI:
+### From PyPI (when released)
 
 ```bash
 pip install eventus
 ```
 
-Until then, install the latest from source:
+### From source
+
+Install the latest development version from GitHub:
 
 ```bash
 pip install git+https://github.com/djarenas/eventus.git
+```
+
+### For development
+
+If you want to develop locally:
+
+```bash
+git clone https://github.com/djarenas/eventus.git
+cd eventus
+pip install -e ".[dev]"
+```
+
+Run tests to verify installation:
+
+```bash
+pytest -v
 ```
 
 ---

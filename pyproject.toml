@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
-    { name = "Daniel J. Arenas"},
+    { name = "Daniel J. Arenas", email = "eventus.python@gmail.com" }
 ]
 keywords = [
     "longitudinal",

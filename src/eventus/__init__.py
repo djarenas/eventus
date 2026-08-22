@@ -108,8 +108,7 @@ from eventus.visualizers.violins.arrays_violin_plotter import ArraysViolinPlotte
 from eventus.visualizers.violins.episode_coverage_violin_plotter import EpisodeCoverageViolinPlotter
 from eventus.visualizers.violins.episode_duration_violin_plotter import EpisodeDurationViolinPlotter
 
-from importlib.metadata import version as _version
-__version__ = _version("eventus")
+from eventus.__about__ import __version__
 
 __all__ = [
     # Types
