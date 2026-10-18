@@ -2,15 +2,16 @@
 
 **`eventus`** is an object-oriented Python framework for longitudinal
 cohort analysis of entities that experience episodes and events within
-defined observation periods. It turns messy temporal data — hospitalization
-records, administrative claims, and the like — into validated, typed objects
+defined observation periods. Temporal data can be messy and hard to 
+clean in reproducible and easily-auditable pipelines. This package's 
+purpose is to address those problems by turning temporal data (such as 
+hospitalization records, administrative claims, and the like) into validated, typed objects
 that can be carried through analysis pipelines. Cleaners and analyzers are
 fully reproducible and auditable: every cleaning and analytical decision is
 declared in a versioned configuration file rather than buried in a script.
 Beyond cleaning, `eventus` defines an algebra for combining event, episode,
-and observation-period objects — design rules in the intermediate objects
-govern how they compose. And because results are themselves typed objects,
-downstream work like plotting draws on validated data without re-checking it.
+and observation-period objects. It also has specific design rules in the intermediate objects
+on how they compose and how they can be consumed by other classes. And because results are themselves typed objects, downstream work like plotting draws on validated data without re-checking it.
 
 ## Core concepts
 
@@ -27,13 +28,13 @@ between them is what the whole framework is built on:
   or episodes recorded at all (e.g. the 2022 calendar year, or the window
   between someone's 18th and 21st birthdays).
 
-An **entity** is whoever (or whatever) these belong to — a patient, a member,
+An **entity** is whoever (or whatever) these belong to: a patient, a member,
 a device.
 
 ### What makes up an event (or episode)
 
-`eventus` asks you to declare, up front, what your data *means*. You give
-the stream a single **identity** — a label naming what kind of thing it is,
+The package asks you to declare, up front, what your data *means*. You give
+the stream a single **identity**; for example, a label naming what kind of thing it is,
 such as `ed_visit`. This is not a column in your data; it is a name you
 assign to the stream as a whole.
 
@@ -58,31 +59,33 @@ date — because it spans an interval rather than marking a point.
 Declaring "defines" versus "describes" explicitly is what lets `eventus`
 clean and combine these objects safely: it knows that two records differing
 only in a descriptor are the same occurrence, while two records differing in
-a defining column are genuinely distinct.
+a defining column are genuinely distinct. For example, two records having 
+a different ICD10 diagnosis (a descriptor); vs two records differing in start dates (defining).
 
 ### Is this package a good fit for you?
 
 `eventus` is likely a good fit if you need auditable, reproducible
 longitudinal analysis — especially across many datasets, or across many
 reasonable analytical variations of the same study (sensitivity and
-multiverse analyses), where every cleaning, analytical, and visual
+multiverse analyses). These are types of analyses where every cleaning, analytical, and visual
 decision should be declared and versioned. For a single quick exploratory
 pass on one clean dataset, a direct `pandas` script may serve you better;
-`eventus` trades a little upfront ceremony for guarantees, audit trails,
-and reproducibility that pay off at scale.
+`eventus` trades a little upfront investment for guarantees, audit trails,
+and reproducibility that pay off at scale. 
 
-It doesn't claim everyone should work this way — but it shows that an
+From personal experience, this 
+package could also be good for you if you do analysis that may have 
+to be revisited years later. Instead of saving all your scripts and little tweaks
+that you ran at different times, you can save the eventus version and the config files (which are easier for you and your non-technical collaborators to read).
+
+I make no claim that everyone should work this way. I just hope to show that an
 object-oriented approach can earn its keep for some data scientists.
 
 ### Not limited to claims or hospitalization data
 
-`eventus` is domain-agnostic: the same pipeline handles insurance
-enrollment gaps, inpatient hospitalization coverage, vaccination
-sequences, and emergency department visit patterns without modification.
-It is designed for researchers who need to combine episode coverage
-analysis, event statistics, and temporal co-occurrence inference in a
-single auditable workflow — where every decision from schema declaration
-to final figure is documented, validated, and reproducible.
+`eventus` is not meant to be health-specific. The examples here use claims and hospital data, but the same objects handle any entity with events and episodes over time. The two main contributors
+are a trained physicist and an engineer; although hospitalization data was the original motivator
+to do this package, it was written with other engineering applications in mind.
 
 ---
 
@@ -93,8 +96,8 @@ the ten vignettes reproduce their published results — but the API is still
 stabilizing and may change between 0.x releases. It is ready to use and to
 build on; it is not yet frozen.
 
-The design — validated typed objects, the layered pipeline, and the composable
-algebra over episodes and events — is stable. Currently staged for upcoming
+The design is stable: validated typed objects, the layered pipeline, composable
+algebra over episodes and events, etc. Currently staged for upcoming
 releases:
 
 - Bootstrap confidence intervals for co-occurrence measures (analytical CIs available now)
@@ -102,7 +105,7 @@ releases:
 - Sequential-dependency analysis (Markov-chain characterization of event ordering)
 - Descriptor-based filtering and interactive visualization
 
-Issues, use cases, and contributions are warmly welcomed.
+Issues, use cases, and contributions are super welcome.
 
 ---
 
