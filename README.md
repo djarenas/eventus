@@ -13,6 +13,10 @@ Beyond cleaning, `eventus` defines an algebra for combining event, episode,
 and observation-period objects. It also has specific design rules in the intermediate objects
 on how they compose and how they can be consumed by other classes. And because results are themselves typed objects, downstream work like plotting draws on validated data without re-checking it.
 
+- **Install:** `pip install eventus` · [PyPI](https://pypi.org/project/eventus/)
+- **Source:** [GitHub](https://github.com/djarenas/eventus)
+- **Docs and vignettes:** [djarenas.github.io](https://djarenas.github.io/)
+
 ## Core concepts
 
 Three kinds of object sit at the center of `eventus`. The distinction
@@ -111,7 +115,7 @@ Issues, use cases, and contributions are super welcome.
 
 ## Installation
 
-### From PyPI (when released)
+### From PyPI
 
 ```bash
 pip install eventus
