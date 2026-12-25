@@ -336,7 +336,14 @@ class ObsPeriodPerEntity(EpisodesPerEntity):
             episodes.semantics.entity_id_col,
         )
 
-        obj = cls(df, episodes.semantics, identity=identity)
+        # Defining and descriptor columns describe episodes, not the period
+        semantics = EpisodeSemantics(
+            identity       = episodes.semantics.identity,
+            entity_id_col  = episodes.semantics.entity_id_col,
+            start_time_col = episodes.semantics.start_time_col,
+            end_time_col   = episodes.semantics.end_time_col,
+        )
+        obj = cls(df, semantics, identity=identity)
         obj._construction_path = "construct_from_episodes"
         return obj
 

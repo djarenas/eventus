@@ -24,7 +24,6 @@ __all__ = [
     "EpisodeCoverageSummary",
     "EpisodeDurationResult",
     "EpisodeEventInteractionResult",    
-    "EventEpisodeResult",
     "EventResult",
     "EventResultVolume",
     "EventResultTiming",

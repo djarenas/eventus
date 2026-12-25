@@ -222,6 +222,21 @@ class EpisodesCleaner:
         bad_causality = df[en] < df[sc]
         if bad_causality.any():
             if cfg.causality_check == "swap":
+                # Step 5 ran before the swap, so recheck the limits here
+                too_early = bad_causality & (df[en] < floor)
+                too_late  = bad_causality & ~too_early & (df[sc] > ceiling)
+                for mask, reason in [
+                    (too_early, _REASON_BEFORE_FLOOR),
+                    (too_late,  _REASON_AFTER_CEILING),
+                ]:
+                    if mask.any():
+                        bad = df[mask].copy()
+                        bad["_rejection_reason"] = reason
+                        rejected_frames.append(bad)
+                in_range      = ~(too_early | too_late)
+                df            = df[in_range].copy()
+                bad_causality = bad_causality[in_range]
+
                 modified = df[bad_causality].copy()
                 modified["_rejection_reason"] = _REASON_CAUSALITY_SWAPPED
                 modified_frames.append(modified)
