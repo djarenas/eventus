@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Merging and consolidating no longer drop rows with a blank
+  `also_defined_by` column. These rows are now kept and never merged.
+- `EpisodesCleaner` with `causality_check: swap` rechecks `date_floor` and
+  `date_ceiling` after the swap. Rows outside the limits are rejected.
+- `ObsPeriodPerEntity.construct_from_episodes()` works when the episodes
+  have `also_defined_by` columns.
+- Removed `EventEpisodeResult`, which does not exist, from
+  `eventus.intermediates.__all__`.
+
+### Development
+- Tests are organized into subfolders that mirror the package.
+- Vignette tests fail, instead of skipping, when their data is missing.
+
 ## [0.1.0] - 2026-08-22
 
 ### Added
