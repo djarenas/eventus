@@ -157,7 +157,14 @@ def merge_overlapping_episodes(
     gap_threshold = pd.Timedelta(days=merge_cfg.meaningful_gap_days)
     merged_rows   = []
 
-    for group_values, group in df.groupby(group_cols, sort=False):
+    # A blank defining column matches nothing, so each such row is its
+    # own group
+    has_blank = df[group_cols[1:]].isna().any(axis=1)
+    row_key   = np.where(has_blank, np.arange(len(df)), -1)
+
+    for group_values, group in df.groupby(
+        [*group_cols, row_key], sort=False, dropna=False
+    ):
         # Reconstruct group key for also_defined_by columns
         if isinstance(group_values, tuple):
             entity    = group_values[0]

@@ -323,7 +323,14 @@ class EventsCleaner:
 
         consolidated = []
 
-        for group_values, group in df.groupby(group_cols, sort=False):
+        # A blank defining column matches nothing, so each such row is its
+        # own group
+        has_blank = df[group_cols[2:]].isna().any(axis=1)
+        row_key   = np.where(has_blank, np.arange(len(df)), -1)
+
+        for group_values, group in df.groupby(
+            [*group_cols, row_key], sort=False, dropna=False
+        ):
             if isinstance(group_values, tuple):
                 row = dict(zip(group_cols, group_values))
             else:
