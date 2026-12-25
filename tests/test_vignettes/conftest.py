@@ -5,9 +5,8 @@ and assert the exact numbers reported in the manuscript and README. They
 are integration smoke tests: their job is to catch regressions where a
 change silently shifts a published result.
 
-All tests are skipped automatically if the vignette data directory is not
-present (e.g. in a minimal install that excludes vignettes), so the suite
-never fails for the wrong reason.
+All tests fail if the vignette data is missing, so a wrong path cannot
+pass unnoticed.
 """
 from __future__ import annotations
 
@@ -25,9 +24,9 @@ DATA = VIGNETTES / "data"
 
 
 def _require(path: pathlib.Path) -> pathlib.Path:
-    """Skip the test cleanly if a required vignette asset is missing."""
+    """Fail the test if a required vignette asset is missing."""
     if not path.exists():
-        pytest.skip(f"vignette asset not found: {path.relative_to(REPO_ROOT)}")
+        pytest.fail(f"vignette asset not found: {path.relative_to(REPO_ROOT)}")
     return path
 
 
