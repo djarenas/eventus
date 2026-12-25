@@ -17,9 +17,9 @@ import pytest
 
 # ---------------------------------------------------------------------------
 # Locate the vignette assets relative to the repo root.
-# tests/ lives at <repo>/tests, vignettes at <repo>/vignettes.
+# This file is in <repo>/tests/test_vignettes, vignettes at <repo>/vignettes.
 # ---------------------------------------------------------------------------
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 VIGNETTES = REPO_ROOT / "vignettes"
 DATA = VIGNETTES / "data"
 
