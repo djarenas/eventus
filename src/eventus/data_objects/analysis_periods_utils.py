@@ -4,39 +4,19 @@ The date arithmetic behind the ways to build AnalysisPeriods.
 """
 from __future__ import annotations
 
-import numbers
 import warnings
 
 import pandas as pd
 
 import eventus.data_objects.data_objects_utils as utils
+from eventus.data_objects.offset_utils import validate_whole_number
 from eventus.date_utils import read_dates
-
-VALID_UNITS = ("days", "months", "years")
 
 # The oldest age that is accepted, in each unit
 _MAX_AGE = {"months": 1440, "years": 120}
 
 
 # ── Checks ────────────────────────────────────────────────────────────────
-
-
-def validate_offsets(
-    offset_start, offset_end, unit, error_prefix: str
-) -> None:
-    """Raise if the offsets are not whole numbers in order."""
-    if unit not in VALID_UNITS:
-        raise ValueError(
-            f"{error_prefix}: unit must be one of {list(VALID_UNITS)}, "
-            f"got {unit!r}"
-        )
-    _validate_whole_number(offset_start, "offset_start", error_prefix)
-    _validate_whole_number(offset_end, "offset_end", error_prefix)
-    if offset_start > offset_end:
-        raise ValueError(
-            f"{error_prefix}: offset_start ({offset_start}) must not be "
-            f"after offset_end ({offset_end})"
-        )
 
 
 def validate_ages(age_start, age_end, age_unit, error_prefix: str) -> None:
@@ -47,7 +27,7 @@ def validate_ages(age_start, age_end, age_unit, error_prefix: str) -> None:
             f"got {age_unit!r}"
         )
     for name, age in [("age_start", age_start), ("age_end", age_end)]:
-        _validate_whole_number(age, name, error_prefix)
+        validate_whole_number(age, name, error_prefix)
         if not 0 <= age <= _MAX_AGE[age_unit]:
             raise ValueError(
                 f"{error_prefix}: {name} must be between 0 and "
@@ -57,15 +37,6 @@ def validate_ages(age_start, age_end, age_unit, error_prefix: str) -> None:
         raise ValueError(
             f"{error_prefix}: age_start ({age_start}) must be less than "
             f"age_end ({age_end})"
-        )
-
-
-def _validate_whole_number(value, name: str, error_prefix: str) -> None:
-    """Raise if value is not a whole number."""
-    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
-        raise TypeError(
-            f"{error_prefix}: {name} must be a whole number, "
-            f"got {type(value).__name__} {value!r}"
         )
 
 
@@ -82,29 +53,6 @@ def read_one_date(value, name: str, error_prefix: str) -> pd.Timestamp:
     if dates.isna().any():
         raise ValueError(f"{error_prefix}: '{name}' is missing")
     return dates[0]
-
-
-def add_offset(dates: pd.Series, offset: int, unit: str) -> pd.Series:
-    """
-    Move each date by a number of days, months, or years.
-
-    A negative offset moves back. When the day does not exist, the last
-    day of that month is used, with a warning: 2000-02-29 plus 18 years
-    is 2018-02-28.
-    """
-    moved = dates + pd.DateOffset(**{unit: int(offset)})
-    if unit != "days":
-        changed = dates[moved.dt.day != dates.dt.day]
-        if not changed.empty:
-            warnings.warn(
-                f"[AnalysisPeriods] Warning: {len(changed):,} date(s) do "
-                f"not exist after adding {offset} {unit}, e.g. "
-                f"{changed.iloc[0].date()}. The last day of the month was "
-                f"used.",
-                UserWarning,
-                stacklevel=3,
-            )
-    return moved
 
 
 def warn_future_dates(

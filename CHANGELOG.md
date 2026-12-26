@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AnalysisPeriods`, which replaces `ObsPeriodPerEntity`: one period per
   entity, built from a calendar, an age window, `Episodes`, or `Events`. It
   says how it was built, and can hold a description.
+- `Episodes.construct_from_events()`: an event plus a length, such as a
+  30-day prescription.
+- `Events.construct_from_episodes()`: the start or the end of each episode,
+  such as a discharge.
 - `build_from_dict()` on semantics objects.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.

@@ -7,6 +7,7 @@ import pandas as pd
 
 import eventus.data_objects.analysis_periods_utils as period_utils
 import eventus.data_objects.data_objects_utils as utils
+import eventus.data_objects.offset_utils as offset_utils
 from eventus.data_objects.dated_records_base import DatedRecords
 from eventus.data_objects.episodes import Episodes
 from eventus.data_objects.events import Events
@@ -255,7 +256,7 @@ class AnalysisPeriods(DatedRecords):
                 f"{_ERROR_PREFIX}: construct_from_events needs an Events "
                 f"object, got {type(events).__name__}"
             )
-        period_utils.validate_offsets(
+        offset_utils.validate_offsets(
             offset_start, offset_end, unit, _ERROR_PREFIX
         )
         entity_col = events.semantics.entity_id_col
@@ -268,8 +269,12 @@ class AnalysisPeriods(DatedRecords):
         dates = events.data[events.semantics.date_col]
         data  = pd.DataFrame({
             entity_col: events.data[entity_col],
-            _START_COL: period_utils.add_offset(dates, offset_start, unit),
-            _END_COL:   period_utils.add_offset(dates, offset_end, unit),
+            _START_COL: offset_utils.add_offset(
+                dates, offset_start, unit, _ERROR_PREFIX
+            ),
+            _END_COL: offset_utils.add_offset(
+                dates, offset_end, unit, _ERROR_PREFIX
+            ),
         })
         return cls._build(
             data,

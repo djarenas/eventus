@@ -6,12 +6,17 @@ from __future__ import annotations
 import pandas as pd
 
 import eventus.data_objects.data_objects_utils as utils
+import eventus.data_objects.offset_utils as offset_utils
 from eventus.data_objects.dated_records_base import DatedRecords
 from eventus.date_utils import read_dates
 from eventus.semantics.episode_semantics import EpisodeSemantics
 
 _ERROR_PREFIX = "[Episodes] Error"
 _ERROR_HINT   = "Use EpisodesCleaner to handle these first."
+
+# Column names, when the episodes are built from events
+_START_COL = "episode_start"
+_END_COL   = "episode_end"
 
 
 class Episodes(DatedRecords):
@@ -53,6 +58,9 @@ class Episodes(DatedRecords):
 
     >>> # From messy data — clean first
     >>> episodes = EpisodesCleaner(df, sem, config).clean()
+
+    >>> # From events: each prescription lasts 30 days
+    >>> episodes = Episodes.construct_from_events(prescriptions, 0, 30)
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
@@ -122,6 +130,82 @@ class Episodes(DatedRecords):
             _ERROR_HINT,
             _ERROR_PREFIX,
         )
+
+    # ------------------------------------------------------------------ #
+    # Alternate constructors
+    # ------------------------------------------------------------------ #
+
+    @classmethod
+    def construct_from_events(
+        cls,
+        events:       "Events",
+        offset_start: int,
+        offset_end:   int,
+        unit:         str        = "days",
+        identity:     str | None = None,
+    ) -> "Episodes":
+        """
+        Build one episode around each event.
+
+        The start and end are in episode_start and episode_end, which take
+        the place of the event date. All other columns are kept. An entity
+        can have many events, so its episodes can overlap.
+
+        Parameters
+        ----------
+        events : Events
+            Any number of events per entity.
+        offset_start, offset_end : int
+            Where the episode starts and ends, counted from the event.
+            Negative is before the event. 0 and 30 is a prescription that
+            lasts 30 days.
+        unit : str
+            'days' (default), 'months', or 'years'.
+        identity : str | None
+            Name of these episodes. By default, the name of the events
+            followed by '_episode'.
+        """
+        # Events imports Episodes in the same way
+        from eventus.data_objects.events import Events
+
+        if not isinstance(events, Events):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: construct_from_events needs an Events "
+                f"object, got {type(events).__name__}"
+            )
+        offset_utils.validate_offsets(
+            offset_start, offset_end, unit, _ERROR_PREFIX
+        )
+
+        old   = events.semantics
+        dates = events.data[old.date_col]
+        data  = events.data.drop(columns=old.date_col)
+        taken = [col for col in (_START_COL, _END_COL) if col in data.columns]
+        if taken:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: the events already have {taken}. "
+                f"Rename those columns first."
+            )
+        data[_START_COL] = offset_utils.add_offset(
+            dates, offset_start, unit, _ERROR_PREFIX
+        )
+        data[_END_COL] = offset_utils.add_offset(
+            dates, offset_end, unit, _ERROR_PREFIX
+        )
+
+        if identity is None and old.identity:
+            identity = f"{old.identity}_episode"
+        semantics = EpisodeSemantics(
+            identity        = identity,
+            entity_id_col   = old.entity_id_col,
+            start_time_col  = _START_COL,
+            end_time_col    = _END_COL,
+            also_defined_by = old.also_defined_by,
+            descriptor_cols = old.descriptor_cols,
+            episode_id_col  = old.event_id_col,
+            time_resolution = old.time_resolution,
+        )
+        return cls(data, semantics)
 
     # ------------------------------------------------------------------ #
     # Dunder

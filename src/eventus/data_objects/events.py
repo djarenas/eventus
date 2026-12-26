@@ -13,6 +13,9 @@ from eventus.semantics.event_semantics import EventSemantics
 _ERROR_PREFIX = "[Events] Error"
 _ERROR_HINT   = "Use EventsCleaner to handle these first."
 
+# Column name, when the events are built from episodes
+_DATE_COL = "event_date"
+
 
 class Events(DatedRecords):
     """
@@ -52,6 +55,9 @@ class Events(DatedRecords):
     ... )
     >>> occs = Events(df, sem)
     >>> print(occs)
+
+    >>> # From episodes: each hospital stay ends in a discharge
+    >>> discharges = Events.construct_from_episodes(stays, which="end")
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
@@ -109,6 +115,71 @@ class Events(DatedRecords):
             _ERROR_HINT,
             _ERROR_PREFIX,
         )
+
+    # ------------------------------------------------------------------ #
+    # Alternate constructors
+    # ------------------------------------------------------------------ #
+
+    @classmethod
+    def construct_from_episodes(
+        cls,
+        episodes: "Episodes",
+        which:    str,
+        identity: str | None = None,
+    ) -> "Events":
+        """
+        Build one event from the start, or the end, of each episode.
+
+        The date is in event_date, which takes the place of the start and
+        end. All other columns are kept.
+
+        Parameters
+        ----------
+        episodes : Episodes
+            Any number of episodes per entity.
+        which : str
+            'start' or 'end'. The start of a hospital stay is an
+            admission, and the end is a discharge.
+        identity : str | None
+            Name of these events. By default, the name of the episodes
+            followed by '_start' or '_end'.
+        """
+        # Episodes imports Events in the same way
+        from eventus.data_objects.episodes import Episodes
+
+        if not isinstance(episodes, Episodes):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: construct_from_episodes needs an "
+                f"Episodes object, got {type(episodes).__name__}"
+            )
+        if which not in ("start", "end"):
+            raise ValueError(
+                f"{_ERROR_PREFIX}: which must be 'start' or 'end', "
+                f"got {which!r}"
+            )
+
+        old   = episodes.semantics
+        dates = {"start": old.start_time_col, "end": old.end_time_col}
+        data  = episodes.data.drop(columns=list(dates.values()))
+        if _DATE_COL in data.columns:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: the episodes already have "
+                f"{[_DATE_COL]}. Rename that column first."
+            )
+        data[_DATE_COL] = episodes.data[dates[which]]
+
+        if identity is None and old.identity:
+            identity = f"{old.identity}_{which}"
+        semantics = EventSemantics(
+            identity        = identity,
+            entity_id_col   = old.entity_id_col,
+            date_col        = _DATE_COL,
+            also_defined_by = old.also_defined_by,
+            descriptor_cols = old.descriptor_cols,
+            event_id_col    = old.episode_id_col,
+            time_resolution = old.time_resolution,
+        )
+        return cls(data, semantics)
 
     # ------------------------------------------------------------------ #
     # Dunder

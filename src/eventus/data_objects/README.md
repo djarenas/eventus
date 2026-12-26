@@ -103,6 +103,19 @@ Direct construction is available when data is already clean:
 episodes = Episodes(clean_df, sem)
 ```
 
+**Construction from events**
+
+An event plus a length is an episode. The offsets work as in
+`AnalysisPeriods.construct_from_events()`:
+
+```python
+# Each prescription lasts 30 days
+episodes = Episodes.construct_from_events(prescriptions, 0, 30)
+```
+
+The new columns are `episode_start` and `episode_end`. The defining,
+descriptor, and ID columns are kept.
+
 ---
 
 ### `Events`
@@ -133,6 +146,18 @@ from eventus.cleaners import EventsCleaner, EventsCleanerConfig
 config = EventsCleanerConfig.build_from_yaml("cleaner.yaml")
 events = EventsCleaner(raw_df, sem, config).clean()
 ```
+
+**Construction from episodes**
+
+The start or the end of an episode is an event:
+
+```python
+admissions = Events.construct_from_episodes(stays, which="start")
+discharges = Events.construct_from_episodes(stays, which="end")
+```
+
+The new column is `event_date`. The defining, descriptor, and ID columns
+are kept.
 
 ---
 
