@@ -5,16 +5,24 @@ AnalysisPeriods — the period in which each entity is analyzed.
 from __future__ import annotations
 import pandas as pd
 
+import eventus.data_objects.analysis_periods_utils as period_utils
 import eventus.data_objects.data_objects_utils as utils
 from eventus.data_objects.dated_records_base import DatedRecords
+from eventus.data_objects.episodes import Episodes
+from eventus.data_objects.events import Events
 from eventus.date_utils import read_dates
 from eventus.semantics.analysis_period_semantics import AnalysisPeriodSemantics
+from eventus.semantics.event_semantics import EventSemantics
 
 _ERROR_PREFIX = "[AnalysisPeriods] Error"
 _ERROR_HINT   = "Fix or remove these rows first."
 
 # The name of the periods when the semantics has no identity
 _DEFAULT_IDENTITY = "general_entity"
+
+# Column names, when the periods are built from something else
+_START_COL = "analysis_start"
+_END_COL   = "analysis_end"
 
 
 class AnalysisPeriods(DatedRecords):
@@ -50,10 +58,27 @@ class AnalysisPeriods(DatedRecords):
     semantics : AnalysisPeriodSemantics
         Column mapping for entity_id, start_time, end_time. Its identity
         names the periods. If it has none, the name is 'general_entity'.
+    description : str | None
+        Why these periods, in your own words. Shown when printed.
 
     Examples
     --------
+    >>> # From a DataFrame that already has the periods
     >>> periods = AnalysisPeriods(df, sem)
+
+    >>> # The same dates for everyone
+    >>> periods = AnalysisPeriods.construct_from_calendar(
+    ...     entity_ids = [1, 2, 3],
+    ...     start      = "2022-01-01",
+    ...     end        = "2022-12-31",
+    ...     entity_col = "patient_id",
+    ...     identity   = "medicaid_2022",
+    ... )
+
+    >>> # Around an event: a year before and after each diagnosis
+    >>> periods = AnalysisPeriods.construct_from_events(
+    ...     diagnoses, offset_start=-365, offset_end=365
+    ... )
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
@@ -62,12 +87,14 @@ class AnalysisPeriods(DatedRecords):
     semantics: AnalysisPeriodSemantics  # column mappings and identity label
 
     # Populated at this level
-    _construction_path: str = "direct"  # records how this object was built
+    _how_built:   str        = "given directly"  # written by this class
+    _description: str | None = None              # written by the user
 
     def __init__(
         self,
-        data:      pd.DataFrame,
-        semantics: AnalysisPeriodSemantics,
+        data:        pd.DataFrame,
+        semantics:   AnalysisPeriodSemantics,
+        description: str | None = None,
     ) -> None:
         # Parent constructor: DataFrame, semantics, and entity column
         try:
@@ -130,6 +157,8 @@ class AnalysisPeriods(DatedRecords):
         # at least one entity
         utils.validate_not_empty(self.data, _ERROR_PREFIX)
 
+        self._description = description
+
     # ── Convenience properties ────────────────────────────────────────────
 
     @property
@@ -138,16 +167,252 @@ class AnalysisPeriods(DatedRecords):
         return self.semantics.identity or _DEFAULT_IDENTITY
 
     @property
-    def construction_path(self) -> str:
-        """How this object was built."""
-        return self._construction_path
+    def how_built(self) -> str:
+        """How this object was built, written by the object itself."""
+        return self._how_built
+
+    @property
+    def description(self) -> str | None:
+        """Why these periods, in the words of the user."""
+        return self._description
+
+    # ── Alternate constructors ────────────────────────────────────────────
+
+    @classmethod
+    def construct_from_calendar(
+        cls,
+        entity_ids:  list,
+        start:       str,
+        end:         str,
+        entity_col:  str,
+        identity:    str | None = None,
+        description: str | None = None,
+    ) -> "AnalysisPeriods":
+        """
+        Build the same period for every entity.
+
+        Parameters
+        ----------
+        entity_ids : list
+            The entities, each only once.
+        start, end : str
+            First and last day of the period, e.g. '2022-01-31'.
+        entity_col : str
+            Name for the entity column.
+        identity : str | None
+            Name of these periods.
+        description : str | None
+            Why these periods, in your own words.
+        """
+        first = period_utils.read_one_date(start, "start", _ERROR_PREFIX)
+        last  = period_utils.read_one_date(end, "end", _ERROR_PREFIX)
+        if first > last:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: start ({first.date()}) must not be after "
+                f"end ({last.date()})"
+            )
+        data = pd.DataFrame({entity_col: list(entity_ids)})
+        data[_START_COL] = first
+        data[_END_COL]   = last
+        return cls._build(
+            data,
+            entity_col,
+            f"{first.date()} to {last.date()}, same for everyone",
+            identity,
+            description,
+        )
+
+    @classmethod
+    def construct_from_events(
+        cls,
+        events:       Events,
+        offset_start: int,
+        offset_end:   int,
+        unit:         str        = "days",
+        identity:     str | None = None,
+        description:  str | None = None,
+    ) -> "AnalysisPeriods":
+        """
+        Build a period around the event of each entity.
+
+        Parameters
+        ----------
+        events : Events
+            One event per entity.
+        offset_start, offset_end : int
+            Where the period starts and ends, counted from the event.
+            Negative is before the event. -365 and 365 is from a year
+            before to a year after; 30 and 90 starts 30 days after.
+        unit : str
+            'days' (default), 'months', or 'years'.
+        identity : str | None
+            Name of these periods.
+        description : str | None
+            Why these periods, in your own words.
+        """
+        if not isinstance(events, Events):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: construct_from_events needs an Events "
+                f"object, got {type(events).__name__}"
+            )
+        period_utils.validate_offsets(
+            offset_start, offset_end, unit, _ERROR_PREFIX
+        )
+        entity_col = events.semantics.entity_id_col
+        utils.validate_one_row_per_entity(
+            events.data,
+            entity_col,
+            f"{_ERROR_PREFIX}: each entity must have only one event",
+        )
+
+        dates = events.data[events.semantics.date_col]
+        data  = pd.DataFrame({
+            entity_col: events.data[entity_col],
+            _START_COL: period_utils.add_offset(dates, offset_start, unit),
+            _END_COL:   period_utils.add_offset(dates, offset_end, unit),
+        })
+        return cls._build(
+            data,
+            entity_col,
+            period_utils.describe_offsets(
+                offset_start, offset_end, unit, events.semantics.identity
+            ),
+            identity,
+            description,
+            events.semantics.time_resolution,
+        )
+
+    @classmethod
+    def construct_from_age_window(
+        cls,
+        entity_df:   pd.DataFrame,
+        dob_col:     str,
+        age_start:   int,
+        age_end:     int,
+        entity_col:  str,
+        age_unit:    str        = "years",
+        identity:    str | None = None,
+        description: str | None = None,
+    ) -> "AnalysisPeriods":
+        """
+        Build the period in which each entity is between two ages.
+
+        A birth is an event, so this is construct_from_events on births.
+
+        Parameters
+        ----------
+        entity_df : pd.DataFrame
+            One row per entity, with its date of birth.
+        dob_col : str
+            Column with the date of birth.
+        age_start, age_end : int
+            The period goes from the day an entity turns age_start to the
+            day it turns age_end.
+        entity_col : str
+            Column identifying the entity.
+        age_unit : str
+            'years' (default) or 'months'.
+        identity : str | None
+            Name of these periods.
+        description : str | None
+            Why these periods, in your own words.
+        """
+        period_utils.validate_ages(
+            age_start, age_end, age_unit, _ERROR_PREFIX
+        )
+        try:
+            births = Events(
+                entity_df,
+                EventSemantics(
+                    identity      = "birth",
+                    entity_id_col = entity_col,
+                    date_col      = dob_col,
+                ),
+            )
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
+
+        obj = cls.construct_from_events(
+            births, age_start, age_end, age_unit, identity, description
+        )
+        obj._how_built = f"ages {age_start} to {age_end} {age_unit}"
+        return obj
+
+    @classmethod
+    def construct_from_episodes(
+        cls,
+        episodes:    Episodes,
+        identity:    str | None = None,
+        description: str | None = None,
+    ) -> "AnalysisPeriods":
+        """
+        Build a period from the first start to the last end of the
+        episodes of each entity.
+
+        Parameters
+        ----------
+        episodes : Episodes
+            Any number of episodes per entity.
+        identity : str | None
+            Name of these periods.
+        description : str | None
+            Why these periods, in your own words.
+        """
+        if not isinstance(episodes, Episodes):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: construct_from_episodes needs an "
+                f"Episodes object, got {type(episodes).__name__}"
+            )
+        semantics  = episodes.semantics
+        entity_col = semantics.entity_id_col
+        by_entity  = episodes.data.groupby(entity_col)
+        data = pd.DataFrame({
+            _START_COL: by_entity[semantics.start_time_col].min(),
+            _END_COL:   by_entity[semantics.end_time_col].max(),
+        }).reset_index()
+        name = f"'{semantics.identity}'" if semantics.identity else "episodes"
+        return cls._build(
+            data,
+            entity_col,
+            f"first start to last end of {name}",
+            identity,
+            description,
+            semantics.time_resolution,
+        )
+
+    @classmethod
+    def _build(
+        cls,
+        data:            pd.DataFrame,
+        entity_col:      str,
+        how_built:       str,
+        identity:        str | None,
+        description:     str | None,
+        time_resolution: str = "day",
+    ) -> "AnalysisPeriods":
+        """Last step of every alternate constructor."""
+        semantics = AnalysisPeriodSemantics(
+            identity        = identity,
+            entity_id_col   = entity_col,
+            start_time_col  = _START_COL,
+            end_time_col    = _END_COL,
+            time_resolution = time_resolution,
+        )
+        obj = cls(data, semantics, description)
+        obj._how_built = how_built
+        period_utils.warn_future_dates(
+            obj.data, _START_COL, _END_COL, entity_col
+        )
+        return obj
 
     # ── Copying ───────────────────────────────────────────────────────────
 
     def copy(self) -> "AnalysisPeriods":
         """Return a copy, which remembers how the original was built."""
         obj = super().copy()
-        obj._construction_path = self._construction_path
+        obj._how_built   = self._how_built
+        obj._description = self._description
         return obj
 
     # ── Printing ──────────────────────────────────────────────────────────
@@ -156,10 +421,15 @@ class AnalysisPeriods(DatedRecords):
         starts  = self.data[self.semantics.start_time_col]
         ends    = self.data[self.semantics.end_time_col]
         lengths = (ends - starts).dt.days
+        # the description is shown only if there is one
+        description = ""
+        if self.description:
+            description = f"  description        : {self.description}\n"
         return (
             f"AnalysisPeriods(\n"
             f"  identity           : '{self.identity}'\n"
-            f"  construction_path  : '{self.construction_path}'\n"
+            f"  how_built          : {self.how_built}\n"
+            f"{description}"
             f"  entity_col         : '{self.semantics.entity_id_col}'\n"
             f"  start_col          : '{self.semantics.start_time_col}'\n"
             f"  end_col            : '{self.semantics.end_time_col}'\n"

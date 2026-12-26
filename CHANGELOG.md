@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `AnalysisPeriodSemantics`, for the columns of an analysis period: the
   period in which each entity is analyzed.
+- `AnalysisPeriods`, which will replace `ObsPeriodPerEntity`: one period per
+  entity, built from a calendar, an age window, `Episodes`, or `Events`. It
+  says how it was built, and can hold a description.
 - `build_from_dict()` on semantics objects.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.

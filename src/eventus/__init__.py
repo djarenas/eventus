@@ -39,6 +39,7 @@ from eventus.semantics.analysis_period_semantics import AnalysisPeriodSemantics
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 
 # ── Data objects ──────────────────────────────────────────────────────────────
+from eventus.data_objects.analysis_periods import AnalysisPeriods
 from eventus.data_objects.episodes import Episodes
 from eventus.data_objects.episodes_per_entity import EpisodesPerEntity
 from eventus.data_objects.events import Events
@@ -123,6 +124,7 @@ __all__ = [
     "DescriptorColConfig",
 
     # Data objects
+    "AnalysisPeriods",
     "Episodes",
     "EpisodesPerEntity",
     "Events",

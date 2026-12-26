@@ -176,7 +176,7 @@ def test_one_entity_is_enough(good_periods, period_semantics):
     assert len(AnalysisPeriods(good_periods.iloc[:1], period_semantics)) == 1
 
 
-# ── Name, construction path, copying, and printing ────────────────────────
+# ── Name, how it was built, description, copying, and printing ────────────
 
 
 def test_the_name_comes_from_the_semantics(good_periods, period_semantics):
@@ -189,14 +189,29 @@ def test_the_name_when_the_semantics_has_none(good_periods, period_semantics):
     assert AnalysisPeriods(good_periods, unnamed).identity == "general_entity"
 
 
-def test_a_copy_remembers_how_it_was_built(good_periods, period_semantics):
+def test_how_built_and_description(good_periods, period_semantics):
     periods = AnalysisPeriods(good_periods, period_semantics)
-    assert periods.construction_path == "direct"
-    periods._construction_path = "some other way"
-    assert periods.copy().construction_path == "some other way"
+    assert periods.how_built == "given directly"
+    assert periods.description is None
+
+    explained = AnalysisPeriods(
+        good_periods, period_semantics, description="Years with coverage"
+    )
+    assert explained.how_built == "given directly"
+    assert explained.description == "Years with coverage"
+
+
+def test_a_copy_remembers_how_it_was_built(good_periods, period_semantics):
+    periods = AnalysisPeriods(
+        good_periods, period_semantics, description="Years with coverage"
+    )
+    periods._how_built = "some other way"
+    copied = periods.copy()
+    assert copied.how_built == "some other way"
+    assert copied.description == "Years with coverage"
     # other objects are not affected
     again = AnalysisPeriods(good_periods, period_semantics)
-    assert again.construction_path == "direct"
+    assert again.how_built == "given directly"
 
 
 def test_printing(good_periods, period_semantics):
@@ -205,7 +220,7 @@ def test_printing(good_periods, period_semantics):
     for words in [
         "AnalysisPeriods(",
         "'medicaid_2022'",
-        "'direct'",
+        "how_built          : given directly",
         "'patient_id'",
         "total_entities     : 3",
         "period_length_mean : 174.3 days",
@@ -215,3 +230,11 @@ def test_printing(good_periods, period_semantics):
         "latest_end         : 2022-12-31",
     ]:
         assert words in printed
+    assert "description" not in printed
+
+
+def test_printing_with_a_description(good_periods, period_semantics):
+    periods = AnalysisPeriods(
+        good_periods, period_semantics, description="Years with coverage"
+    )
+    assert "description        : Years with coverage\n" in repr(periods)
