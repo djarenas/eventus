@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `ObsPeriodSemantics`, for the columns of an observation period.
+- `AnalysisPeriodSemantics`, for the columns of an analysis period: the
+  period in which each entity is analyzed.
 - `build_from_dict()` on semantics objects.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.

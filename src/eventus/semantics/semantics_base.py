@@ -1,7 +1,7 @@
 """
 semantics_base.py
 Semantics — the parent of EpisodeSemantics, EventSemantics, and
-ObsPeriodSemantics.
+AnalysisPeriodSemantics.
 """
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ class Semantics(ABC):
             raise TypeError(
                 f"{_ERROR_PREFIX}: Semantics is a parent class. "
                 f"Use EpisodeSemantics, EventSemantics, or "
-                f"ObsPeriodSemantics."
+                f"AnalysisPeriodSemantics."
             )
         # the entity column has a name
         utils.validate_column_name(

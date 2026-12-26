@@ -1,4 +1,4 @@
-"""Semantics and its children: episodes, events, observation periods."""
+"""Semantics and its children: episodes, events, analysis periods."""
 from __future__ import annotations
 
 from dataclasses import fields
@@ -6,7 +6,7 @@ from dataclasses import fields
 import pytest
 
 from eventus import DescriptorColConfig, EpisodeSemantics, EventSemantics
-from eventus.semantics.obs_period_semantics import ObsPeriodSemantics
+from eventus.semantics.analysis_period_semantics import AnalysisPeriodSemantics
 from eventus.semantics.semantics_base import Semantics
 
 # The columns each class cannot do without
@@ -20,10 +20,10 @@ REQUIRED = {
         "entity_id_col": "patient_id",
         "date_col": "visit_date",
     },
-    ObsPeriodSemantics: {
+    AnalysisPeriodSemantics: {
         "entity_id_col": "patient_id",
-        "start_time_col": "obs_start",
-        "end_time_col": "obs_end",
+        "start_time_col": "analysis_start",
+        "end_time_col": "analysis_end",
     },
 }
 
@@ -209,25 +209,26 @@ def test_metadata_cols_lists_defining_then_descriptors(cls):
     assert _build(cls).metadata_cols == []
 
 
-# ── Observation periods have neither ──────────────────────────────────────
+# ── Analysis periods have neither ─────────────────────────────────────────
 
 
-def test_obs_period_with_a_defining_column_says_why():
+def test_analysis_period_with_a_defining_column_says_why():
     with pytest.raises(ValueError, match="one period per entity") as error:
-        _build(ObsPeriodSemantics, also_defined_by=["hospital_id"])
+        _build(AnalysisPeriodSemantics, also_defined_by=["hospital_id"])
     assert "'also_defined_by' must be left out" in str(error.value)
 
 
-def test_obs_period_with_a_descriptor_column_says_why():
+def test_analysis_period_with_a_descriptor_column_says_why():
     dx = DescriptorColConfig(type="category")
     with pytest.raises(ValueError, match="Descriptors are not supported"):
-        _build(ObsPeriodSemantics, descriptor_cols={"dx": dx})
+        _build(AnalysisPeriodSemantics, descriptor_cols={"dx": dx})
 
 
-def test_obs_period_yaml_with_a_defining_column_says_why(write_yaml):
-    text = _as_yaml(ObsPeriodSemantics) + "also_defined_by: [hospital_id]\n"
+def test_analysis_period_yaml_with_a_defining_column_says_why(write_yaml):
+    text = _as_yaml(AnalysisPeriodSemantics)
+    text += "also_defined_by: [hospital_id]\n"
     with pytest.raises(ValueError, match="one period per entity"):
-        ObsPeriodSemantics.build_from_yaml(write_yaml(text))
+        AnalysisPeriodSemantics.build_from_yaml(write_yaml(text))
 
 
 # ── Dictionaries and YAML ─────────────────────────────────────────────────
@@ -320,5 +321,5 @@ def test_repr_shows_the_columns_of_each_class(cls):
     assert text.startswith(f"{cls.__name__}(")
     for column, name in REQUIRED[cls].items():
         assert column in text and repr(name) in text
-    if cls is not ObsPeriodSemantics:
+    if cls is not AnalysisPeriodSemantics:
         assert "also_defined_by" in text and "descriptor_cols" in text

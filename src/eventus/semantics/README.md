@@ -29,7 +29,7 @@ There is one semantics class for each kind of data. All three are
 children of `Semantics`, which holds what they share: the checks, and
 reading and saving YAML. `Semantics` is never created directly.
 
-| | `EpisodeSemantics` | `EventSemantics` | `ObsPeriodSemantics` |
+| | `EpisodeSemantics` | `EventSemantics` | `AnalysisPeriodSemantics` |
 |---|:---:|:---:|:---:|
 | `identity`, `entity_id_col` | ✓ | ✓ | ✓ |
 | `start_time_col`, `end_time_col` | ✓ | | ✓ |
@@ -151,18 +151,18 @@ sem = EventSemantics(
 
 ---
 
-### `ObsPeriodSemantics`
+### `AnalysisPeriodSemantics`
 
-> *"I am a description of what columns mean in observation period data. I hold no data and do no computation."*
+> *"I am a description of what columns mean in analysis period data. I hold no data and do no computation."*
 
 ```python
-from eventus import ObsPeriodSemantics
+from eventus import AnalysisPeriodSemantics
 
-sem = ObsPeriodSemantics(
+sem = AnalysisPeriodSemantics(
     identity       = "medicaid_2022",
     entity_id_col  = "patient_id",
-    start_time_col = "obs_start",
-    end_time_col   = "obs_end",
+    start_time_col = "analysis_start",
+    end_time_col   = "analysis_end",
 )
 ```
 
@@ -170,13 +170,13 @@ sem = ObsPeriodSemantics(
 
 | Field | Type | Required | Purpose |
 |---|---|:---:|---|
-| `identity` | str \| None | | What kind of observation periods these are |
+| `identity` | str \| None | | What kind of analysis periods these are |
 | `entity_id_col` | str | ✓ | Column identifying the entity |
-| `start_time_col` | str | ✓ | Column for the first day of observation |
-| `end_time_col` | str | ✓ | Column for the last day of observation |
+| `start_time_col` | str | ✓ | Column for the first day of the period |
+| `end_time_col` | str | ✓ | Column for the last day of the period |
 | `time_resolution` | str | | `day` (default), `hour`, `minute`, or `second` — see below |
 
-An observation period is defined only by its entity, one period per
+An analysis period is defined only by its entity, one period per
 entity. Filling in `also_defined_by` or `descriptor_cols`, in Python or
 in YAML, raises an error that says so.
 
@@ -304,7 +304,7 @@ choosing any other value gives a warning.
 ## `metadata_cols` — convenience property
 
 All three semantics classes expose `metadata_cols` as a computed
-property. For observation periods it is always empty.
+property. For analysis periods it is always empty.
 
 ```python
 sem.metadata_cols
@@ -345,9 +345,9 @@ to use as part of a column name.
 ```python
 sem = EpisodeSemantics.build_from_yaml("episode_semantics.yaml")
 sem = EventSemantics.build_from_yaml("event_semantics.yaml")
-sem = ObsPeriodSemantics.build_from_yaml("obs_period_semantics.yaml")
+sem = AnalysisPeriodSemantics.build_from_yaml("analysis_period_semantics.yaml")
 
-sem.save_to_yaml("obs_period_semantics_copy.yaml")
+sem.save_to_yaml("analysis_period_semantics_copy.yaml")
 ```
 
 ```yaml
@@ -380,11 +380,11 @@ descriptor_cols:
 ```
 
 ```yaml
-# obs_period_semantics.yaml
+# analysis_period_semantics.yaml
 identity:        medicaid_2022
 entity_id_col:   patient_id
-start_time_col:  obs_start
-end_time_col:    obs_end
+start_time_col:  analysis_start
+end_time_col:    analysis_end
 ```
 
 ---

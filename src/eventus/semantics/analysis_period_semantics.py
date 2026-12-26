@@ -1,7 +1,7 @@
 """
-obs_period_semantics.py
-ObsPeriodSemantics — maps generic concepts to specific column names
-in observation period data.
+analysis_period_semantics.py
+AnalysisPeriodSemantics — maps generic concepts to specific column names
+in analysis period data.
 """
 from __future__ import annotations
 
@@ -11,40 +11,41 @@ from eventus.semantics.descriptor_col_config import DescriptorColConfig
 from eventus.semantics.semantics_base import Semantics
 import eventus.semantics.semantics_utils as utils
 
-_ERROR_PREFIX = "[ObsPeriodSemantics] Error"
+_ERROR_PREFIX = "[AnalysisPeriodSemantics] Error"
 
 
 @dataclass(kw_only=True)
-class ObsPeriodSemantics(Semantics):
+class AnalysisPeriodSemantics(Semantics):
     """
-    I am a description of what columns mean in observation period data.
+    I am a description of what columns mean in analysis period data.
     I hold no data and do no computation.
 
-    An observation period is when an entity was observed, one period per
-    entity. Every argument must be named.
+    An analysis period is the period in which an entity is analyzed. There
+    is one per entity, and each can have its own dates. Every argument
+    must be named.
 
     Parameters
     ----------
     identity : str | None
-        What kind of observation periods these are. Letters, numbers, and
+        What kind of analysis periods these are. Letters, numbers, and
         underscores only. e.g. 'medicaid_2022', 'age_18_to_21'.
 
     entity_id_col : str
         Column identifying the entity (patient, member, etc.).
 
     also_defined_by : None
-        Must be left out. The entity is all that defines an observation
+        Must be left out. The entity is all that defines an analysis
         period, so filling this in is an error.
 
     descriptor_cols : None
-        Must be left out. Descriptors are not supported for observation
+        Must be left out. Descriptors are not supported for analysis
         periods, so filling this in is an error.
 
     start_time_col : str
-        Column for the first day of observation.
+        Column for the first day of the period.
 
     end_time_col : str
-        Column for the last day of observation.
+        Column for the last day of the period.
 
     time_resolution : str
         The smallest unit of time that counts: 'day' (default), 'hour',
@@ -53,17 +54,17 @@ class ObsPeriodSemantics(Semantics):
 
     Examples
     --------
-    >>> ObsPeriodSemantics(
+    >>> AnalysisPeriodSemantics(
     ...     identity       = "medicaid_2022",
     ...     entity_id_col  = "patient_id",
-    ...     start_time_col = "obs_start",
-    ...     end_time_col   = "obs_end",
+    ...     start_time_col = "analysis_start",
+    ...     end_time_col   = "analysis_end",
     ... )
-    ObsPeriodSemantics(
+    AnalysisPeriodSemantics(
       identity        : 'medicaid_2022'
       entity_id_col   : 'patient_id'
-      start_time_col  : 'obs_start'
-      end_time_col    : 'obs_end'
+      start_time_col  : 'analysis_start'
+      end_time_col    : 'analysis_end'
     )
     """
 
@@ -108,7 +109,7 @@ class ObsPeriodSemantics(Semantics):
         if self.also_defined_by is not None:
             raise ValueError(
                 f"{_ERROR_PREFIX}: 'also_defined_by' must be left "
-                f"out. An observation period is defined only by its entity, "
+                f"out. An analysis period is defined only by its entity, "
                 f"one period per entity."
             )
 
@@ -117,7 +118,7 @@ class ObsPeriodSemantics(Semantics):
         if self.descriptor_cols is not None:
             raise ValueError(
                 f"{_ERROR_PREFIX}: 'descriptor_cols' must be left "
-                f"out. Descriptors are not supported for observation periods."
+                f"out. Descriptors are not supported for analysis periods."
             )
 
     # ── Printing ──────────────────────────────────────────────────────────
