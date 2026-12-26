@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   30-day prescription.
 - `Events.construct_from_episodes()`: the start or the end of each episode,
   such as a discharge.
+- `RejectionStep`, `MergeStep`, and `ChangeStep`: what one cleaning step did
+  to the rows and entities, and why. The cleaners do not use them yet.
 - `build_from_dict()` on semantics objects.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.

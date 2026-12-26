@@ -29,7 +29,10 @@ The author's decisions include, but are not limited to:
    file, apart from the code that does it.
 6. **Declarative cleaners and reports.** Cleaning rules are declared before
    they are applied, and a report records what each rule did. This makes the
-   work transparent, archivable, and reproducible.
+   work transparent, archivable, and reproducible. Each kind of cleaning step
+   is its own class, with a common parent, so a step can hold details of its
+   own. The report is then a pipeline that can be drawn, with each step as a
+   box.
 7. **Visualization.** Plots are made from intermediate objects, taking
    advantage of design by contract.
 
