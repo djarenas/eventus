@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import re
 
+from eventus.contracts import DATE_FORMATS
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
-
-VALID_TIME_RESOLUTIONS = ("day", "hour", "minute", "second")
 
 # Shown at the end of an error, to help the user write that part of the YAML
 _ALSO_DEFINED_BY_EXAMPLE = (
@@ -142,10 +141,10 @@ def validate_descriptor_cols(descriptor_cols, error_prefix: str) -> None:
 
 def validate_time_resolution(time_resolution, error_prefix: str) -> None:
     """Raise if time_resolution is not one of the valid ones."""
-    if time_resolution not in VALID_TIME_RESOLUTIONS:
+    if time_resolution not in list(DATE_FORMATS):
         raise ValueError(
             f"{error_prefix}: 'time_resolution' must be one of "
-            f"{list(VALID_TIME_RESOLUTIONS)}, got {time_resolution!r}"
+            f"{list(DATE_FORMATS)}, got {time_resolution!r}"
         )
 
 
