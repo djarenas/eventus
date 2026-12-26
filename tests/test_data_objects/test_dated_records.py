@@ -1,7 +1,8 @@
 """
 What DatedRecords does for its children, tested on the real ones.
 
-The dates and the columns of each child are in test_episodes_and_events.
+The dates and the columns of each child are in test_episodes_and_events
+and test_analysis_periods.
 """
 from __future__ import annotations
 
@@ -10,7 +11,9 @@ import pytest
 
 from eventus.data_objects.dated_records_base import DatedRecords
 
-each_child = pytest.mark.parametrize("child", ["Episodes", "Events"])
+each_child = pytest.mark.parametrize(
+    "child", ["Episodes", "Events", "AnalysisPeriods"]
+)
 
 
 def test_the_parent_cannot_be_created(good_visits, visit_semantics):
@@ -18,16 +21,30 @@ def test_the_parent_cannot_be_created(good_visits, visit_semantics):
         DatedRecords(good_visits, visit_semantics)
 
 
-@each_child
-def test_good_data_is_kept(good, child):
+@pytest.mark.parametrize(
+    "child, patients",
+    [
+        ("Episodes", [1, 1, 2]),
+        ("Events", [1, 1, 2]),
+        ("AnalysisPeriods", [1, 2, 3]),
+    ],
+)
+def test_good_data_is_kept(good, child, patients):
     cls, data, semantics = good[child]
     records = cls(data, semantics)
     assert isinstance(records, DatedRecords)
     assert records.semantics is semantics
     assert list(records.data.columns) == list(data.columns)
-    assert list(records.data["patient_id"]) == [1, 1, 2]
-    assert list(records.data["hospital_id"]) == ["A", "B", "A"]
+    assert list(records.data["patient_id"]) == patients
     assert len(records) == 3
+
+
+@pytest.mark.parametrize("child", ["Episodes", "Events"])
+def test_defining_and_descriptor_columns_are_kept(good, child):
+    cls, data, semantics = good[child]
+    records = cls(data, semantics)
+    assert list(records.data["hospital_id"]) == ["A", "B", "A"]
+    assert list(records.data["diagnosis"]) == ["asthma", "flu", "asthma"]
 
 
 # ── Checks ────────────────────────────────────────────────────────────────
@@ -55,8 +72,18 @@ def test_semantics_must_be_semantics(good, child, not_semantics):
     assert "semantics must be of type Semantics" in message
 
 
-@each_child
-@pytest.mark.parametrize("column", ["patient_id", "hospital_id", "diagnosis"])
+@pytest.mark.parametrize(
+    "child, column",
+    [
+        ("Episodes", "patient_id"),
+        ("Episodes", "hospital_id"),
+        ("Episodes", "diagnosis"),
+        ("Events", "patient_id"),
+        ("Events", "hospital_id"),
+        ("Events", "diagnosis"),
+        ("AnalysisPeriods", "patient_id"),
+    ],
+)
 def test_a_shared_column_is_missing(good, child, column):
     cls, data, semantics = good[child]
     with pytest.raises(ValueError) as error:

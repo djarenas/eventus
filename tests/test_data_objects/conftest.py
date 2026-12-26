@@ -5,12 +5,14 @@ import pandas as pd
 import pytest
 
 from eventus import (
+    AnalysisPeriodSemantics,
     DescriptorColConfig,
     Episodes,
     EpisodeSemantics,
     Events,
     EventSemantics,
 )
+from eventus.data_objects.analysis_periods import AnalysisPeriods
 
 
 @pytest.fixture
@@ -44,6 +46,18 @@ def good_visits():
 
 
 @pytest.fixture
+def good_periods():
+    """Clean analysis periods for three patients, each with its own dates."""
+    return pd.DataFrame(
+        {
+            "patient_id": [1, 2, 3],
+            "analysis_start": ["2022-01-01", "2022-02-01", "2022-03-01"],
+            "analysis_end": ["2022-12-31", "2022-06-30", "2022-03-11"],
+        }
+    )
+
+
+@pytest.fixture
 def stay_semantics():
     return EpisodeSemantics(
         identity="stay",
@@ -70,9 +84,27 @@ def visit_semantics():
 
 
 @pytest.fixture
-def good(good_stays, stay_semantics, good_visits, visit_semantics):
+def period_semantics():
+    return AnalysisPeriodSemantics(
+        identity="medicaid_2022",
+        entity_id_col="patient_id",
+        start_time_col="analysis_start",
+        end_time_col="analysis_end",
+    )
+
+
+@pytest.fixture
+def good(
+    good_stays,
+    stay_semantics,
+    good_visits,
+    visit_semantics,
+    good_periods,
+    period_semantics,
+):
     """For each class, by name: the class, its data, and its semantics."""
     return {
         "Episodes": (Episodes, good_stays, stay_semantics),
         "Events": (Events, good_visits, visit_semantics),
+        "AnalysisPeriods": (AnalysisPeriods, good_periods, period_semantics),
     }

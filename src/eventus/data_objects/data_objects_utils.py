@@ -130,3 +130,12 @@ def validate_one_row_per_entity(
             f"across all rows. Duplicate entities found: {dupes[:5]}"
             f"{'...' if len(dupes) > 5 else ''}"
         )
+
+
+def validate_not_empty(data: pd.DataFrame, error_prefix: str) -> None:
+    """Raise if data has no rows."""
+    if data.empty:
+        raise ValueError(
+            f"{error_prefix}: data has no rows, so there is nothing to "
+            f"analyze."
+        )
