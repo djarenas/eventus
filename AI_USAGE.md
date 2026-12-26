@@ -65,6 +65,9 @@ detail.
   examples break, and the AI helps keep track of which ones are expected to.
   It checked citations against the source papers and, after each push,
   confirmed the repository matched the reviewed files.
+- **Renaming.** The AI was super helpful when a concept got a better name, for
+  example, `ObsPeriod` becoming `AnalysisPeriod`. It kept track of every
+  mention in the code, tests, docstrings, and READMEs.
 
 ## Human oversight
 
