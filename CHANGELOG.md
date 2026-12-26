@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `ObsPeriodSemantics`, for the columns of an observation period.
+- `build_from_dict()` on semantics objects.
 
 ### Changed
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
 - `to_yaml()` on semantics objects is now `save_to_yaml()`.
+- Semantics errors name the class and, when built from YAML, the file.
 
 ### Fixed
 - Merging and consolidating no longer drop rows with a blank
