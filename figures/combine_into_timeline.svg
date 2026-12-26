@@ -1,0 +1,109 @@
+<svg xmlns='http://www.w3.org/2000/svg' role='img' viewBox='0 0 1120 760' aria-label='Four examples of combining objects into a CohortTimeline' xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<marker id='B4540A' viewBox='0 0 10 10' refX='8.5' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0 L10 5 L0 10 z' fill='#B4540A'/></marker>
+<marker id='0B6E8A' viewBox='0 0 10 10' refX='8.5' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0 L10 5 L0 10 z' fill='#0B6E8A'/></marker>
+<marker id='52606D' viewBox='0 0 10 10' refX='8.5' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0 L10 5 L0 10 z' fill='#52606D'/></marker>
+</defs>
+<rect width='1120' height='760' fill='white'/>
+<text x='30' y='48' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='24' fill='#1F2933' font-weight='bold' text-anchor='start'>CohortTimeline: lined up for each entity</text>
+<rect x='30' y='70' width='520' height='320' rx='10' fill='#FBFCFC' stroke='#9AA5B1' stroke-width='1.5'/>
+<text x='52' y='106' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='18' fill='#1F2933' font-weight='normal' text-anchor='start'><tspan fill='#5B4B9A' font-weight='bold'>AnalysisPeriods</tspan> + <tspan fill='#0B6E8A' font-weight='bold'>Episodes</tspan></text>
+<text x='52' y='136' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='17' fill='#1F2933' font-weight='bold' text-anchor='start'>How much of the period was covered?</text>
+<text x='52' y='160' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='15' fill='#52606D' font-weight='normal' text-anchor='start'>Insurance coverage from age 18 to 21</text>
+<rect x='80' y='189' width='280' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='80' y1='189' x2='80' y2='219' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='360' y1='189' x2='360' y2='219' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='204' x2='528' y2='204' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='100' y='198' width='140' height='12' rx='3' fill='#0B6E8A'/>
+<rect x='280' y='198' width='65' height='12' rx='3' fill='#0B6E8A'/>
+<rect x='160' y='241' width='280' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='160' y1='241' x2='160' y2='271' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='440' y1='241' x2='440' y2='271' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='256' x2='528' y2='256' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='160' y='250' width='280' height='12' rx='3' fill='#0B6E8A'/>
+<rect x='230' y='293' width='280' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='230' y1='293' x2='230' y2='323' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='510' y1='293' x2='510' y2='323' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='308' x2='528' y2='308' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='250' y='302' width='70' height='12' rx='3' fill='#0B6E8A'/>
+<text x='52' y='366' font-family='Menlo, Consolas, Liberation Mono, monospace' font-size='14' fill='#52606D' font-weight='bold' text-anchor='start'>CohortTimelineEpisodeAnalyzer</text>
+<rect x='570' y='70' width='520' height='320' rx='10' fill='#FBFCFC' stroke='#9AA5B1' stroke-width='1.5'/>
+<text x='592' y='106' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='18' fill='#1F2933' font-weight='normal' text-anchor='start'><tspan fill='#5B4B9A' font-weight='bold'>AnalysisPeriods</tspan> + <tspan fill='#B4540A' font-weight='bold'>Events</tspan></text>
+<text x='592' y='136' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='17' fill='#1F2933' font-weight='bold' text-anchor='start'>How many, and when?</text>
+<text x='592' y='160' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='15' fill='#52606D' font-weight='normal' text-anchor='start'>Emergency department visits in 2022</text>
+<rect x='630' y='189' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='189' x2='630' y2='219' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='189' x2='1030' y2='219' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='204' x2='1068' y2='204' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='670' cy='204' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='705' cy='204' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='870' cy='204' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<rect x='630' y='241' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='241' x2='630' y2='271' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='241' x2='1030' y2='271' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='256' x2='1068' y2='256' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='960' cy='256' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<rect x='630' y='293' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='293' x2='630' y2='323' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='293' x2='1030' y2='323' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='308' x2='1068' y2='308' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='660' cy='308' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='750' cy='308' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='840' cy='308' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='920' cy='308' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='1000' cy='308' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<text x='592' y='366' font-family='Menlo, Consolas, Liberation Mono, monospace' font-size='14' fill='#52606D' font-weight='bold' text-anchor='start'>CohortTimelineEventAnalyzer</text>
+<rect x='30' y='410' width='520' height='320' rx='10' fill='#FBFCFC' stroke='#9AA5B1' stroke-width='1.5'/>
+<text x='52' y='446' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='18' fill='#1F2933' font-weight='normal' text-anchor='start'><tspan fill='#5B4B9A' font-weight='bold'>AnalysisPeriods</tspan> + <tspan fill='#0B6E8A' font-weight='bold'>Episodes</tspan> + <tspan fill='#B4540A' font-weight='bold'>Events</tspan></text>
+<text x='52' y='476' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='17' fill='#1F2933' font-weight='bold' text-anchor='start'>Before, during, between, or after?</text>
+<text x='52' y='500' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='15' fill='#52606D' font-weight='normal' text-anchor='start'>Falls around nursing home stays</text>
+<rect x='90' y='529' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='90' y1='529' x2='90' y2='559' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='490' y1='529' x2='490' y2='559' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='544' x2='528' y2='544' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='160' y='538' width='100' height='12' rx='3' fill='#0B6E8A'/>
+<rect x='340' y='538' width='90' height='12' rx='3' fill='#0B6E8A'/>
+<circle cx='120' cy='544' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='210' cy='544' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='300' cy='544' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<rect x='90' y='581' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='90' y1='581' x2='90' y2='611' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='490' y1='581' x2='490' y2='611' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='596' x2='528' y2='596' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='130' y='590' width='150' height='12' rx='3' fill='#0B6E8A'/>
+<circle cx='170' cy='596' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='240' cy='596' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='410' cy='596' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<rect x='90' y='633' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='90' y1='633' x2='90' y2='663' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='490' y1='633' x2='490' y2='663' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='52' y1='648' x2='528' y2='648' stroke='#9AA5B1' stroke-width='1.5'/>
+<rect x='270' y='642' width='180' height='12' rx='3' fill='#0B6E8A'/>
+<circle cx='360' cy='648' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<text x='52' y='706' font-family='Menlo, Consolas, Liberation Mono, monospace' font-size='14' fill='#52606D' font-weight='bold' text-anchor='start'>EpisodeEventInteractionAnalyzer</text>
+<rect x='570' y='410' width='520' height='320' rx='10' fill='#FBFCFC' stroke='#9AA5B1' stroke-width='1.5'/>
+<text x='592' y='446' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='18' fill='#1F2933' font-weight='normal' text-anchor='start'><tspan fill='#5B4B9A' font-weight='bold'>AnalysisPeriods</tspan> + <tspan fill='#B4540A' font-weight='bold'>Events</tspan> + <tspan fill='#B4540A' font-weight='bold'>Events</tspan></text>
+<text x='592' y='476' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='17' fill='#1F2933' font-weight='bold' text-anchor='start'>Do they happen close together?</text>
+<text x='592' y='500' font-family='Helvetica, Arial, Liberation Sans, sans-serif' font-size='15' fill='#52606D' font-weight='normal' text-anchor='start'>Infections and heart attacks</text>
+<rect x='630' y='529' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='529' x2='630' y2='559' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='529' x2='1030' y2='559' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='544' x2='1068' y2='544' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='680' cy='544' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<circle cx='890' cy='544' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<path d='M715 535 L724 544 L715 553 L706 544 z' fill='white' stroke='#B4540A' stroke-width='2.5'/>
+<path d='M922 535 L931 544 L922 553 L913 544 z' fill='white' stroke='#B4540A' stroke-width='2.5'/>
+<rect x='630' y='581' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='581' x2='630' y2='611' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='581' x2='1030' y2='611' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='596' x2='1068' y2='596' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='800' cy='596' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<path d='M832 587 L841 596 L832 605 L823 596 z' fill='white' stroke='#B4540A' stroke-width='2.5'/>
+<rect x='630' y='633' width='400' height='30' fill='#5B4B9A' fill-opacity='0.14'/>
+<line x1='630' y1='633' x2='630' y2='663' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='1030' y1='633' x2='1030' y2='663' stroke='#5B4B9A' stroke-width='2.5'/>
+<line x1='592' y1='648' x2='1068' y2='648' stroke='#9AA5B1' stroke-width='1.5'/>
+<circle cx='660' cy='648' r='7' fill='#B4540A' stroke='white' stroke-width='1.5'/>
+<path d='M970 639 L979 648 L970 657 L961 648 z' fill='white' stroke='#B4540A' stroke-width='2.5'/>
+<text x='592' y='706' font-family='Menlo, Consolas, Liberation Mono, monospace' font-size='14' fill='#52606D' font-weight='bold' text-anchor='start'>EventCoOccurrenceAnalyzer</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2OWM3NWJjYy0zNmI1LTQ3MDAtYjVhZS02ZjljOTc5OGEzNDcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKzgTCoQFqApoNxyyItnmdAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2ZGEyYzI5YS0zMDRkLTRmNmYtOWQ5OS1kMjMwYjQ0MGRiZjVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoHpvnnzFkdC/OLS82g/MB2AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggl2fVHfunw0rcZaMQTFUr9OjjblGJN3ygB6aybRHG5qSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBqpx81n9hhxQO5XZ1vhfFkAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIECp9kv23hXVBjeJrRtxMLEAjMx3dT6IS2tZL4O3RfZLZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSx3Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjY5Yzc1YmNjLTM2YjUtNDcwMC1iNWFlLTZmOWM5Nzk4YTM0Ny9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjk3MjgxMzAwLThmMDQtNDY0Mi1iMDk4LTU0MGM1YjU4YWUxM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCXZ9Ud+6fDStxloxBMVSv06ONuUYk3fKAHprJtEcbmpKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggNZ+Qf9JykqR419dgj3njVJ4sFsBH0LNF93iUYpym8c2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg6qZf5BGGO3Mv4MgBxFU54hE8SOfkT3GTiV9tfZ+bhOx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQFVoSSZ8v4qVKrre4oLIA8TrrIYrEHCnXBh4eE/3rUOX/qz3HvKxa0pIasZ40ZLoqsTo+zMhMTdGeZ0b4qgqa28=</c2pa:manifest></metadata></svg>

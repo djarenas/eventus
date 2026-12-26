@@ -68,6 +68,9 @@ detail.
 - **Renaming.** The AI was super helpful when a concept got a better name, for
   example, `ObsPeriod` becoming `AnalysisPeriod`. It kept track of every
   mention in the code, tests, docstrings, and READMEs.
+- **Figures.** The AI was also super helpful in making figures, such as the
+  ones in `figures/`. The author decided what to show, and the AI wrote the
+  scripts that draw them.
 
 ## Human oversight
 

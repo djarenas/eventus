@@ -2,7 +2,7 @@
 
 **`eventus`** is an object-oriented Python framework for longitudinal
 cohort analysis of entities that experience episodes and events within
-defined observation periods. Temporal data can be messy and hard to 
+defined analysis periods. Temporal data can be messy and hard to 
 clean in reproducible and easily-auditable pipelines. This package's 
 purpose is to address those problems by turning temporal data (such as 
 hospitalization records, administrative claims, and the like) into validated, typed objects
@@ -10,7 +10,7 @@ that can be carried through analysis pipelines. Cleaners and analyzers are
 fully reproducible and auditable: every cleaning and analytical decision is
 declared in a versioned configuration file rather than buried in a script.
 Beyond cleaning, `eventus` defines an algebra for combining event, episode,
-and observation-period objects. It also has specific design rules in the intermediate objects
+and analysis-period objects. It also has specific design rules in the intermediate objects
 on how they compose and how they can be consumed by other classes. And because results are themselves typed objects, downstream work like plotting draws on validated data without re-checking it.
 
 - **Install:** `pip install eventus` · [PyPI](https://pypi.org/project/eventus/)
@@ -27,10 +27,10 @@ between them is what the whole framework is built on:
 - **Episode** — something that occupies an *interval of time*, with a start
   and an end: a hospital stay, a span of insurance coverage, a nursing-facility
   stay.
-- **Observation period** — the *window during which an entity is observed*.
-  It is the denominator: it defines when a person was eligible to have events
-  or episodes recorded at all (e.g. the 2022 calendar year, or the window
-  between someone's 18th and 21st birthdays).
+- **Analysis period** — the *period in which an entity is analyzed*.
+  It is the denominator: only the events and episodes inside it count.
+  Each entity can have its own (e.g. the 2022 calendar year for everyone,
+  or the window between each person's 18th and 21st birthdays).
 
 An **entity** is whoever (or whatever) these belong to: a patient, a member,
 a device.
@@ -65,6 +65,14 @@ clean and combine these objects safely: it knows that two records differing
 only in a descriptor are the same occurrence, while two records differing in
 a defining column are genuinely distinct. For example, two records having 
 a different ICD10 diagnosis (a descriptor); vs two records differing in start dates (defining).
+
+### Building objects from each other
+
+Events, episodes, and analysis periods can be built from each other. A
+discharge is the end of a hospital stay, and ages 18 to 21 are counted from
+a birth. The method on each arrow belongs to the class it points to:
+
+![How Events, Episodes, and AnalysisPeriods are built from each other](https://raw.githubusercontent.com/djarenas/eventus/main/figures/build_from_each_other.png)
 
 ### Is this package a good fit for you?
 
@@ -168,7 +176,7 @@ Config + Plotter                                 →  duration distribution by f
 
 **Example 2 — temporal gap timing between two event types.**
 A multi-object analysis: clean two event streams independently, align them
-to an observation period inside a `CohortTimeline`, then test their gap
+to an analysis period inside a `CohortTimeline`, then test their gap
 timing against a permutation null.
 
 ```
@@ -193,16 +201,18 @@ diverge. You assemble only the pieces an analysis needs.
 
 ### Combining objects
 
-Once episodes, events, and an observation period are assembled into a
+Once episodes, events, and analysis periods are assembled into a
 `CohortTimeline`, they can be analyzed *together*. The `CohortTimeline`
 holds the validated, time-aligned objects and enforces the rules that let
 them compose — so these pairwise analyses run without re-validating their
 inputs:
 
+![Four examples of combining objects into a CohortTimeline](https://raw.githubusercontent.com/djarenas/eventus/main/figures/combine_into_timeline.png)
+
 | Combination | Analyzer | Produces |
 |---|---|---|
-| Episode × Observation period | `CohortTimelineEpisodeAnalyzer` | Coverage: active/inactive days, gaps, activity over time |
-| Event × Observation period | `CohortTimelineEventAnalyzer` | Volume, timing, and shape relative to the period |
+| Episode × Analysis period | `CohortTimelineEpisodeAnalyzer` | Coverage: active/inactive days, gaps, activity over time |
+| Event × Analysis period | `CohortTimelineEventAnalyzer` | Volume, timing, and shape relative to the period |
 | Event × Episode | `EpisodeEventInteractionAnalyzer` | Events classified by position: before / during / in gaps / after episodes |
 | Event × Event | `EventCoOccurrenceAnalyzer` | Presence, gap timing, and directionality between two event types |
 | Episode × Episode | *(planned for a future release)* | — |
@@ -318,7 +328,7 @@ print(dir_test)
 - Shape: mean gap, burstiness, memory, density, center of mass
 
 ### Event co-occurrence (chapters 8–10)
-- **Presence** — do two event types co-occur in the same observation period above chance? Prevalence ratio, Fisher's exact test, full 2×2 association table
+- **Presence** — do two event types co-occur in the same analysis period above chance? Prevalence ratio, Fisher's exact test, full 2×2 association table
 - **Gap timing** — are events closer in time than independence predicts? Per-entity nearest-neighbor gaps, permutation null, KS test, gap ratio
 - **Directionality** — does one event tend to precede the other? Per-entity mean signed gaps, permutation null, Wilcoxon signed-rank test, direction ratio
 
