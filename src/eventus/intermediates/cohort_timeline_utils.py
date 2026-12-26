@@ -641,11 +641,11 @@ def validate_components(
     """
     from eventus.data_objects.episodes import Episodes
     from eventus.data_objects.events import Events
-    from eventus.data_objects.obs_period_per_entity import ObsPeriodPerEntity
+    from eventus.data_objects.analysis_periods import AnalysisPeriods
 
-    if obs_period is not None and not isinstance(obs_period, ObsPeriodPerEntity):
+    if obs_period is not None and not isinstance(obs_period, AnalysisPeriods):
         raise TypeError(
-            f"{_ERROR} obs_period must be an ObsPeriodPerEntity object, "
+            f"{_ERROR} obs_period must be an AnalysisPeriods object, "
             f"got {type(obs_period).__name__}"
         )
     for i, evt in enumerate(episodes_list):

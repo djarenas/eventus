@@ -114,7 +114,7 @@ inferred from the data.
 | too_young | 2005-2008 | 2023-2029 | 14% |
 
 The `too_young` group (DOB 2005-2008) has observation windows that
-extend into the future. `ObsPeriodPerEntity.construct_from_age_window`
+extend into the future. `AnalysisPeriods.construct_from_age_window`
 will warn about these. **This warning is intentional** — Chapter 7
 uses this file in its first scenario to demonstrate that the warning
 fires when it should, and what an analyst should do when they see it

@@ -9,7 +9,7 @@ import pandas as pd
 
 from eventus.data_objects.episodes import Episodes
 from eventus.data_objects.events import Events
-from eventus.data_objects.obs_period_per_entity import ObsPeriodPerEntity
+from eventus.data_objects.analysis_periods import AnalysisPeriods
 
 from . import cohort_timeline_utils as utils
 
@@ -210,7 +210,7 @@ class CohortTimeline:
     @classmethod
     def build_from_components(
         cls,
-        obs_period: ObsPeriodPerEntity | None = None,
+        obs_period: AnalysisPeriods | None = None,
         episodes:   Episodes | list[Episodes] | None = None,
         events:     Events   | list[Events]   | None = None,
     ) -> "CohortTimeline":

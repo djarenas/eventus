@@ -42,7 +42,7 @@ EpisodesCleaner / EventsCleaner    — configured cleaning pipeline
 Episodes / Events                  — validated, complete, ready
     ↓
 EpisodesFilter / EventsFilter /    — optional subsetting
-ObsPeriodFilter
+AnalysisPeriodFilter
     ↓
 CohortTimeline / Analyzers
 ```
@@ -311,22 +311,22 @@ either falls inside the observation window or it does not.
 
 ---
 
-### `ObsPeriodFilter`
+### `AnalysisPeriodFilter`
 
 ```python
-from eventus.cleaners import ObsPeriodFilter
+from eventus.cleaners import AnalysisPeriodFilter
 
-ObsPeriodFilter(obs).by_entities(entity_ids).result             # → ObsPeriodPerEntity
-ObsPeriodFilter(obs).by_dates(start, end).result                # → ObsPeriodPerEntity
+AnalysisPeriodFilter(obs).by_entities(entity_ids).result        # → AnalysisPeriods
+AnalysisPeriodFilter(obs).by_dates(start, end).result           # → AnalysisPeriods
 ```
 
-`ObsPeriodPerEntity` defines one observation window per entity — it
+`AnalysisPeriods` defines one observation window per entity — it
 *is* the time window. Filtering by date keeps only entities whose
 entire observation window falls within the given range. It does not
 clip the windows themselves. To clip episodes to obs windows, use
 `EpisodesFilter.to_obs_period()`.
 
-The `construction_path` property on the filtered result is updated to
+The `how_built` property on the filtered result is updated to
 record that a filter was applied.
 
 ---

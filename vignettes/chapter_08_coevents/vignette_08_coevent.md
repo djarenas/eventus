@@ -132,7 +132,7 @@ pool — explicitly declared, not derived from either event stream.
 # Full patient pool — declared explicitly, not inferred from events
 all_ids = [f"D{str(i).zfill(4)}" for i in range(1, 5001)]
 
-obs = eventus.ObsPeriodPerEntity.construct_from_calendar(
+obs = eventus.AnalysisPeriods.construct_from_calendar(
     entity_ids = all_ids,
     start      = "2022-01-01",
     end        = "2022-12-31",
@@ -331,7 +331,7 @@ completely different scientific conclusions. The tool is working.
   automatically from the full declared cohort, not from the
   intersection of the event DataFrames.
 
-- **The full cohort is declared, not inferred** — `ObsPeriodPerEntity`
+- **The full cohort is declared, not inferred** — `AnalysisPeriods`
   is constructed from the full patient pool before either event stream
   is consulted. Deriving the patient list from event DataFrames silently
   drops patients with neither event and produces wrong association

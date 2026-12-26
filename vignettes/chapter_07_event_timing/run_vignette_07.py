@@ -32,7 +32,7 @@ shape_config     = eventus.EventResultShapeConfig.build_from_yaml(HERE / "config
 gap_violin_config = eventus.ArraysViolinConfig.build_from_yaml(HERE / "configs" / "ed_visit_gap_violin_config.yaml")
 stratified_config = eventus.ArraysViolinConfig.build_from_yaml(HERE / "configs" / "ed_visit_gap_stratified_config.yaml")
 
-obs = eventus.ObsPeriodPerEntity.construct_from_age_window(
+obs = eventus.AnalysisPeriods.construct_from_age_window(
     entity_df  = demog_df,
     dob_col    = "date_of_birth",
     age_start  = 18,

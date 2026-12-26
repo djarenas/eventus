@@ -1,6 +1,6 @@
 """
 dated_records_base.py
-DatedRecords — the parent of Episodes and Events.
+DatedRecords — the parent of Episodes, Events, and AnalysisPeriods.
 """
 from __future__ import annotations
 

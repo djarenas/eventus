@@ -8,10 +8,10 @@ Quick start
 -----------
 >>> from eventus import (
 ...     EpisodeSemantics, EventSemantics,
-...     Episodes, Events, ObsPeriodPerEntity,
+...     Episodes, Events, AnalysisPeriods,
 ...     EpisodesCleaner, EpisodesCleanerConfig,
 ...     EventsCleaner, EventsCleanerConfig,
-...     EpisodesFilter, EventsFilter, ObsPeriodFilter,
+...     EpisodesFilter, EventsFilter, AnalysisPeriodFilter,
 ...     CohortTimeline,
 ...     CohortTimelineEpisodeAnalyzer,
 ...     CohortTimelineEventAnalyzer,
@@ -41,10 +41,7 @@ from eventus.semantics.descriptor_col_config import DescriptorColConfig
 # ── Data objects ──────────────────────────────────────────────────────────────
 from eventus.data_objects.analysis_periods import AnalysisPeriods
 from eventus.data_objects.episodes import Episodes
-from eventus.data_objects.episodes_per_entity import EpisodesPerEntity
 from eventus.data_objects.events import Events
-from eventus.data_objects.events_per_entity import EventsPerEntity
-from eventus.data_objects.obs_period_per_entity import ObsPeriodPerEntity
 
 # ── Cleaners ──────────────────────────────────────────────────────────────────
 from eventus.cleaners.episodes_cleaner import EpisodesCleaner
@@ -53,7 +50,7 @@ from eventus.cleaners.episodes_filter import EpisodesFilter
 from eventus.cleaners.events_cleaner import EventsCleaner
 from eventus.cleaners.events_cleaner_config import EventsCleanerConfig
 from eventus.cleaners.events_filter import EventsFilter
-from eventus.cleaners.obs_period_filter import ObsPeriodFilter
+from eventus.cleaners.analysis_period_filter import AnalysisPeriodFilter
 
 # ── Analyzers ─────────────────────────────────────────────────────────────────
 from eventus.analyzers.cohort_timeline_episode_analyzer import CohortTimelineEpisodeAnalyzer
@@ -126,10 +123,7 @@ __all__ = [
     # Data objects
     "AnalysisPeriods",
     "Episodes",
-    "EpisodesPerEntity",
     "Events",
-    "EventsPerEntity",
-    "ObsPeriodPerEntity",
 
     # Cleaners
     "EpisodesCleaner",
@@ -138,7 +132,7 @@ __all__ = [
     "EventsCleaner",
     "EventsCleanerConfig",
     "EventsFilter",
-    "ObsPeriodFilter",
+    "AnalysisPeriodFilter",
 
     # Analyzers
     "CohortTimelineEpisodeAnalyzer",

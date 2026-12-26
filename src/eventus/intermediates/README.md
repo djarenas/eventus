@@ -55,7 +55,7 @@ See event_cooccurrence/README.md for full documentation of all co-occurrence obj
 from eventus.intermediates import CohortTimeline
 
 timeline = CohortTimeline.build_from_components(
-    obs_period  = obs,          # ObsPeriodPerEntity
+    obs_period  = obs,          # AnalysisPeriods
     episodes      = hospitalizations,   # Episodes or list[Episodes]
     events = ed_visits,    # Events or list[Events]
 )

@@ -95,7 +95,7 @@ sem     = eventus.EpisodeSemantics.build_from_yaml("configs/medicaid_coverage_se
 config  = eventus.EpisodesCleanerConfig.build_from_yaml("configs/medicaid_coverage_cleaner.yaml")
 episodes  = eventus.EpisodesCleaner(raw_df, sem, config).clean()
 
-obs = eventus.ObsPeriodPerEntity.construct_from_age_window(
+obs = eventus.AnalysisPeriods.construct_from_age_window(
     entity_df  = demog_df,
     dob_col    = "date_of_birth",
     age_start  = 18,

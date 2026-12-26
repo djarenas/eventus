@@ -111,7 +111,7 @@ Clean rows:                                     945   (96.2%)
 ### Step 2 — Define the observation period
 
 ```python
-obs = eventus.ObsPeriodPerEntity.construct_from_calendar(
+obs = eventus.AnalysisPeriods.construct_from_calendar(
     entity_ids = episodes.data["patient_id"].unique(),
     start      = "2022-01-01",
     end        = "2022-12-31",
@@ -122,9 +122,9 @@ print(obs)
 ```
 
 ```
-ObsPeriodPerEntity(
+AnalysisPeriods(
   identity           : 'calendar_2022'
-  construction_path  : 'construct_from_calendar'
+  how_built          : 2022-01-01 to 2022-12-31, same for everyone
   entity_col         : 'patient_id'
   total_entities     : 793
   period_length_mean : 364.0 days
@@ -133,7 +133,7 @@ ObsPeriodPerEntity(
 )
 ```
 
-Every member has the same 365-day window. The `construction_path`
+Every member has the same 365-day window. The `how_built`
 attribute records how this object was built — part of the audit trail.
 
 ### Step 3 — Filter and assemble
@@ -220,7 +220,7 @@ whose window falls outside the data range have zero coverage.
 ```python
 demog_df = pd.read_csv("vignettes/data/ch04_07_member_demographics_age18_21.csv")
 
-obs = eventus.ObsPeriodPerEntity.construct_from_age_window(
+obs = eventus.AnalysisPeriods.construct_from_age_window(
     entity_df  = demog_df,
     dob_col    = "date_of_birth",
     age_start  = 18,
@@ -232,9 +232,9 @@ print(obs)
 ```
 
 ```
-ObsPeriodPerEntity(
+AnalysisPeriods(
   identity           : 'age_18_to_21'
-  construction_path  : 'construct_from_age_window(age 18→21 years)'
+  how_built          : ages 18 to 21 years
   entity_col         : 'patient_id'
   total_entities     : 800
   period_length_mean : 1095.8 days
@@ -245,7 +245,7 @@ ObsPeriodPerEntity(
 )
 ```
 
-All 800 members are present and accounted for. The `construction_path`
+All 800 members are present and accounted for. The `how_built`
 attribute records that this object was built from an age window —
 downstream code can inspect this without the caller having to pass
 that information separately.
@@ -296,7 +296,7 @@ of 1,096 — roughly two of the three years.
 
 ## What this demonstrated
 
-- **`ObsPeriodPerEntity` separates the window from the data** — the
+- **`AnalysisPeriods` separates the window from the data** — the
   observation period is a first-class object, not a filter applied
   inline. It carries its construction path, its entity count, and its
   period statistics as validated properties.

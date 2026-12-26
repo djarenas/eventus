@@ -188,5 +188,5 @@ for n, c in visit_counts.value_counts().sort_index().items():
 # and no reuse of the calendar year pipeline.
 #
 # With eventus, Bonus B is 8 lines. The only change is the constructor:
-#   ObsPeriodPerEntity.construct_from_age_window(...)
+#   AnalysisPeriods.construct_from_age_window(...)
 # Everything else is identical to the calendar year analysis.

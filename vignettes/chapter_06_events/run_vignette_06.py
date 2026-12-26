@@ -36,7 +36,7 @@ cov_episodes = eventus.EpisodesCleaner(cov_raw, cov_sem, cov_config).clean()
 
 # ── Step 3 — Define observation period ───────────────────────────────────────
 
-obs = eventus.ObsPeriodPerEntity.construct_from_calendar(
+obs = eventus.AnalysisPeriods.construct_from_calendar(
     entity_ids = cov_episodes.data["patient_id"].unique(),
     start      = "2022-01-01",
     end        = "2022-12-31",
@@ -123,7 +123,7 @@ ed_age_visits = eventus.EventsCleaner(
 ).clean()
 
 # Age-based observation period — 18 to 21
-obs_age = eventus.ObsPeriodPerEntity.construct_from_age_window(
+obs_age = eventus.AnalysisPeriods.construct_from_age_window(
     entity_df  = demog_df,
     dob_col    = "date_of_birth",
     age_start  = 18,

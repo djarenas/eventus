@@ -198,7 +198,7 @@ class EpisodesFilter:
 
         Parameters
         ----------
-        obs_period : ObsPeriodPerEntity
+        obs_period : AnalysisPeriods
             One row per entity defining the observation window.
             entity_id_col must match episodes.semantics.entity_id_col.
         clip : bool
@@ -223,12 +223,12 @@ class EpisodesFilter:
         ValueError
             If entity_id_col does not match between episodes and obs_period.
         """
-        from eventus.data_objects.obs_period_per_entity import ObsPeriodPerEntity
+        from eventus.data_objects.analysis_periods import AnalysisPeriods
 
-        if not isinstance(obs_period, ObsPeriodPerEntity):
+        if not isinstance(obs_period, AnalysisPeriods):
             raise TypeError(
                 f"{_ERROR} in to_obs_period(): obs_period must be an "
-                f"ObsPeriodPerEntity object, got {type(obs_period).__name__}"
+                f"AnalysisPeriods object, got {type(obs_period).__name__}"
             )
 
         eps_entity_col = self._episodes.semantics.entity_id_col

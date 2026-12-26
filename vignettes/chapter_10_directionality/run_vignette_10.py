@@ -32,7 +32,7 @@ CONFIGS_CH09 = HERE.parent / "chapter_09_gap_timing" / "configs"
 
 all_ids = [f"D{str(i).zfill(4)}" for i in range(1, 5001)]
 
-obs = eventus.ObsPeriodPerEntity.construct_from_calendar(
+obs = eventus.AnalysisPeriods.construct_from_calendar(
     entity_ids = all_ids,
     start      = "2022-01-01",
     end        = "2022-12-31",

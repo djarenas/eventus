@@ -1,17 +1,17 @@
 """
-obs_period_filter.py
-ObsPeriodFilter — filter a validated ObsPeriodPerEntity object
+analysis_period_filter.py
+AnalysisPeriodFilter — filter a validated AnalysisPeriods object
 by entities or date range.
 
-Filters are chainable — each method returns a new ObsPeriodFilter
-wrapping the filtered ObsPeriodPerEntity, so calls can be composed
+Filters are chainable — each method returns a new AnalysisPeriodFilter
+wrapping the filtered AnalysisPeriods, so calls can be composed
 in sequence.
 
-The original ObsPeriodPerEntity object is never mutated.
+The original AnalysisPeriods object is never mutated.
 
 Note
 ----
-ObsPeriodPerEntity defines one observation window per entity — it IS
+AnalysisPeriods defines one observation window per entity — it IS
 the time window. Filtering by date here means keeping only entities
 whose observation window falls within the given range, not clipping
 the windows themselves. Use EpisodesFilter.to_obs_period() to clip
@@ -20,33 +20,33 @@ episodes to obs windows.
 from __future__ import annotations
 import pandas as pd
 
-from eventus.data_objects.obs_period_per_entity import ObsPeriodPerEntity
+from eventus.data_objects.analysis_periods import AnalysisPeriods
 from eventus.types import DateBoundary
 
-_ERROR = "[ObsPeriodFilter] Error"
+_ERROR = "[AnalysisPeriodFilter] Error"
 
 _DEFAULT_BOUND = DateBoundary.INCLUSIVE
 
 
-class ObsPeriodFilter:
+class AnalysisPeriodFilter:
     """
-    I filter a validated ObsPeriodPerEntity object. I am chainable.
+    I filter a validated AnalysisPeriods object. I am chainable.
 
-    Each filter method returns a new ObsPeriodFilter so calls can
-    be composed. Call .result to retrieve the filtered ObsPeriodPerEntity.
+    Each filter method returns a new AnalysisPeriodFilter so calls can
+    be composed. Call .result to retrieve the filtered AnalysisPeriods.
 
     Parameters
     ----------
-    obs_period : ObsPeriodPerEntity
-        A validated ObsPeriodPerEntity object to filter.
+    obs_period : AnalysisPeriods
+        A validated AnalysisPeriods object to filter.
 
     Examples
     --------
-    >>> from eventus.cleaners import ObsPeriodFilter
+    >>> from eventus.cleaners import AnalysisPeriodFilter
     >>> from eventus.types import DateBoundary
     >>>
     >>> filtered = (
-    ...     ObsPeriodFilter(obs)
+    ...     AnalysisPeriodFilter(obs)
     ...     .by_entities(my_entity_ids)
     ...     .by_dates(start="2022-01-01", end="2022-12-31")
     ...     .result
@@ -54,12 +54,12 @@ class ObsPeriodFilter:
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    _obs: ObsPeriodPerEntity  # the current filtered ObsPeriodPerEntity
+    _obs: AnalysisPeriods  # the current filtered AnalysisPeriods
 
-    def __init__(self, obs_period: ObsPeriodPerEntity) -> None:
-        if not isinstance(obs_period, ObsPeriodPerEntity):
+    def __init__(self, obs_period: AnalysisPeriods) -> None:
+        if not isinstance(obs_period, AnalysisPeriods):
             raise TypeError(
-                f"{_ERROR}: obs_period must be an ObsPeriodPerEntity object, "
+                f"{_ERROR}: obs_period must be an AnalysisPeriods object, "
                 f"got {type(obs_period).__name__}"
             )
         self._obs = obs_period
@@ -69,15 +69,15 @@ class ObsPeriodFilter:
     # ------------------------------------------------------------------ #
 
     @property
-    def result(self) -> ObsPeriodPerEntity:
-        """Return the filtered ObsPeriodPerEntity object."""
+    def result(self) -> AnalysisPeriods:
+        """Return the filtered AnalysisPeriods object."""
         return self._obs
 
     # ------------------------------------------------------------------ #
     # Filter methods
     # ------------------------------------------------------------------ #
 
-    def by_entities(self, entity_ids) -> "ObsPeriodFilter":
+    def by_entities(self, entity_ids) -> "AnalysisPeriodFilter":
         """
         Keep only entities in the specified list.
 
@@ -88,19 +88,19 @@ class ObsPeriodFilter:
 
         Returns
         -------
-        ObsPeriodFilter
-            Wrapping a new ObsPeriodPerEntity with only matching entities.
+        AnalysisPeriodFilter
+            Wrapping a new AnalysisPeriods with only matching entities.
         """
         col      = self._obs.semantics.entity_id_col
         mask     = self._obs.data[col].isin(entity_ids)
         filtered = self._obs.data[mask].copy()
-        obj = ObsPeriodPerEntity(
+        obj = AnalysisPeriods(
             filtered,
             self._obs.semantics,
-            identity=self._obs.identity,
+            description=self._obs.description,
         )
-        obj._construction_path = self._obs.construction_path + " (filtered)"
-        return ObsPeriodFilter(obj)
+        obj._how_built = self._obs.how_built + " (filtered)"
+        return AnalysisPeriodFilter(obj)
 
     def by_dates(
         self,
@@ -108,7 +108,7 @@ class ObsPeriodFilter:
         end:         str | pd.Timestamp | None = None,
         start_bound: DateBoundary = _DEFAULT_BOUND,
         end_bound:   DateBoundary = _DEFAULT_BOUND,
-    ) -> "ObsPeriodFilter":
+    ) -> "AnalysisPeriodFilter":
         """
         Keep only entities whose observation window falls within
         the given date range.
@@ -132,8 +132,8 @@ class ObsPeriodFilter:
 
         Returns
         -------
-        ObsPeriodFilter
-            Wrapping a new ObsPeriodPerEntity with only matching entities.
+        AnalysisPeriodFilter
+            Wrapping a new AnalysisPeriods with only matching entities.
 
         Raises
         ------
@@ -187,13 +187,13 @@ class ObsPeriodFilter:
             else:
                 df = df[df[ec] < end]
 
-        obj = ObsPeriodPerEntity(
+        obj = AnalysisPeriods(
             df,
             self._obs.semantics,
-            identity=self._obs.identity,
+            description=self._obs.description,
         )
-        obj._construction_path = self._obs.construction_path + " (filtered)"
-        return ObsPeriodFilter(obj)
+        obj._how_built = self._obs.how_built + " (filtered)"
+        return AnalysisPeriodFilter(obj)
 
     # ------------------------------------------------------------------ #
     # Dunder
@@ -204,7 +204,7 @@ class ObsPeriodFilter:
 
     def __repr__(self) -> str:
         return (
-            f"ObsPeriodFilter(\n"
+            f"AnalysisPeriodFilter(\n"
             f"  obs_period : {self._obs!r}\n"
             f")"
         )

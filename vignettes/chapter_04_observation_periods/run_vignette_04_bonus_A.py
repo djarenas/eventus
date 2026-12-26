@@ -37,7 +37,7 @@ cleaner.print_report()
 # so all 21st birthdays fall between 2016 and 2024 — no future periods,
 # no warnings expected.
 
-obs = eventus.ObsPeriodPerEntity.construct_from_age_window(
+obs = eventus.AnalysisPeriods.construct_from_age_window(
     entity_df  = demog_df,
     dob_col    = "date_of_birth",
     age_start  = 18,

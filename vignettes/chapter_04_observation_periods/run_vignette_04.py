@@ -27,7 +27,7 @@ print(episodes)
 
 # ── Step 2 — Define observation period ───────────────────────────────────────
 
-obs = eventus.ObsPeriodPerEntity.construct_from_calendar(
+obs = eventus.AnalysisPeriods.construct_from_calendar(
     entity_ids = episodes.data["patient_id"].unique(),
     start      = "2022-01-01",
     end        = "2022-12-31",

@@ -610,7 +610,7 @@ def make_member_demographics(seed: int = SEED) -> pd.DataFrame:
     """
     Generate synthetic member demographics with a mixed DOB distribution.
     Used in Chapter 7 scenario 1 to deliberately demonstrate the
-    ObsPeriodPerEntity future-period warning.
+    AnalysisPeriods future-period warning.
 
     DOB distribution across 800 members:
       ~320 members — DOB 1997-2000 — full or partial 18-21 window in data
@@ -678,7 +678,7 @@ def make_member_demographics_age18_21(seed: int = SEED) -> pd.DataFrame:
 
     Used in Chapters 4-7 for all age-window analyses.
     Chapter 7 also uses ch04_07_member_demographics_mixed_dob.csv
-    to deliberately demonstrate the ObsPeriodPerEntity future-period warning.
+    to deliberately demonstrate the AnalysisPeriods future-period warning.
 
     Columns: patient_id, date_of_birth, primary_condition
     """

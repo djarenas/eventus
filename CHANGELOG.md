@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `AnalysisPeriodSemantics`, for the columns of an analysis period: the
   period in which each entity is analyzed.
-- `AnalysisPeriods`, which will replace `ObsPeriodPerEntity`: one period per
+- `AnalysisPeriods`, which replaces `ObsPeriodPerEntity`: one period per
   entity, built from a calendar, an age window, `Episodes`, or `Events`. It
   says how it was built, and can hold a description.
 - `build_from_dict()` on semantics objects.
@@ -20,19 +20,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
 - `to_yaml()` on semantics objects is now `save_to_yaml()`.
+- `ObsPeriodFilter` is now `AnalysisPeriodFilter`.
 - Semantics errors name the class and, when built from YAML, the file.
 - `Episodes` and `Events` read text dates only when written like
   `2022-01-31`, with or without a time. Other formats, numbers, and time
   zones raise an error. Times are rounded down to `time_resolution`, with a
   warning.
 
+### Removed
+- `ObsPeriodPerEntity`, replaced by `AnalysisPeriods`.
+- `EpisodesPerEntity` and `EventsPerEntity`.
+
 ### Fixed
+- Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.
 - `EpisodesCleaner` with `causality_check: swap` rechecks `date_floor` and
   `date_ceiling` after the swap. Rows outside the limits are rejected.
-- `ObsPeriodPerEntity.construct_from_episodes()` works when the episodes
-  have `also_defined_by` columns.
 - Removed `EventEpisodeResult`, which does not exist, from
   `eventus.intermediates.__all__`.
 

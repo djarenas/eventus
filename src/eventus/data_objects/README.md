@@ -27,20 +27,15 @@ construction and does not need to be re-earned downstream.
 
 ## Class hierarchy
 
-`Episodes` and `Events` are siblings. Their parent, `DatedRecords`, holds
-what they have in common and is never created directly.
+`Episodes`, `Events`, and `AnalysisPeriods` are siblings. Their parent,
+`DatedRecords`, holds what they have in common and is never created
+directly.
 
 ```
 DatedRecords
-├── Episodes
-│       ↓  one row per entity enforced
-│   EpisodesPerEntity
-│       ↓  semantic meaning: observation window
-│   ObsPeriodPerEntity
-│
-└── Events
-        ↓  one row per entity enforced
-    EventsPerEntity
+├── Episodes          a start and an end
+├── Events            one date
+└── AnalysisPeriods   a start and an end, one row per entity
 ```
 
 ---
@@ -141,105 +136,73 @@ events = EventsCleaner(raw_df, sem, config).clean()
 
 ---
 
-### `EpisodesPerEntity`
+### `AnalysisPeriods`
 
-An `Episodes` subclass that enforces one row per entity. Inherits all
-`Episodes` validation and adds one constraint: `entity_id_col` must be
-unique across all rows.
-
-```python
-from eventus.data_objects import EpisodesPerEntity
-
-eps_per = EpisodesPerEntity(df, sem)   # raises if any entity appears twice
-```
-
-Useful for membership tables, enrollment records, or any dataset where
-one interval per entity is a structural requirement.
-
-Can be promoted to an `ObsPeriodPerEntity` when needed:
+The period in which each entity is analyzed. There is one row per entity,
+and each can have its own dates.
 
 ```python
-obs = eps_per.return_as_obs_period(identity="enrollment_window")
+from eventus.data_objects import AnalysisPeriods
+
+periods = AnalysisPeriods(df, sem)
 ```
 
----
+The constructor validates in order: DataFrame, semantics type, required
+columns present, dates in the right format, no nulls in entity/start/end,
+causality, one row per entity, at least one entity.
 
-### `EventsPerEntity`
+**Attributes and properties**
 
-An `Events` subclass that enforces one row per entity. Inherits all
-`Events` validation and adds the same uniqueness constraint.
-
-```python
-from eventus.data_objects import EventsPerEntity
-
-evt_per = EventsPerEntity(df, sem)   # raises if any entity appears twice
-```
-
-Useful for landmark events — index dates, first diagnoses, enrollment
-dates — where one event per entity is a structural requirement.
-
-Can build an observation period centered on the event date:
-
-```python
-obs = evt_per.build_obs_period(
-    window         = (365, 365),   # 365 days before and after the event
-    span_semantics = span_sem,
-    identity       = "post_diagnosis_window",
-)
-```
-
----
-
-### `ObsPeriodPerEntity`
-
-One observation window per entity. The top of the episode hierarchy —
-each row defines the period within which that entity's episodes and
-events are analyzed.
-
-```python
-from eventus.data_objects import ObsPeriodPerEntity
-```
-
-Inherits all validation from `EpisodesPerEntity`. Adds two properties:
-
-| Property | Type | Description |
+| Name | Type | Description |
 |---|---|---|
-| `identity` | `str` | Name for this observation period. Default `"general_entity"` |
-| `construction_path` | `str` | Records how this object was built — inspectable by downstream code |
+| `data` | `pd.DataFrame` | One row per entity, index reset |
+| `semantics` | `AnalysisPeriodSemantics` | Column mappings and identity label |
+| `identity` | `str` | Name of these periods, from the semantics. Default `"general_entity"` |
+| `how_built` | `str` | How this object was built, written by the object itself |
+| `description` | `str \| None` | Why these periods, in your own words |
 
-**Construction paths**
+**Built from other objects**
 
-Four named constructors cover the common cases. All produce output with
-standard column names `obs_start` and `obs_end`. Direct construction
-accepts any column names via `EpisodeSemantics`.
+There are four ways to build one. In all of them the columns are
+`analysis_start` and `analysis_end`.
 
-**Direct construction** — full control over column names:
+| From | Method | `how_built` |
+|---|---|---|
+| a calendar | `construct_from_calendar()` | `2022-01-01 to 2022-12-31, same for everyone` |
+| ages | `construct_from_age_window()` | `ages 18 to 25 years` |
+| `Events` | `construct_from_events()` | `365 days before to 365 days after 'diagnosis'` |
+| `Episodes` | `construct_from_episodes()` | `first start to last end of 'hospital_stay'` |
+
+**From a calendar** — the same dates for every entity:
 
 ```python
-obs = ObsPeriodPerEntity(periods_df, sem, identity="medicaid_2022")
-# construction_path → "direct"
-```
-
-**`construct_from_calendar()`** — same dates for every entity:
-
-```python
-obs = ObsPeriodPerEntity.construct_from_calendar(
+periods = AnalysisPeriods.construct_from_calendar(
     entity_ids = episodes.data["patient_id"].unique(),
     start      = "2022-01-01",
     end        = "2022-12-31",
     entity_col = "patient_id",
     identity   = "medicaid_2022",
 )
-# construction_path → "construct_from_calendar"
 ```
 
-**`construct_from_age_window()`** — per-entity dates derived from date
-of birth. Supports `"years"` (default) or `"months"` for pediatric
-cohorts. Feb 29 birthdays shift to Feb 28 in non-leap years, with a
-warning.
+**From events** — around the event of each entity, which must have only
+one. Negative offsets are before the event. The unit is `"days"` (default),
+`"months"`, or `"years"`:
 
 ```python
-obs = ObsPeriodPerEntity.construct_from_age_window(
+# A year before to a year after each diagnosis
+periods = AnalysisPeriods.construct_from_events(
+    diagnoses, offset_start=-365, offset_end=365
+)
+```
+
+**From an age window** — a birth is an event, so this is
+`construct_from_events()` on births. The age unit is `"years"` (default) or
+`"months"`. When a birthday does not exist, such as February 29 in most
+years, the last day of the month is used, with a warning:
+
+```python
+periods = AnalysisPeriods.construct_from_age_window(
     entity_df  = demographics_df,
     dob_col    = "date_of_birth",
     age_start  = 18,
@@ -247,42 +210,12 @@ obs = ObsPeriodPerEntity.construct_from_age_window(
     entity_col = "patient_id",
     identity   = "age_18_to_25",
 )
-# construction_path → "construct_from_age_window(age 18→25 years)"
 ```
 
-```python
-# Pediatric cohort — months
-obs = ObsPeriodPerEntity.construct_from_age_window(
-    entity_df  = demographics_df,
-    dob_col    = "date_of_birth",
-    age_start  = 6,
-    age_end    = 18,
-    entity_col = "patient_id",
-    age_unit   = "months",
-    identity   = "age_6_to_18_months",
-)
-```
-
-**`construct_from_episodes()`** — first episode start to last episode
-end per entity. The broadest possible window. Reuses the column names
-from the `Episodes` object.
+**From episodes** — from the first start to the last end of each entity:
 
 ```python
-obs = ObsPeriodPerEntity.construct_from_episodes(
-    episodes,
-    identity = "hospitalization_window",
-)
-# construction_path → "construct_from_episodes"
-```
-
-**The `construction_path` property** is a first-class attribute.
-Downstream code can inspect it to know how the observation period was
-built — the same downstream pipeline accepts any `ObsPeriodPerEntity`
-regardless of which path produced it.
-
-```python
-print(obs.construction_path)
-# → "construct_from_age_window(age 18→25 years)"
+periods = AnalysisPeriods.construct_from_episodes(episodes)
 ```
 
 ---
@@ -290,14 +223,14 @@ print(obs.construction_path)
 ## Shared behavior
 
 **`copy()`** — all data object classes implement `copy()`, returning a
-new instance of the same type wrapping a copy of the data. The
-`construction_path` on `ObsPeriodPerEntity` is preserved through copy.
+new instance of the same type wrapping a copy of the data. The `how_built`
+and `description` of `AnalysisPeriods` are preserved through copy.
 
 **`__len__()`** — returns the number of rows in `.data`.
 
 **`__repr__()`** — all classes print a structured summary. For
-`ObsPeriodPerEntity` this includes `identity`, `construction_path`,
-column names, entity count, and period length statistics.
+`AnalysisPeriods` this includes `identity`, `how_built`, column names,
+entity count, and period length statistics.
 
 ---
 
