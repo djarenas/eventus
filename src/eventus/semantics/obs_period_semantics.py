@@ -46,6 +46,11 @@ class ObsPeriodSemantics(Semantics):
     end_time_col : str
         Column for the last day of observation.
 
+    time_resolution : str
+        The smallest unit of time that counts: 'day' (default), 'hour',
+        'minute', or 'second'. Only 'day' is used so far; the others
+        give a warning.
+
     Examples
     --------
     >>> ObsPeriodSemantics(
@@ -69,6 +74,7 @@ class ObsPeriodSemantics(Semantics):
     entity_id_col:   str                                   = ""
     also_defined_by: list[str] | None                      = None
     descriptor_cols: dict[str, DescriptorColConfig] | None = None
+    time_resolution: str                                   = "day"
 
     # Populated at this level
     start_time_col:  str                                   = ""

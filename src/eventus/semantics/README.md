@@ -35,6 +35,7 @@ reading and saving YAML. `Semantics` is never created directly.
 | `start_time_col`, `end_time_col` | ✓ | | ✓ |
 | `date_col` | | ✓ | |
 | `also_defined_by`, `descriptor_cols` | ✓ | ✓ | must be left out |
+| `time_resolution` | ✓ | ✓ | ✓ |
 
 In construction, every argument must be named.
 
@@ -112,6 +113,7 @@ sem = EpisodeSemantics(
 | `descriptor_cols` | dict[str, DescriptorColConfig] \| None | | Columns that describe the episode — see below |
 | `episode_id_col` | str \| None | | Column for a unique episode identifier |
 | `episode_type_col` | str \| None | | Column for episode type or category |
+| `time_resolution` | str | | `day` (default), `hour`, `minute`, or `second` — see below |
 
 ---
 
@@ -145,6 +147,7 @@ sem = EventSemantics(
 | `also_defined_by` | list[str] \| None | | Columns that are part of the event's identity — see below |
 | `descriptor_cols` | dict[str, DescriptorColConfig] \| None | | Columns that describe the event — see below |
 | `event_id_col` | str \| None | | Column for a unique event identifier |
+| `time_resolution` | str | | `day` (default), `hour`, `minute`, or `second` — see below |
 
 ---
 
@@ -171,6 +174,7 @@ sem = ObsPeriodSemantics(
 | `entity_id_col` | str | ✓ | Column identifying the entity |
 | `start_time_col` | str | ✓ | Column for the first day of observation |
 | `end_time_col` | str | ✓ | Column for the last day of observation |
+| `time_resolution` | str | | `day` (default), `hour`, `minute`, or `second` — see below |
 
 An observation period is defined only by its entity, one period per
 entity. Filling in `also_defined_by` or `descriptor_cols`, in Python or
@@ -285,6 +289,15 @@ analyzers use it for stratification logic. The actual aggregation rule
 **`also_defined_by` and `descriptor_cols` must be disjoint.** A column
 is either part of the episode's identity or a descriptor — never both.
 The constructor raises if they overlap.
+
+---
+
+## `time_resolution` — the smallest unit of time that counts
+
+`day` (default), `hour`, `minute`, or `second`.
+
+Only `day` is used so far. eventus still works in whole days, and
+choosing any other value gives a warning.
 
 ---
 

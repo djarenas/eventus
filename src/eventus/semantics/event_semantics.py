@@ -49,6 +49,11 @@ class EventSemantics(Semantics):
     event_id_col : str | None
         Optional column for a unique event identifier.
 
+    time_resolution : str
+        The smallest unit of time that counts: 'day' (default), 'hour',
+        'minute', or 'second'. Only 'day' is used so far; the others
+        give a warning.
+
     Example YAML
     ------------
     identity:        ed_visit
@@ -82,6 +87,7 @@ class EventSemantics(Semantics):
     entity_id_col:   str                                   = ""
     also_defined_by: list[str] | None                      = None
     descriptor_cols: dict[str, DescriptorColConfig] | None = None
+    time_resolution: str                                   = "day"
 
     # Populated at this level
     date_col:        str                                   = ""

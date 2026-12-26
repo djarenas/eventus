@@ -5,6 +5,7 @@ ObsPeriodSemantics.
 """
 from __future__ import annotations
 
+import warnings
 import yaml
 from abc import ABC
 from dataclasses import dataclass, fields
@@ -43,6 +44,11 @@ class Semantics(ABC):
 
     descriptor_cols : dict[str, DescriptorColConfig] | None
         Columns that describe a row but do not define it.
+
+    time_resolution : str
+        The smallest unit of time that counts: 'day' (default), 'hour',
+        'minute', or 'second'. Only 'day' is used so far; the others
+        give a warning.
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
@@ -50,6 +56,7 @@ class Semantics(ABC):
     entity_id_col:   str                                   = ""
     also_defined_by: list[str] | None                      = None
     descriptor_cols: dict[str, DescriptorColConfig] | None = None
+    time_resolution: str                                   = "day"
 
     # Fields a YAML file must have. A child adds its own.
     REQUIRED_FIELDS = {"entity_id_col"}
@@ -75,6 +82,16 @@ class Semantics(ABC):
         utils.validate_disjoint(
             self.also_defined_by, self.descriptor_cols, _ERROR_PREFIX
         )
+        # the time resolution is one of the valid ones
+        utils.validate_time_resolution(self.time_resolution, _ERROR_PREFIX)
+        if self.time_resolution != "day":
+            warnings.warn(
+                f"[Semantics] Warning: time_resolution "
+                f"{self.time_resolution!r} is not used yet. eventus still "
+                f"works in whole days.",
+                UserWarning,
+                stacklevel=4,
+            )
 
     # ── Convenience properties ────────────────────────────────────────────
 

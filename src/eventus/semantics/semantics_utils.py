@@ -9,6 +9,8 @@ import re
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 
+VALID_TIME_RESOLUTIONS = ("day", "hour", "minute", "second")
+
 # Shown at the end of an error, to help the user write that part of the YAML
 _ALSO_DEFINED_BY_EXAMPLE = (
     "Example:\n"
@@ -136,6 +138,15 @@ def validate_descriptor_cols(descriptor_cols, error_prefix: str) -> None:
                 f"DescriptorColConfig, got {type(cfg).__name__}.\n"
                 f"{DESCRIPTOR_COLS_EXAMPLE}"
             )
+
+
+def validate_time_resolution(time_resolution, error_prefix: str) -> None:
+    """Raise if time_resolution is not one of the valid ones."""
+    if time_resolution not in VALID_TIME_RESOLUTIONS:
+        raise ValueError(
+            f"{error_prefix}: 'time_resolution' must be one of "
+            f"{list(VALID_TIME_RESOLUTIONS)}, got {time_resolution!r}"
+        )
 
 
 def validate_disjoint(

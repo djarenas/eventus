@@ -125,6 +125,28 @@ def test_identity_error_shows_an_example(cls):
         _build(cls, identity="a b")
 
 
+@all_classes
+def test_time_resolution_is_day_unless_told_otherwise(cls, recwarn):
+    assert _build(cls).time_resolution == "day"
+    assert _build(cls, time_resolution="day").time_resolution == "day"
+    assert len(recwarn) == 0
+
+
+@all_classes
+@pytest.mark.parametrize("finer", ["hour", "minute", "second"])
+def test_finer_time_resolution_warns_that_it_is_not_used_yet(cls, finer):
+    with pytest.warns(UserWarning, match=f"'{finer}' is not used") as caught:
+        assert _build(cls, time_resolution=finer).time_resolution == finer
+    # the warning points at the user's line, not at eventus
+    assert caught[0].filename == __file__
+
+
+@pytest.mark.parametrize("bad", ["days", "Day", "", None, 1, ["day"]])
+def test_time_resolution_rejects_anything_else(bad):
+    with pytest.raises(ValueError, match="'time_resolution' must be one of"):
+        _build(EventSemantics, time_resolution=bad)
+
+
 # ── Defining and descriptor columns: episodes and events ──────────────────
 
 
@@ -224,7 +246,9 @@ def test_build_from_dict(cls):
 def test_yaml_saves_only_what_is_set(cls, tmp_path):
     path = tmp_path / "semantics.yaml"
     _build(cls, identity="x").save_to_yaml(path)
-    assert path.read_text() == "identity: x\n" + _as_yaml(cls)
+    assert path.read_text() == (
+        "identity: x\n" + _as_yaml(cls) + "time_resolution: day\n"
+    )
     assert cls.build_from_yaml(path) == _build(cls, identity="x")
 
 
