@@ -173,6 +173,7 @@ class Events(DatedRecords):
         semantics = EventSemantics(
             identity        = identity,
             entity_id_col   = old.entity_id_col,
+            entity_name     = old.entity_name,
             date_col        = _DATE_COL,
             also_defined_by = old.also_defined_by,
             descriptor_cols = old.descriptor_cols,

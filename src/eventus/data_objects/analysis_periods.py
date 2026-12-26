@@ -188,6 +188,7 @@ class AnalysisPeriods(DatedRecords):
         entity_col:  str,
         identity:    str | None = None,
         description: str | None = None,
+        entity_name: str | None = None,
     ) -> "AnalysisPeriods":
         """
         Build the same period for every entity.
@@ -204,6 +205,8 @@ class AnalysisPeriods(DatedRecords):
             Name of these periods.
         description : str | None
             Why these periods, in your own words.
+        entity_name : str | None
+            What the entities are, e.g. 'patients'.
         """
         first = period_utils.read_one_date(start, "start", _ERROR_PREFIX)
         last  = period_utils.read_one_date(end, "end", _ERROR_PREFIX)
@@ -218,6 +221,7 @@ class AnalysisPeriods(DatedRecords):
         return cls._build(
             data,
             entity_col,
+            entity_name,
             f"{first.date()} to {last.date()}, same for everyone",
             identity,
             description,
@@ -279,6 +283,7 @@ class AnalysisPeriods(DatedRecords):
         return cls._build(
             data,
             entity_col,
+            events.semantics.entity_name,
             period_utils.describe_offsets(
                 offset_start, offset_end, unit, events.semantics.identity
             ),
@@ -298,6 +303,7 @@ class AnalysisPeriods(DatedRecords):
         age_unit:    str        = "years",
         identity:    str | None = None,
         description: str | None = None,
+        entity_name: str | None = None,
     ) -> "AnalysisPeriods":
         """
         Build the period in which each entity is between two ages.
@@ -321,6 +327,8 @@ class AnalysisPeriods(DatedRecords):
             Name of these periods.
         description : str | None
             Why these periods, in your own words.
+        entity_name : str | None
+            What the entities are, e.g. 'patients'.
         """
         period_utils.validate_ages(
             age_start, age_end, age_unit, _ERROR_PREFIX
@@ -331,6 +339,7 @@ class AnalysisPeriods(DatedRecords):
                 EventSemantics(
                     identity      = "birth",
                     entity_id_col = entity_col,
+                    entity_name   = entity_name,
                     date_col      = dob_col,
                 ),
             )
@@ -380,6 +389,7 @@ class AnalysisPeriods(DatedRecords):
         return cls._build(
             data,
             entity_col,
+            semantics.entity_name,
             f"first start to last end of {name}",
             identity,
             description,
@@ -391,6 +401,7 @@ class AnalysisPeriods(DatedRecords):
         cls,
         data:            pd.DataFrame,
         entity_col:      str,
+        entity_name:     str | None,
         how_built:       str,
         identity:        str | None,
         description:     str | None,
@@ -400,6 +411,7 @@ class AnalysisPeriods(DatedRecords):
         semantics = AnalysisPeriodSemantics(
             identity        = identity,
             entity_id_col   = entity_col,
+            entity_name     = entity_name,
             start_time_col  = _START_COL,
             end_time_col    = _END_COL,
             time_resolution = time_resolution,

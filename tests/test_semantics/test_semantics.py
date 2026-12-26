@@ -126,6 +126,22 @@ def test_identity_error_shows_an_example(cls):
 
 
 @all_classes
+def test_entities_are_named_after_their_column_unless_told_otherwise(cls):
+    assert _build(cls).entity_name == REQUIRED[cls]["entity_id_col"]
+    assert _build(cls, entity_name="patients").entity_name == "patients"
+
+
+@all_classes
+@pytest.mark.parametrize("bad", ["", "  ", 5, ["patients"]])
+def test_entity_name_must_be_text(cls, bad):
+    with pytest.raises(TypeError) as error:
+        _build(cls, entity_name=bad)
+    message = str(error.value)
+    assert message.startswith(f"[{cls.__name__}] Error: ")
+    assert "'entity_name' must be a non-empty string or None" in message
+
+
+@all_classes
 def test_time_resolution_is_day_unless_told_otherwise(cls, recwarn):
     assert _build(cls).time_resolution == "day"
     assert _build(cls, time_resolution="day").time_resolution == "day"
@@ -248,7 +264,10 @@ def test_yaml_saves_only_what_is_set(cls, tmp_path):
     path = tmp_path / "semantics.yaml"
     _build(cls, identity="x").save_to_yaml(path)
     assert path.read_text() == (
-        "identity: x\n" + _as_yaml(cls) + "time_resolution: day\n"
+        "identity: x\n"
+        + _as_yaml(cls)
+        + f"entity_name: {REQUIRED[cls]['entity_id_col']}\n"
+        + "time_resolution: day\n"
     )
     assert cls.build_from_yaml(path) == _build(cls, identity="x")
 

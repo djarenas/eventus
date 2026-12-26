@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `AnalysisPeriodSemantics`, for the columns of an analysis period: the
   period in which each entity is analyzed.
+- `entity_name` on semantics objects: what the entities are, such as
+  `patients`. By default, the name of `entity_id_col`.
 - `AnalysisPeriods`, which replaces `ObsPeriodPerEntity`: one period per
   entity, built from a calendar, an age window, `Episodes`, or `Events`. It
   says how it was built, and can hold a description.

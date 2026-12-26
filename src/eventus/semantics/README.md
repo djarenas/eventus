@@ -31,7 +31,7 @@ reading and saving YAML. `Semantics` is never created directly.
 
 | | `EpisodeSemantics` | `EventSemantics` | `AnalysisPeriodSemantics` |
 |---|:---:|:---:|:---:|
-| `identity`, `entity_id_col` | ✓ | ✓ | ✓ |
+| `identity`, `entity_id_col`, `entity_name` | ✓ | ✓ | ✓ |
 | `start_time_col`, `end_time_col` | ✓ | | ✓ |
 | `date_col` | | ✓ | |
 | `also_defined_by`, `descriptor_cols` | ✓ | ✓ | must be left out |
@@ -107,6 +107,7 @@ sem = EpisodeSemantics(
 |---|---|:---:|---|
 | `identity` | str \| None | | What kind of episodes these are. Flows into intermediate column names and plot titles. Letters, numbers, underscores only. |
 | `entity_id_col` | str | ✓ | Column identifying the entity |
+| `entity_name` | str \| None | | What the entities are, e.g. `patients`. Default: the name of `entity_id_col` |
 | `start_time_col` | str | ✓ | Column for episode start date |
 | `end_time_col` | str | ✓ | Column for episode end date |
 | `also_defined_by` | list[str] \| None | | Columns that are part of the episode's identity — see below |
@@ -143,6 +144,7 @@ sem = EventSemantics(
 |---|---|:---:|---|
 | `identity` | str \| None | | What kind of events these are |
 | `entity_id_col` | str | ✓ | Column identifying the entity |
+| `entity_name` | str \| None | | What the entities are, e.g. `patients`. Default: the name of `entity_id_col` |
 | `date_col` | str | ✓ | Column for the event date |
 | `also_defined_by` | list[str] \| None | | Columns that are part of the event's identity — see below |
 | `descriptor_cols` | dict[str, DescriptorColConfig] \| None | | Columns that describe the event — see below |
@@ -172,6 +174,7 @@ sem = AnalysisPeriodSemantics(
 |---|---|:---:|---|
 | `identity` | str \| None | | What kind of analysis periods these are |
 | `entity_id_col` | str | ✓ | Column identifying the entity |
+| `entity_name` | str \| None | | What the entities are, e.g. `patients`. Default: the name of `entity_id_col` |
 | `start_time_col` | str | ✓ | Column for the first day of the period |
 | `end_time_col` | str | ✓ | Column for the last day of the period |
 | `time_resolution` | str | | `day` (default), `hour`, `minute`, or `second` — see below |

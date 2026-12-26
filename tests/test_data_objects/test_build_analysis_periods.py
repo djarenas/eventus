@@ -340,6 +340,43 @@ def test_episodes_must_be_episodes(good_stays):
         AnalysisPeriods.construct_from_episodes(good_stays)
 
 
+# ── The name of the entities ──────────────────────────────────────────────
+
+
+def test_the_name_of_the_entities_can_be_given():
+    calendar = AnalysisPeriods.construct_from_calendar(
+        [1], "2022-01-01", "2022-12-31", "patient_id", entity_name="patients"
+    )
+    assert calendar.semantics.entity_name == "patients"
+    ages = _ages(["1990-05-10"], 18, 21, entity_name="patients")
+    assert ages.semantics.entity_name == "patients"
+
+
+def test_the_name_of_the_entities_is_their_column_by_default():
+    calendar = AnalysisPeriods.construct_from_calendar(
+        [1], "2022-01-01", "2022-12-31", "patient_id"
+    )
+    assert calendar.semantics.entity_name == "patient_id"
+    assert _ages(["1990-05-10"], 18, 21).semantics.entity_name == "patient_id"
+
+
+def test_the_name_of_the_entities_comes_from_the_original(
+    good_visits, visit_semantics, good_stays, stay_semantics
+):
+    visits = Events(
+        good_visits.iloc[1:],
+        dataclasses.replace(visit_semantics, entity_name="patients"),
+    )
+    periods = AnalysisPeriods.construct_from_events(visits, 0, 30)
+    assert periods.semantics.entity_name == "patients"
+    stays = Episodes(
+        good_stays,
+        dataclasses.replace(stay_semantics, entity_name="patients"),
+    )
+    periods = AnalysisPeriods.construct_from_episodes(stays)
+    assert periods.semantics.entity_name == "patients"
+
+
 # ── In the future ─────────────────────────────────────────────────────────
 
 

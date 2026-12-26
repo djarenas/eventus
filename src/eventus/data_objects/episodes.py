@@ -198,6 +198,7 @@ class Episodes(DatedRecords):
         semantics = EpisodeSemantics(
             identity        = identity,
             entity_id_col   = old.entity_id_col,
+            entity_name     = old.entity_name,
             start_time_col  = _START_COL,
             end_time_col    = _END_COL,
             also_defined_by = old.also_defined_by,

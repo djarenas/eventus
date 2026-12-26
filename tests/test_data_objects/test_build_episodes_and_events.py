@@ -195,6 +195,21 @@ def test_names(good_visits, visit_semantics, visits, stays):
     assert events.semantics.identity is None
 
 
+def test_the_name_of_the_entities_is_kept(
+    good_visits, visit_semantics, visits, stays
+):
+    episodes = Episodes.construct_from_events(visits, 0, 30)
+    assert episodes.semantics.entity_name == "patient_id"
+
+    patients = dataclasses.replace(visit_semantics, entity_name="patients")
+    episodes = Episodes.construct_from_events(
+        Events(good_visits, patients), 0, 30
+    )
+    assert episodes.semantics.entity_name == "patients"
+    events = Events.construct_from_episodes(episodes, "end")
+    assert events.semantics.entity_name == "patients"
+
+
 @pytest.mark.filterwarnings("ignore:.*not used yet")
 def test_the_time_resolution_is_kept(good_visits, visit_semantics):
     to_the_minute = dataclasses.replace(

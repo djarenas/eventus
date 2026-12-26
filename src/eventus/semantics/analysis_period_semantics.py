@@ -33,6 +33,10 @@ class AnalysisPeriodSemantics(Semantics):
     entity_id_col : str
         Column identifying the entity (patient, member, etc.).
 
+    entity_name : str | None
+        What the entities are, in the plural, e.g. 'patients'. Used when
+        they are counted. By default, the name of entity_id_col.
+
     also_defined_by : None
         Must be left out. The entity is all that defines an analysis
         period, so filling this in is an error.
@@ -73,6 +77,7 @@ class AnalysisPeriodSemantics(Semantics):
     # also_defined_by and descriptor_cols must stay None
     identity:        str | None                            = None
     entity_id_col:   str                                   = ""
+    entity_name:     str | None                            = None
     also_defined_by: list[str] | None                      = None
     descriptor_cols: dict[str, DescriptorColConfig] | None = None
     time_resolution: str                                   = "day"
