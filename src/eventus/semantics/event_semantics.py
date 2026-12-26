@@ -9,6 +9,9 @@ from dataclasses import dataclass
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 from eventus.semantics.semantics_base import Semantics
+import eventus.semantics.semantics_utils as utils
+
+_ERROR_PREFIX = "[EventSemantics] Error"
 
 
 @dataclass(kw_only=True)
@@ -73,24 +76,6 @@ class EventSemantics(Semantics):
     ... )
     """
 
-    _REQUIRED_COLS    = ("entity_id_col", "date_col")
-    _OPTIONAL_COLS    = ("event_id_col",)
-    _IDENTITY_EXAMPLE = "ed_visit"
-    _ALSO_DEFINED_BY_EXAMPLE = (
-        "Example:\n"
-        "    also_defined_by:\n"
-        "      - hospital_id\n"
-        "      - visit_type"
-    )
-    _DESCRIPTOR_COLS_EXAMPLE = (
-        "Example:\n"
-        "    descriptor_cols:\n"
-        "      triage_level:\n"
-        "        type: category\n"
-        "      wait_time_mins:\n"
-        "        type: numeric"
-    )
-
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from Semantics
     identity:        str | None                            = None
@@ -101,6 +86,24 @@ class EventSemantics(Semantics):
     # Populated at this level
     date_col:        str                                   = ""
     event_id_col:    str | None                            = None
+
+    # Fields a YAML file must have
+    REQUIRED_FIELDS = {"entity_id_col", "date_col"}
+
+    def __post_init__(self) -> None:
+        # Parent constructor: identity, entity, defining, and
+        # descriptor columns
+        try:
+            super().__post_init__()
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
+        # the date column has a name
+        utils.validate_column_name(self.date_col, "date_col", _ERROR_PREFIX)
+        # if given, the event ID column has a name
+        utils.validate_optional_column_name(
+            self.event_id_col, "event_id_col", _ERROR_PREFIX
+        )
 
     # ── Printing ──────────────────────────────────────────────────────────
 

@@ -79,9 +79,9 @@ def test_arguments_must_be_named(cls):
 def test_required_columns(cls, column, bad):
     with pytest.raises(ValueError) as error:
         _build(cls, **{column: bad})
-    assert str(error.value).startswith(
-        f"[{cls.__name__}] Error: '{column}' must be a non-empty string"
-    )
+    message = str(error.value)
+    assert message.startswith(f"[{cls.__name__}] Error: ")
+    assert f"'{column}' must be a non-empty string" in message
 
 
 @pytest.mark.parametrize(
@@ -119,16 +119,9 @@ def test_identity_rejects_anything_else(bad, error):
         _build(EventSemantics, identity=bad)
 
 
-@pytest.mark.parametrize(
-    "cls, example",
-    [
-        (EpisodeSemantics, "inpatient_hospitalization"),
-        (EventSemantics, "ed_visit"),
-        (ObsPeriodSemantics, "medicaid_2022"),
-    ],
-)
-def test_identity_error_shows_an_example(cls, example):
-    with pytest.raises(ValueError, match=f"e.g. '{example}'"):
+@all_classes
+def test_identity_error_shows_an_example(cls):
+    with pytest.raises(ValueError, match="e.g. 'inpatient_hospitalization'"):
         _build(cls, identity="a b")
 
 
@@ -215,7 +208,16 @@ def test_obs_period_yaml_with_a_defining_column_says_why(write_yaml):
         ObsPeriodSemantics.build_from_yaml(write_yaml(text))
 
 
-# ── YAML ──────────────────────────────────────────────────────────────────
+# ── Dictionaries and YAML ─────────────────────────────────────────────────
+
+
+@episodes_and_events
+def test_build_from_dict(cls):
+    raw = {**REQUIRED[cls], "descriptor_cols": {"dx": {"type": "category"}}}
+    dx = DescriptorColConfig(type="category")
+    assert cls.build_from_dict(raw) == _build(cls, descriptor_cols={"dx": dx})
+    # the dictionary passed in is not changed
+    assert raw["descriptor_cols"] == {"dx": {"type": "category"}}
 
 
 @all_classes
@@ -247,6 +249,14 @@ def test_yaml_missing_or_unknown_field(cls, write_yaml):
         cls.build_from_yaml(write_yaml("identity: x\n"))
     with pytest.raises(ValueError, match=r"unrecognized.*\['typo'\]"):
         cls.build_from_yaml(write_yaml(_as_yaml(cls) + "typo: x\n"))
+
+
+@all_classes
+def test_yaml_errors_name_the_file_and_the_class(cls, write_yaml):
+    path = write_yaml("identity: x\n")
+    with pytest.raises(ValueError) as error:
+        cls.build_from_yaml(path)
+    assert str(error.value).startswith(f"In '{path}': [{cls.__name__}] Error")
 
 
 @pytest.mark.parametrize("text", ["", "- a\n- b\n", "just text\n"])

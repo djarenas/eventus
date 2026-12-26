@@ -9,6 +9,9 @@ from dataclasses import dataclass
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 from eventus.semantics.semantics_base import Semantics
+import eventus.semantics.semantics_utils as utils
+
+_ERROR_PREFIX = "[ObsPeriodSemantics] Error"
 
 
 @dataclass(kw_only=True)
@@ -59,9 +62,6 @@ class ObsPeriodSemantics(Semantics):
     )
     """
 
-    _REQUIRED_COLS    = ("entity_id_col", "start_time_col", "end_time_col")
-    _IDENTITY_EXAMPLE = "medicaid_2022"
-
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from Semantics
     # also_defined_by and descriptor_cols must stay None
@@ -74,10 +74,26 @@ class ObsPeriodSemantics(Semantics):
     start_time_col:  str                                   = ""
     end_time_col:    str                                   = ""
 
+    # Fields a YAML file must have
+    REQUIRED_FIELDS = {"entity_id_col", "start_time_col", "end_time_col"}
+
     def __post_init__(self) -> None:
+        # defining and descriptor columns are left out
         self._validate_no_defining_cols()
         self._validate_no_descriptor_cols()
-        super().__post_init__()
+        # Parent constructor: identity and entity
+        try:
+            super().__post_init__()
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
+        # the start and end columns have a name
+        utils.validate_column_name(
+            self.start_time_col, "start_time_col", _ERROR_PREFIX
+        )
+        utils.validate_column_name(
+            self.end_time_col, "end_time_col", _ERROR_PREFIX
+        )
 
     # ── Validators ────────────────────────────────────────────────────────
 
@@ -85,7 +101,7 @@ class ObsPeriodSemantics(Semantics):
         """Raise if also_defined_by is filled in."""
         if self.also_defined_by is not None:
             raise ValueError(
-                f"{self._error_prefix()}: 'also_defined_by' must be left "
+                f"{_ERROR_PREFIX}: 'also_defined_by' must be left "
                 f"out. An observation period is defined only by its entity, "
                 f"one period per entity."
             )
@@ -94,7 +110,7 @@ class ObsPeriodSemantics(Semantics):
         """Raise if descriptor_cols is filled in."""
         if self.descriptor_cols is not None:
             raise ValueError(
-                f"{self._error_prefix()}: 'descriptor_cols' must be left "
+                f"{_ERROR_PREFIX}: 'descriptor_cols' must be left "
                 f"out. Descriptors are not supported for observation periods."
             )
 

@@ -9,6 +9,9 @@ from dataclasses import dataclass
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 from eventus.semantics.semantics_base import Semantics
+import eventus.semantics.semantics_utils as utils
+
+_ERROR_PREFIX = "[EpisodeSemantics] Error"
 
 
 @dataclass(kw_only=True)
@@ -80,24 +83,6 @@ class EpisodeSemantics(Semantics):
     ... )
     """
 
-    _REQUIRED_COLS    = ("entity_id_col", "start_time_col", "end_time_col")
-    _OPTIONAL_COLS    = ("episode_id_col", "episode_type_col")
-    _IDENTITY_EXAMPLE = "inpatient_hospitalization"
-    _ALSO_DEFINED_BY_EXAMPLE = (
-        "Example:\n"
-        "    also_defined_by:\n"
-        "      - hospital_id\n"
-        "      - plan_type"
-    )
-    _DESCRIPTOR_COLS_EXAMPLE = (
-        "Example:\n"
-        "    descriptor_cols:\n"
-        "      condition_code:\n"
-        "        type: category\n"
-        "      bmi_value:\n"
-        "        type: numeric"
-    )
-
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from Semantics
     identity:         str | None                            = None
@@ -110,6 +95,32 @@ class EpisodeSemantics(Semantics):
     end_time_col:     str                                   = ""
     episode_id_col:   str | None                            = None
     episode_type_col: str | None                            = None
+
+    # Fields a YAML file must have
+    REQUIRED_FIELDS = {"entity_id_col", "start_time_col", "end_time_col"}
+
+    def __post_init__(self) -> None:
+        # Parent constructor: identity, entity, defining, and
+        # descriptor columns
+        try:
+            super().__post_init__()
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
+        # the start and end columns have a name
+        utils.validate_column_name(
+            self.start_time_col, "start_time_col", _ERROR_PREFIX
+        )
+        utils.validate_column_name(
+            self.end_time_col, "end_time_col", _ERROR_PREFIX
+        )
+        # if given, the episode ID and type columns have a name
+        utils.validate_optional_column_name(
+            self.episode_id_col, "episode_id_col", _ERROR_PREFIX
+        )
+        utils.validate_optional_column_name(
+            self.episode_type_col, "episode_type_col", _ERROR_PREFIX
+        )
 
     # ── Printing ──────────────────────────────────────────────────────────
 
