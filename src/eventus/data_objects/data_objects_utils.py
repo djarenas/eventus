@@ -5,8 +5,11 @@ the error_prefix of the class that called it.
 """
 from __future__ import annotations
 
+import datetime
+
 import pandas as pd
 
+from eventus.contracts import DATE_FORMATS
 from eventus.semantics.semantics_base import Semantics
 
 
@@ -42,11 +45,36 @@ def validate_columns_exist(
         )
 
 
+def validate_date_format(
+    original:        pd.Series,
+    dates:           pd.Series,
+    time_resolution: str,
+    error_hint:      str,
+    error_prefix:    str,
+) -> None:
+    """
+    Raise if any cell has something that read_dates could not read.
+
+    original is the column before read_dates, and dates is the result.
+    Blank cells are not checked here.
+    """
+    blank  = original.isna() | (original.astype(str).str.strip() == "")
+    unread = original[dates.isna() & ~blank]
+    if not unread.empty:
+        example = datetime.datetime(2022, 1, 31, 10, 45, 30)
+        right   = example.strftime(DATE_FORMATS[time_resolution])
+        raise ValueError(
+            f"{error_prefix}: '{original.name}' has {len(unread):,} date(s) "
+            f"not written like '{right}', e.g. {unread.iloc[0]!r}. "
+            f"{error_hint}"
+        )
+
+
 def validate_no_missing(
     data:          pd.DataFrame,
     columns:       list[str],
     entity_id_col: str,
-    cleaner:       str,
+    error_hint:    str,
     error_prefix:  str,
 ) -> None:
     """
@@ -64,9 +92,9 @@ def validate_no_missing(
         examples = data.loc[rows, entity_id_col].dropna().head(3).tolist()
         example  = f"Example entity IDs: {examples}. " if examples else ""
         raise ValueError(
-            f"{error_prefix}: {details} null or unparseable value(s). "
+            f"{error_prefix}: {details} null value(s). "
             f"{example}"
-            f"Use {cleaner} to handle these first."
+            f"{error_hint}"
         )
 
 
@@ -75,7 +103,7 @@ def validate_start_before_end(
     start_col:     str,
     end_col:       str,
     entity_id_col: str,
-    cleaner:       str,
+    error_hint:    str,
     error_prefix:  str,
 ) -> None:
     """Raise if any row starts after it ends."""
@@ -86,7 +114,7 @@ def validate_start_before_end(
             f"{error_prefix}: {len(bad):,} row(s) violate causality — "
             f"start must be before or equal to end. "
             f"Examples: {examples.to_dict('records')}. "
-            f"Use {cleaner} to swap or remove these rows first."
+            f"{error_hint}"
         )
 
 

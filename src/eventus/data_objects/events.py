@@ -1,38 +1,45 @@
 """
 events.py
 Events — a validated collection of point-in-time events.
-
-Events are instantaneous episodes — they have an entity and a date
-but no end date. Unlike Episodes, there is no duration, no causality
-check, and no overlap merging.
-
-If it exists, it is complete. The constructor raises on invalid data.
-Row-level cleaning is the responsibility of EventsCleaner.
 """
 from __future__ import annotations
 import pandas as pd
 
+import eventus.data_objects.data_objects_utils as utils
+from eventus.data_objects.dated_records_base import DatedRecords
+from eventus.date_utils import read_dates
 from eventus.semantics.event_semantics import EventSemantics
 
-
-
 _ERROR_PREFIX = "[Events] Error"
+_ERROR_HINT   = "Use EventsCleaner to handle these first."
 
-class Events:
+
+class Events(DatedRecords):
     """
     A validated collection of point-in-time events.
 
-    Each event has an entity identifier and a date.
-    Unlike Episodes, there is no end date — events are instantaneous.
+    Events are instantaneous episodes — they have an entity and a date
+    but no end date.  They can be merged when the events have
+    the same date and the same defining columns. Unlike Episodes,
+    there is no duration, no causality check, and no overlap merging.
 
-    The constructor raises on any invalid data — null entity IDs,
-    null or unparseable dates. Use EventsCleaner to handle
-    messy raw data before constructing this object.
+    If it exists, it is complete.
+
+    The parent constructor checks for:
+      1) a DataFrame and a semantics object,
+      2) the entity, defining, and descriptor columns.
+    This level's constructor checks for:
+      1) an EventSemantics,
+      2) the date column, and the event ID column if there is one,
+      3) every date in the right format,
+      4) no missing entity ID or date.
+
+    Use EventsCleaner to handle messy raw data before constructing this object.
 
     Attributes
     ----------
     data : pd.DataFrame
-        Validated events. Dates are normalized (time component removed).
+        Validated events. Dates are rounded down to time_resolution.
     semantics : EventSemantics
         Column mappings and identity label.
 
@@ -44,130 +51,68 @@ class Events:
     ...     identity      = "ed_visit",
     ... )
     >>> occs = Events(df, sem)
-    >>> occs.print_summary()
+    >>> print(occs)
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    data:      pd.DataFrame    # validated event rows, dates normalized
+    # Inherited from DatedRecords
+    data:      pd.DataFrame    # validated event rows, index reset
     semantics: EventSemantics  # column mappings and identity label
+
+    # Populated at this level: none
 
     def __init__(
         self,
         data:      pd.DataFrame,
         semantics: EventSemantics,
     ) -> None:
-        self._validate_semantics(semantics)
-        data = data.copy()
-        self._validate_columns(data, semantics)
-        data = self._parse_date(data, semantics)
-        self._validate_no_nulls(data, semantics)
-        self.data      = data.reset_index(drop=True)
-        self.semantics = semantics
+        # Parent constructor: DataFrame, semantics, and shared columns
+        try:
+            super().__init__(data, semantics)
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
 
-    # ------------------------------------------------------------------ #
-    # Public methods
-    # ------------------------------------------------------------------ #
+        # the semantics is for events
+        utils.validate_semantics_type(
+            semantics, EventSemantics, _ERROR_PREFIX
+        )
 
-    def copy(self) -> "Events":
-        """Return a copy of this Events."""
-        return Events._construct_from_cleaned(self.data.copy(), self.semantics)
-
-    # ------------------------------------------------------------------ #
-    # Private helpers
-    # ------------------------------------------------------------------ #
-
-    @classmethod
-    def _construct_from_cleaned(
-        cls,
-        data:      pd.DataFrame,
-        semantics: EventSemantics,
-    ) -> "Events":
-        """
-        Construct an Events from already-validated data,
-        bypassing validation. Used by filter methods and copy().
-        """
-        obj           = object.__new__(cls)
-        obj.data      = data.reset_index(drop=True)
-        obj.semantics = semantics
-        return obj
-
-    def _validate_semantics(self, semantics: EventSemantics) -> None:
-        if not isinstance(semantics, EventSemantics):
-            raise TypeError(
-                f"{_ERROR_PREFIX}: semantics must be an EventSemantics "
-                f"object, got {type(semantics).__name__}"
-            )
-
-    def _validate_columns(
-        self,
-        data:      pd.DataFrame,
-        semantics: EventSemantics,
-    ) -> None:
-        if not isinstance(data, pd.DataFrame):
-            raise TypeError(
-                f"{_ERROR_PREFIX}: data must be a pandas DataFrame, "
-                f"got {type(data).__name__}"
-            )
-        required = [semantics.entity_id_col, semantics.date_col]
-        if semantics.event_id_col:
-            required.append(semantics.event_id_col)
-        required.extend(semantics.metadata_cols)
-        missing = [c for c in required if c not in data.columns]
-        if missing:
-            raise ValueError(
-                f"{_ERROR_PREFIX}: missing required columns: {missing}. "
-                f"Available: {sorted(data.columns.tolist())}"
-            )
-
-    def _parse_date(
-        self,
-        data:      pd.DataFrame,
-        semantics: EventSemantics,
-    ) -> pd.DataFrame:
-        """Parse and normalize the date column."""
-        col         = semantics.date_col
-        data[col]   = pd.to_datetime(data[col], errors="coerce")
-        data[col]   = data[col].dt.normalize()
-        return data
-
-    def _validate_no_nulls(
-        self,
-        data:      pd.DataFrame,
-        semantics: EventSemantics,
-    ) -> None:
-        """Raise if any entity IDs or dates are null."""
         entity_col = semantics.entity_id_col
         date_col   = semantics.date_col
 
-        # Null entity IDs
-        null_entity = data[entity_col].isna()
-        if null_entity.any():
-            n       = null_entity.sum()
-            raise ValueError(
-                f"{_ERROR_PREFIX}: '{entity_col}' contains {n:,} null "
-                f"value(s). Use EventsCleaner to remove these "
-                f"before constructing Events."
-            )
+        # the date column, and any event ID column, are there
+        optional = [semantics.event_id_col]
+        utils.validate_columns_exist(
+            self.data,
+            [date_col, *[col for col in optional if col]],
+            _ERROR_PREFIX,
+        )
 
-        # Null or unparseable dates
-        null_date = data[date_col].isna()
-        if null_date.any():
-            n        = null_date.sum()
-            examples = data.loc[null_date, entity_col].head(3).tolist()
-            raise ValueError(
-                f"{_ERROR_PREFIX}: '{date_col}' contains {n:,} null or "
-                f"unparseable value(s). "
-                f"Example entity IDs: {examples}. "
-                f"Use EventsCleaner to handle these before "
-                f"constructing Events."
-            )
+        # every date is in the right format
+        resolution = semantics.time_resolution
+        dates = read_dates(self.data[date_col], resolution, _ERROR_PREFIX)
+        utils.validate_date_format(
+            self.data[date_col],
+            dates,
+            resolution,
+            _ERROR_HINT,
+            _ERROR_PREFIX,
+        )
+        self.data[date_col] = dates
+
+        # no missing entity ID or date
+        utils.validate_no_missing(
+            self.data,
+            [entity_col, date_col],
+            entity_col,
+            _ERROR_HINT,
+            _ERROR_PREFIX,
+        )
 
     # ------------------------------------------------------------------ #
     # Dunder
     # ------------------------------------------------------------------ #
-
-    def __len__(self) -> int:
-        return len(self.data)
 
     def __repr__(self) -> str:
         return (

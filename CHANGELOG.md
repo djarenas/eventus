@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
 - `to_yaml()` on semantics objects is now `save_to_yaml()`.
 - Semantics errors name the class and, when built from YAML, the file.
+- `Episodes` and `Events` read text dates only when written like
+  `2022-01-31`, with or without a time. Other formats, numbers, and time
+  zones raise an error. Times are rounded down to `time_resolution`, with a
+  warning.
 
 ### Fixed
 - Merging and consolidating no longer drop rows with a blank

@@ -27,17 +27,39 @@ construction and does not need to be re-earned downstream.
 
 ## Class hierarchy
 
-```
-Episodes
-    ↓  one row per entity enforced
-EpisodesPerEntity
-    ↓  semantic meaning: observation window
-ObsPeriodPerEntity
+`Episodes` and `Events` are siblings. Their parent, `DatedRecords`, holds
+what they have in common and is never created directly.
 
-Events
-    ↓  one row per entity enforced
-EventsPerEntity
 ```
+DatedRecords
+├── Episodes
+│       ↓  one row per entity enforced
+│   EpisodesPerEntity
+│       ↓  semantic meaning: observation window
+│   ObsPeriodPerEntity
+│
+└── Events
+        ↓  one row per entity enforced
+    EventsPerEntity
+```
+
+---
+
+## Dates
+
+Text dates must be written to match the `time_resolution` of the
+semantics, or finer:
+
+| `time_resolution` | Written like |
+|---|---|
+| `day` (default) | `2022-01-31` |
+| `hour` | `2022-01-31 10:00` |
+| `minute` | `2022-01-31 10:45` |
+| `second` | `2022-01-31 10:45:30` |
+
+Finer times are rounded down, with a warning. Other formats, numbers, and
+time zones raise an error. Columns that already hold real dates are
+accepted.
 
 ---
 
@@ -55,8 +77,9 @@ from eventus.data_objects import Episodes
 episodes = Episodes(df, sem)
 ```
 
-The constructor validates in order: semantics type, required columns
-present, dates parseable, no nulls in entity/start/end, causality.
+The constructor validates in order: DataFrame, semantics type, required
+columns present, dates in the right format, no nulls in entity/start/end,
+causality.
 Any violation raises immediately with a specific message pointing to
 `EpisodesCleaner` for resolution.
 
@@ -99,15 +122,14 @@ from eventus.data_objects import Events
 events = Events(df, sem)
 ```
 
-Dates are normalized on construction — the time component is stripped,
-keeping date only. The constructor raises on null entity IDs or null /
-unparseable dates.
+The constructor validates in order: DataFrame, semantics type, required
+columns present, dates in the right format, no nulls in entity/date.
 
 **Attributes**
 
 | Attribute | Type | Description |
 |---|---|---|
-| `data` | `pd.DataFrame` | Validated event rows, dates normalized, index reset |
+| `data` | `pd.DataFrame` | Validated event rows, index reset |
 | `semantics` | `EventSemantics` | Column mappings and identity label |
 
 ```python
