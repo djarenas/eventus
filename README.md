@@ -363,6 +363,13 @@ makes changes easier to reason about.
 
 ---
 
+## AI usage
+
+Generative AI (Claude) was used in developing this package. See
+[AI_USAGE.md](https://github.com/djarenas/eventus/blob/main/AI_USAGE.md).
+
+---
+
 ## Citation
 
 If you use `eventus` in your research, please cite:
