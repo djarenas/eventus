@@ -1,8 +1,6 @@
 # eventus.semantics
 
-Column mappings and identity labels. Semantics objects decouple all
-analytical logic from specific data schemas — the rest of the framework
-never references column names directly, only through a semantics object.
+The context necessary to understand data objects.
 
 ---
 
@@ -26,6 +24,19 @@ with a clear error message.
 ---
 
 ## Classes
+
+There is one semantics class for each kind of data. All three are
+children of `Semantics`, which holds what they share: the checks, and
+reading and saving YAML. `Semantics` is never created directly.
+
+| | `EpisodeSemantics` | `EventSemantics` | `ObsPeriodSemantics` |
+|---|:---:|:---:|:---:|
+| `identity`, `entity_id_col` | ✓ | ✓ | ✓ |
+| `start_time_col`, `end_time_col` | ✓ | | ✓ |
+| `date_col` | | ✓ | |
+| `also_defined_by`, `descriptor_cols` | ✓ | ✓ | must be left out |
+
+In construction, every argument must be named.
 
 ### `DescriptorColConfig`
 
@@ -89,7 +100,7 @@ sem = EpisodeSemantics(
 )
 ```
 
-**Fields — in declaration order**
+**Fields**
 
 | Field | Type | Required | Purpose |
 |---|---|:---:|---|
@@ -124,7 +135,7 @@ sem = EventSemantics(
 )
 ```
 
-**Fields — in declaration order**
+**Fields**
 
 | Field | Type | Required | Purpose |
 |---|---|:---:|---|
@@ -134,6 +145,36 @@ sem = EventSemantics(
 | `also_defined_by` | list[str] \| None | | Columns that are part of the event's identity — see below |
 | `descriptor_cols` | dict[str, DescriptorColConfig] \| None | | Columns that describe the event — see below |
 | `event_id_col` | str \| None | | Column for a unique event identifier |
+
+---
+
+### `ObsPeriodSemantics`
+
+> *"I am a description of what columns mean in observation period data. I hold no data and do no computation."*
+
+```python
+from eventus import ObsPeriodSemantics
+
+sem = ObsPeriodSemantics(
+    identity       = "medicaid_2022",
+    entity_id_col  = "patient_id",
+    start_time_col = "obs_start",
+    end_time_col   = "obs_end",
+)
+```
+
+**Fields**
+
+| Field | Type | Required | Purpose |
+|---|---|:---:|---|
+| `identity` | str \| None | | What kind of observation periods these are |
+| `entity_id_col` | str | ✓ | Column identifying the entity |
+| `start_time_col` | str | ✓ | Column for the first day of observation |
+| `end_time_col` | str | ✓ | Column for the last day of observation |
+
+An observation period is defined only by its entity, one period per
+entity. Filling in `also_defined_by` or `descriptor_cols`, in Python or
+in YAML, raises an error that says so.
 
 ---
 
@@ -179,7 +220,7 @@ records on the same date at different hospitals. Are those the same
 visit?
 
 **No.** A visit to Hospital A and a visit to Hospital B on the same
-day are different episodes — the hospital defines the event.
+day are different events — the hospital defines the event.
 
 ```python
 EventSemantics(
@@ -249,7 +290,8 @@ The constructor raises if they overlap.
 
 ## `metadata_cols` — convenience property
 
-Both semantics classes expose `metadata_cols` as a computed property:
+All three semantics classes expose `metadata_cols` as a computed
+property. For observation periods it is always empty.
 
 ```python
 sem.metadata_cols
@@ -290,6 +332,9 @@ to use as part of a column name.
 ```python
 sem = EpisodeSemantics.build_from_yaml("episode_semantics.yaml")
 sem = EventSemantics.build_from_yaml("event_semantics.yaml")
+sem = ObsPeriodSemantics.build_from_yaml("obs_period_semantics.yaml")
+
+sem.save_to_yaml("obs_period_semantics_copy.yaml")
 ```
 
 ```yaml
@@ -319,6 +364,14 @@ descriptor_cols:
     type: category
   wait_time_mins:
     type: numeric
+```
+
+```yaml
+# obs_period_semantics.yaml
+identity:        medicaid_2022
+entity_id_col:   patient_id
+start_time_col:  obs_start
+end_time_col:    obs_end
 ```
 
 ---

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ObsPeriodSemantics`, for the columns of an observation period.
+
+### Changed
+- `EpisodeSemantics` and `EventSemantics` need named arguments.
+- `to_yaml()` on semantics objects is now `save_to_yaml()`.
+
 ### Fixed
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.

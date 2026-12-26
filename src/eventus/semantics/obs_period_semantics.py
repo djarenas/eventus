@@ -1,0 +1,106 @@
+"""
+obs_period_semantics.py
+ObsPeriodSemantics — maps generic concepts to specific column names
+in observation period data.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from eventus.semantics.descriptor_col_config import DescriptorColConfig
+from eventus.semantics.semantics_base import Semantics
+
+
+@dataclass(kw_only=True)
+class ObsPeriodSemantics(Semantics):
+    """
+    I am a description of what columns mean in observation period data.
+    I hold no data and do no computation.
+
+    An observation period is when an entity was observed, one period per
+    entity. Every argument must be named.
+
+    Parameters
+    ----------
+    identity : str | None
+        What kind of observation periods these are. Letters, numbers, and
+        underscores only. e.g. 'medicaid_2022', 'age_18_to_21'.
+
+    entity_id_col : str
+        Column identifying the entity (patient, member, etc.).
+
+    also_defined_by : None
+        Must be left out. The entity is all that defines an observation
+        period, so filling this in is an error.
+
+    descriptor_cols : None
+        Must be left out. Descriptors are not supported for observation
+        periods, so filling this in is an error.
+
+    start_time_col : str
+        Column for the first day of observation.
+
+    end_time_col : str
+        Column for the last day of observation.
+
+    Examples
+    --------
+    >>> ObsPeriodSemantics(
+    ...     identity       = "medicaid_2022",
+    ...     entity_id_col  = "patient_id",
+    ...     start_time_col = "obs_start",
+    ...     end_time_col   = "obs_end",
+    ... )
+    ObsPeriodSemantics(
+      identity        : 'medicaid_2022'
+      entity_id_col   : 'patient_id'
+      start_time_col  : 'obs_start'
+      end_time_col    : 'obs_end'
+    )
+    """
+
+    _REQUIRED_COLS    = ("entity_id_col", "start_time_col", "end_time_col")
+    _IDENTITY_EXAMPLE = "medicaid_2022"
+
+    # ── Attributes ───────────────────────────────────────────────────────
+    # Inherited from Semantics
+    # also_defined_by and descriptor_cols must stay None
+    identity:        str | None                            = None
+    entity_id_col:   str                                   = ""
+    also_defined_by: list[str] | None                      = None
+    descriptor_cols: dict[str, DescriptorColConfig] | None = None
+
+    # Populated at this level
+    start_time_col:  str                                   = ""
+    end_time_col:    str                                   = ""
+
+    def __post_init__(self) -> None:
+        self._validate_no_defining_cols()
+        self._validate_no_descriptor_cols()
+        super().__post_init__()
+
+    # ── Validators ────────────────────────────────────────────────────────
+
+    def _validate_no_defining_cols(self) -> None:
+        """Raise if also_defined_by is filled in."""
+        if self.also_defined_by is not None:
+            raise ValueError(
+                f"{self._error_prefix()}: 'also_defined_by' must be left "
+                f"out. An observation period is defined only by its entity, "
+                f"one period per entity."
+            )
+
+    def _validate_no_descriptor_cols(self) -> None:
+        """Raise if descriptor_cols is filled in."""
+        if self.descriptor_cols is not None:
+            raise ValueError(
+                f"{self._error_prefix()}: 'descriptor_cols' must be left "
+                f"out. Descriptors are not supported for observation periods."
+            )
+
+    # ── Printing ──────────────────────────────────────────────────────────
+
+    def __repr__(self) -> str:
+        return self._format_repr(
+            "identity", "entity_id_col", "start_time_col", "end_time_col"
+        )

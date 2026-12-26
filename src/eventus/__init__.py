@@ -35,6 +35,7 @@ from eventus.types import EpisodeCoverageMetric
 # ── Semantics ─────────────────────────────────────────────────────────────────
 from eventus.semantics.episode_semantics import EpisodeSemantics
 from eventus.semantics.event_semantics import EventSemantics
+from eventus.semantics.obs_period_semantics import ObsPeriodSemantics
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
 
 # ── Data objects ──────────────────────────────────────────────────────────────
@@ -118,6 +119,7 @@ __all__ = [
     # Semantics
     "EpisodeSemantics",
     "EventSemantics",
+    "ObsPeriodSemantics",
     "DescriptorColConfig",
 
     # Data objects
