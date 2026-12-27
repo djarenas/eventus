@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from eventus.semantics.event_semantics import EventSemantics
-from .events_cleaner_config import EventsCleanerConfig
+from .configs.events_cleaner_config import EventsCleanerConfig
 
 _ERROR_PREFIX = "[EventsCleaner] Error"
 

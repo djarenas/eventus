@@ -21,13 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as a discharge.
 - `RejectionStep`, `MergeStep`, and `ChangeStep`: what one cleaning step did
   to the rows and entities, and why. The cleaners do not use them yet.
-- `build_from_dict()` on semantics objects.
+- `build_from_dict()` on semantics objects and cleaner configs.
+- `convert_to_dict()` on cleaner configs.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.
 
 ### Changed
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
-- `to_yaml()` on semantics objects is now `save_to_yaml()`.
+- `to_yaml()` on semantics objects and cleaner configs is now
+  `save_to_yaml()`.
+- `EpisodesCleanerConfig` and `EventsCleanerConfig` need named arguments.
+  Their date limits must be written like `2022-01-31`, with or without a
+  time, and what is on or off must be `True` or `False`.
+- The cleaner configs are now in `eventus.cleaners.configs`.
 - `ObsPeriodFilter` is now `AnalysisPeriodFilter`.
 - Semantics errors name the class and, when built from YAML, the file.
 - `Episodes` and `Events` read text dates only when written like
@@ -40,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EpisodesPerEntity` and `EventsPerEntity`.
 
 ### Fixed
+- A cleaner config with `merge` rules can be saved to YAML.
+- Date limits given as numbers, or left empty, raise an error. They were
+  read as 1970, or ignored.
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.

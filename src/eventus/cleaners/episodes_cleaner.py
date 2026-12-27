@@ -6,7 +6,7 @@ Produces a validated Episodes object with a full quality report.
 from __future__ import annotations
 import pandas as pd
 
-from .episodes_cleaner_config import EpisodesCleanerConfig
+from .configs.episodes_cleaner_config import EpisodesCleanerConfig
 from eventus.semantics.episode_semantics import EpisodeSemantics
 
 _ERROR_PREFIX = "[EpisodesCleaner] Error"

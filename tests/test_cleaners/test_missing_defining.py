@@ -5,8 +5,7 @@ import pandas as pd
 import pytest
 
 import eventus
-from eventus.cleaners.event_consolidate_config import EventConsolidateConfig
-from eventus.cleaners.merge_config import MergeConfig
+from eventus.cleaners.configs import EventConsolidateConfig, MergeConfig
 
 # (hospital, unit) of each row; at least one value is blank in every pair
 BLANK_PAIRS = [

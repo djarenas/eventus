@@ -1,0 +1,253 @@
+"""
+cleaner_config_base.py
+CleanerConfig — the parent of EpisodesCleanerConfig and
+EventsCleanerConfig.
+"""
+from __future__ import annotations
+
+import datetime
+from abc import ABC
+from dataclasses import dataclass, fields
+from typing import Any
+
+import yaml
+
+from eventus.contracts import DATE_FORMATS
+
+_ERROR_PREFIX = "[CleanerConfig] Error"
+
+
+@dataclass(kw_only=True)
+class CleanerConfig(ABC):
+    """
+    I am what every cleaner config has in common:
+    1) the rules that apply to all data (DatedRecords, events, episodes, ...),
+    2) the validation of those rules,
+    3) reading YAMLs,
+    4) saving into YAMLs.
+
+    I hold no data and clean nothing; I tell the cleaner class how to do it.
+
+    I am never created directly. A child adds its own rules as dataclass
+    fields, checks them, and has its own __repr__.
+
+    In construction, every argument must be named.
+
+    Parameters
+    ----------
+    normalize_dates : bool
+        Keep dates only, without times. Default True.
+
+    parse_dates : bool
+        Read dates that are written as text. Default True.
+
+    drop_duplicate_rows : bool
+        Reject repeated rows. Default True.
+
+    date_floor : str
+        Reject rows before this date. Default '1920-01-01'.
+
+    date_ceiling : str
+        Reject rows after this date. Default '2100-01-01'.
+    """
+
+    # ── Attributes ───────────────────────────────────────────────────────
+    normalize_dates:     bool = True
+    parse_dates:         bool = True
+    drop_duplicate_rows: bool = True
+    date_floor:          str  = "1920-01-01"
+    date_ceiling:        str  = "2100-01-01"
+
+    # Fields that are configs themselves, and their class. None here; a
+    # child adds its own. For example, EpisodesCleanerConfig has
+    #
+    #     NESTED_CONFIGS = {"merge": MergeConfig}
+    #
+    # so this part of its YAML becomes a MergeConfig, stored in .merge:
+    #
+    #     merge:
+    #       meaningful_gap_days: 1
+    #       descriptor_cols:
+    #         icd10_condition: unique
+    NESTED_CONFIGS = {}
+
+    def __post_init__(self) -> None:
+        # Check no one built an object from this abstract class
+        if type(self) is CleanerConfig:
+            raise TypeError(
+                f"{_ERROR_PREFIX}: CleanerConfig is a parent class. "
+                f"Use EpisodesCleanerConfig or EventsCleanerConfig."
+            )
+        # The names that should be booleans
+        for name in ("normalize_dates", "parse_dates", "drop_duplicate_rows"):
+            self._validate_true_or_false(name)
+
+        # The date limits are in one of the DATE_FORMATS, and in order
+        floor   = self._read_date_limit("date_floor")
+        ceiling = self._read_date_limit("date_ceiling")
+        if floor >= ceiling:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: date_floor ({self.date_floor}) must be "
+                f"before date_ceiling ({self.date_ceiling})"
+            )
+
+        # if given, a nested config is of its class
+        for name, expected in self.NESTED_CONFIGS.items():
+            val = getattr(self, name)
+            if val is not None and not isinstance(val, expected):
+                raise TypeError(
+                    f"{_ERROR_PREFIX}: '{name}' must be of type "
+                    f"{expected.__name__} or None, "
+                    f"got {type(val).__name__}"
+                )
+
+        # YAML reads an unquoted 2010-01-01 as a date. Keep it as text
+        self.date_floor   = str(self.date_floor)
+        self.date_ceiling = str(self.date_ceiling)
+
+    # ── Alternate Constructors ────────────────────────────────────────────
+
+    @classmethod
+    def build_from_dict(cls, data_dict: dict) -> "CleanerConfig":
+        """
+        Build this config from a dictionary.
+
+        Parameters
+        ----------
+        data_dict : dict
+            Its keys are the child's parameters. Those left out keep
+            their default.
+        """
+        # name the class being built, not the parent
+        error_prefix = f"[{cls.__name__}] Error"
+
+        if not isinstance(data_dict, dict):
+            raise ValueError(
+                f"{error_prefix}: must be a mapping, "
+                f"got {type(data_dict).__name__}"
+            )
+
+        valid   = {f.name for f in fields(cls)}
+        unknown = set(data_dict.keys()) - valid
+        if unknown:
+            raise ValueError(
+                f"{error_prefix}: unrecognized fields: "
+                f"{sorted(unknown, key=str)}. "
+                f"Valid fields: {sorted(valid)}"
+            )
+
+        # a copy, so the dictionary passed in is not changed
+        cfg = dict(data_dict)
+
+        # Build the nested configs from raw dicts. Empty means none
+        for name, nested in cls.NESTED_CONFIGS.items():
+            try:
+                cfg[name] = (
+                    nested.from_dict(cfg[name]) if cfg.get(name) else None
+                )
+            except (TypeError, ValueError) as e:
+                # name this class too, and keep the original error
+                raise type(e)(f"{error_prefix}: {e}") from e
+
+        return cls(**cfg)
+
+    @classmethod
+    def build_from_yaml(cls, path) -> "CleanerConfig":
+        """
+        Build this config from a YAML file.
+
+        Parameters
+        ----------
+        path : str | pathlib.Path
+            Path to the YAML file. Its keys are the child's parameters.
+        """
+        with open(path, "r") as f:
+            data_dict = yaml.safe_load(f)
+
+        try:
+            return cls.build_from_dict(data_dict)
+        except (TypeError, ValueError) as e:
+            # name the file too, and keep the original error
+            raise type(e)(f"In '{path}': {e}") from e
+
+    # ── Saving ────────────────────────────────────────────────────────────
+
+    def convert_to_dict(self) -> dict[str, Any]:
+        """
+        Convert this config to a dictionary.
+
+        Its keys are the child's parameters. All are there, so the record
+        is complete, except for nested configs that are not set.
+        """
+        out: dict[str, Any] = {}
+        for f in fields(self):
+            val = getattr(self, f.name)
+            if f.name in self.NESTED_CONFIGS:
+                if val is None:
+                    continue
+                val = val.convert_to_dict()
+            out[f.name] = val
+        return out
+
+    def save_to_yaml(self, path) -> None:
+        """
+        Save this config to a YAML file.
+
+        Parameters
+        ----------
+        path : str | pathlib.Path
+            Where to write the file.
+        """
+        # to text first, so a failure does not leave half a file
+        text = yaml.safe_dump(self.convert_to_dict(), sort_keys=False)
+        with open(path, "w") as f:
+            f.write(text)
+
+    # ── Printing ──────────────────────────────────────────────────────────
+
+    def _format_repr(self) -> str:
+        """Lay out all the rules for a child's __repr__, one per line."""
+        lines = []
+        for f in fields(self):
+            # a nested config has several lines, so move them in too
+            val = repr(getattr(self, f.name)).replace("\n", "\n  ")
+            lines.append(f"  {f.name:<20}: {val}\n")
+        return f"{type(self).__name__}(\n{''.join(lines)})"
+
+    # HELPER METHODS
+
+    def _validate_true_or_false(self, name: str) -> None:
+        """Raise if the field called name is not True or False."""
+        val = getattr(self, name)
+        if not isinstance(val, bool):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: '{name}' must be True or False, "
+                f"got {type(val).__name__} {val!r}"
+            )
+
+    def _read_date_limit(self, name: str) -> datetime.datetime:
+        """
+        Read the date limit called name.
+
+        Raise if it is not written in one of the DATE_FORMATS. Whether it
+        fits the time_resolution is for the cleaner to check: that is in
+        the semantics, which I do not know.
+        """
+        val = getattr(self, name)
+        if not isinstance(val, (str, datetime.date)):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: '{name}' must be a date such as "
+                f"'2010-01-01', got {type(val).__name__} {val!r}"
+            )
+        for date_format in DATE_FORMATS.values():
+            try:
+                date = datetime.datetime.strptime(str(val), date_format)
+            except ValueError:
+                continue
+            # strptime also reads 2010-1-1, so write it back and compare
+            if date.strftime(date_format) == str(val):
+                return date
+        raise ValueError(
+            f"{_ERROR_PREFIX}: '{name}' must be a date such as "
+            f"'2010-01-01' or '2010-01-01 08:30', got {str(val)!r}"
+        )

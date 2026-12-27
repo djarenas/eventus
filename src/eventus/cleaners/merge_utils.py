@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from eventus.semantics.episode_semantics import EpisodeSemantics
-from eventus.cleaners.merge_config import MergeConfig
+from eventus.cleaners.configs.merge_config import MergeConfig
 
 
 # ── Aggregation helpers ───────────────────────────────────────────────────────

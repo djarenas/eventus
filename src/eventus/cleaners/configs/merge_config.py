@@ -185,6 +185,13 @@ class MergeConfig:
             descriptor_cols     = descriptor_cols,
         )
 
+    def convert_to_dict(self) -> dict[str, Any]:
+        """Convert to a dict, which from_dict can read back."""
+        return {
+            "meaningful_gap_days": self.meaningful_gap_days,
+            "descriptor_cols":     dict(self.descriptor_cols),
+        }
+
     def __repr__(self) -> str:
         return (
             f"MergeConfig(\n"

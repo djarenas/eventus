@@ -126,7 +126,7 @@ to make cleaning choices explicit, versioned, and reproducible.
 ```python
 config = EpisodesCleanerConfig.build_from_yaml("episode_cleaner.yaml")
 config = EpisodesCleanerConfig()   # all defaults
-config.to_yaml("episode_cleaner.yaml")
+config.save_to_yaml("episode_cleaner.yaml")
 ```
 
 **Parameters**
@@ -206,7 +206,7 @@ cleaner.rejected             # → pd.DataFrame of rejected rows
 ```python
 config = EventsCleanerConfig.build_from_yaml("evt_cleaner.yaml")
 config = EventsCleanerConfig()   # all defaults
-config.to_yaml("evt_cleaner.yaml")
+config.save_to_yaml("evt_cleaner.yaml")
 ```
 
 **Parameters**
