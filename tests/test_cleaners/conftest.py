@@ -63,3 +63,24 @@ def make_visits():
             }
         )
     return _make
+
+
+@pytest.fixture
+def good_stays():
+    """Five stays of three people, with the columns of stay_semantics."""
+    return pd.DataFrame(
+        {
+            "person_id": [1, 1, 2, 3, 3],
+            "admit": pd.to_datetime(
+                ["2022-01-01", "2022-01-05", "2022-02-01",
+                 "2022-03-01", "2022-03-04"]
+            ),
+            "discharge": pd.to_datetime(
+                ["2022-01-05", "2022-01-09", "2022-02-03",
+                 "2022-03-06", "2022-03-09"]
+            ),
+            "hospital_id": ["A", "A", "A", "B", "B"],
+            "unit": ["icu", "icu", "ward", "icu", "icu"],
+            "dx": ["I21", "I50", "J18", "E11", "E10"],
+        }
+    )
