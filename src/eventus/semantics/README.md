@@ -25,9 +25,18 @@ with a clear error message.
 
 ## Classes
 
-There is one semantics class for each kind of data. All three are
-children of `Semantics`, which holds what they share: the checks, and
-reading and saving YAML. `Semantics` is never created directly.
+There is one semantics class for each kind of data. `Semantics` holds
+what all three share: the checks, and reading and saving YAML.
+`IntervalSemantics` holds what everything with a start and an end shares:
+the columns for the two dates. Neither is ever created directly.
+
+```
+Semantics
+├── EventSemantics
+└── IntervalSemantics
+    ├── EpisodeSemantics
+    └── AnalysisPeriodSemantics
+```
 
 | | `EpisodeSemantics` | `EventSemantics` | `AnalysisPeriodSemantics` |
 |---|:---:|:---:|:---:|

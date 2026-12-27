@@ -8,14 +8,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
-from eventus.semantics.semantics_base import Semantics
-import eventus.semantics.semantics_utils as utils
+from eventus.semantics.interval_semantics import IntervalSemantics
 
 _ERROR_PREFIX = "[AnalysisPeriodSemantics] Error"
 
 
 @dataclass(kw_only=True)
-class AnalysisPeriodSemantics(Semantics):
+class AnalysisPeriodSemantics(IntervalSemantics):
     """
     I am a description of what columns mean in analysis period data.
     I hold no data and do no computation.
@@ -82,9 +81,11 @@ class AnalysisPeriodSemantics(Semantics):
     descriptor_cols: dict[str, DescriptorColConfig] | None = None
     time_resolution: str                                   = "day"
 
-    # Populated at this level
+    # Inherited from IntervalSemantics
     start_time_col:  str                                   = ""
     end_time_col:    str                                   = ""
+
+    # Populated at this level: none
 
     # Fields a YAML file must have
     REQUIRED_FIELDS = {"entity_id_col", "start_time_col", "end_time_col"}
@@ -93,19 +94,12 @@ class AnalysisPeriodSemantics(Semantics):
         # defining and descriptor columns are left out
         self._validate_no_defining_cols()
         self._validate_no_descriptor_cols()
-        # Parent constructor: identity and entity
+        # Parent constructor: identity, entity, start, and end
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
-        # the start and end columns have a name
-        utils.validate_column_name(
-            self.start_time_col, "start_time_col", _ERROR_PREFIX
-        )
-        utils.validate_column_name(
-            self.end_time_col, "end_time_col", _ERROR_PREFIX
-        )
 
     # ── Validators ────────────────────────────────────────────────────────
 

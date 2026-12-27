@@ -7,6 +7,7 @@ import pytest
 
 from eventus import DescriptorColConfig, EpisodeSemantics, EventSemantics
 from eventus.semantics.analysis_period_semantics import AnalysisPeriodSemantics
+from eventus.semantics.interval_semantics import IntervalSemantics
 from eventus.semantics.semantics_base import Semantics
 
 # The columns each class cannot do without
@@ -29,6 +30,9 @@ REQUIRED = {
 
 all_classes = pytest.mark.parametrize("cls", list(REQUIRED))
 
+# Only these two have a start and an end
+INTERVALS = [EpisodeSemantics, AnalysisPeriodSemantics]
+
 # Only these two can have defining and descriptor columns
 episodes_and_events = pytest.mark.parametrize(
     "cls", [EpisodeSemantics, EventSemantics]
@@ -44,7 +48,7 @@ def _as_yaml(cls):
     return "".join(f"{k}: {v}\n" for k, v in REQUIRED[cls].items())
 
 
-# ── The parent ────────────────────────────────────────────────────────────
+# ── The parents ───────────────────────────────────────────────────────────
 
 
 def test_parent_cannot_be_created():
@@ -54,19 +58,56 @@ def test_parent_cannot_be_created():
         assert cls.__name__ in str(error.value)
 
 
-@all_classes
-def test_children_repeat_the_inherited_fields_as_they_are(cls):
+def test_interval_parent_cannot_be_created():
+    with pytest.raises(TypeError) as error:
+        IntervalSemantics(**REQUIRED[EpisodeSemantics])
+    message = str(error.value)
+    assert message.startswith("[IntervalSemantics] Error: ")
+    for cls in REQUIRED:
+        assert (cls.__name__ in message) == (cls in INTERVALS)
+
+
+def test_only_intervals_have_a_start_and_an_end():
+    assert issubclass(IntervalSemantics, Semantics)
+    for cls in REQUIRED:
+        assert issubclass(cls, IntervalSemantics) == (cls in INTERVALS)
+
+
+@pytest.mark.parametrize(
+    "parent, cls",
+    [
+        *[(Semantics, cls) for cls in [IntervalSemantics, *REQUIRED]],
+        *[(IntervalSemantics, cls) for cls in INTERVALS],
+    ],
+)
+def test_children_repeat_the_inherited_fields_as_they_are(parent, cls):
     """Children restate them for the reader; they must not drift apart."""
     restated = {f.name: (f.type, f.default) for f in fields(cls)}
-    for f in fields(Semantics):
+    for f in fields(parent):
         assert f.name in cls.__annotations__
         assert restated[f.name] == (f.type, f.default)
+
+
+@pytest.mark.parametrize("cls", INTERVALS)
+def test_errors_name_every_class_on_the_way(cls):
+    with pytest.raises(ValueError) as error:
+        _build(cls, start_time_col="")
+    assert str(error.value).startswith(
+        f"[{cls.__name__}] Error: [IntervalSemantics] Error: "
+        f"'start_time_col' must be"
+    )
+    with pytest.raises(ValueError) as error:
+        _build(cls, entity_id_col="")
+    assert str(error.value).startswith(
+        f"[{cls.__name__}] Error: [IntervalSemantics] Error: "
+        f"[Semantics] Error: 'entity_id_col' must be"
+    )
 
 
 # ── All three classes ─────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("cls", [Semantics, *REQUIRED])
+@pytest.mark.parametrize("cls", [Semantics, IntervalSemantics, *REQUIRED])
 def test_arguments_must_be_named(cls):
     with pytest.raises(TypeError, match="positional"):
         cls("visit", "patient_id")

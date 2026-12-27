@@ -101,7 +101,8 @@ class Semantics(ABC):
                 f"{self.time_resolution!r} is not used yet. eventus still "
                 f"works in whole days.",
                 UserWarning,
-                stacklevel=4,
+                # point at the user's line: one more for each class between
+                stacklevel=3 + type(self).__mro__.index(Semantics),
             )
 
     # ── Convenience properties ────────────────────────────────────────────

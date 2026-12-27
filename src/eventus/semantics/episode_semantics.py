@@ -8,14 +8,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.semantics.descriptor_col_config import DescriptorColConfig
-from eventus.semantics.semantics_base import Semantics
+from eventus.semantics.interval_semantics import IntervalSemantics
 import eventus.semantics.semantics_utils as utils
 
 _ERROR_PREFIX = "[EpisodeSemantics] Error"
 
 
 @dataclass(kw_only=True)
-class EpisodeSemantics(Semantics):
+class EpisodeSemantics(IntervalSemantics):
     """
     I am a description of what columns mean in episode data.
     I hold no data and do no computation.
@@ -101,9 +101,11 @@ class EpisodeSemantics(Semantics):
     descriptor_cols:  dict[str, DescriptorColConfig] | None = None
     time_resolution:  str                                   = "day"
 
-    # Populated at this level
+    # Inherited from IntervalSemantics
     start_time_col:   str                                   = ""
     end_time_col:     str                                   = ""
+
+    # Populated at this level
     episode_id_col:   str | None                            = None
     episode_type_col: str | None                            = None
 
@@ -112,19 +114,12 @@ class EpisodeSemantics(Semantics):
 
     def __post_init__(self) -> None:
         # Parent constructor: identity, entity, defining, and
-        # descriptor columns
+        # descriptor columns, start, and end
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
-        # the start and end columns have a name
-        utils.validate_column_name(
-            self.start_time_col, "start_time_col", _ERROR_PREFIX
-        )
-        utils.validate_column_name(
-            self.end_time_col, "end_time_col", _ERROR_PREFIX
-        )
         # if given, the episode ID and type columns have a name
         utils.validate_optional_column_name(
             self.episode_id_col, "episode_id_col", _ERROR_PREFIX
