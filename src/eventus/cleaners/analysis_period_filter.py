@@ -99,7 +99,7 @@ class AnalysisPeriodFilter:
             self._obs.semantics,
             description=self._obs.description,
         )
-        obj._how_built = self._obs.how_built + " (filtered)"
+        obj.how_built = self._obs.how_built + " (filtered)"
         return AnalysisPeriodFilter(obj)
 
     def by_dates(
@@ -192,7 +192,7 @@ class AnalysisPeriodFilter:
             self._obs.semantics,
             description=self._obs.description,
         )
-        obj._how_built = self._obs.how_built + " (filtered)"
+        obj.how_built = self._obs.how_built + " (filtered)"
         return AnalysisPeriodFilter(obj)
 
     # ------------------------------------------------------------------ #

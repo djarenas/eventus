@@ -27,15 +27,16 @@ construction and does not need to be re-earned downstream.
 
 ## Class hierarchy
 
-`Episodes`, `Events`, and `AnalysisPeriods` are siblings. Their parent,
-`DatedRecords`, holds what they have in common and is never created
-directly.
+`DatedRecords` holds what all data objects have in common. `Intervals`
+holds what everything with a start and an end has in common: the checks of
+the two dates. Neither is ever created directly.
 
 ```
 DatedRecords
-├── Episodes          a start and an end
-├── Events            one date
-└── AnalysisPeriods   a start and an end, one row per entity
+├── Events                one date
+└── Intervals             a start and an end
+    ├── Episodes
+    └── AnalysisPeriods   one row per entity
 ```
 
 ---

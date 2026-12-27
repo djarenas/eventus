@@ -10,15 +10,40 @@ import pandas as pd
 import pytest
 
 from eventus.data_objects.dated_records_base import DatedRecords
+from eventus.data_objects.intervals import Intervals
 
 each_child = pytest.mark.parametrize(
     "child", ["Episodes", "Events", "AnalysisPeriods"]
 )
 
+# Every class on the way from each child to DatedRecords
+START = {
+    "Episodes": "[Episodes] Error: [Intervals] Error: [DatedRecords] Error: ",
+    "Events": "[Events] Error: [DatedRecords] Error: ",
+    "AnalysisPeriods": (
+        "[AnalysisPeriods] Error: [Intervals] Error: [DatedRecords] Error: "
+    ),
+}
+
 
 def test_the_parent_cannot_be_created(good_visits, visit_semantics):
     with pytest.raises(TypeError, match="DatedRecords"):
         DatedRecords(good_visits, visit_semantics)
+
+
+def test_intervals_cannot_be_created(good_stays, stay_semantics):
+    with pytest.raises(TypeError, match="Intervals"):
+        Intervals(good_stays, stay_semantics)
+
+
+@pytest.mark.parametrize(
+    "child, has_start_and_end",
+    [("Episodes", True), ("Events", False), ("AnalysisPeriods", True)],
+)
+def test_only_some_are_intervals(good, child, has_start_and_end):
+    cls, data, semantics = good[child]
+    records = cls(data, semantics)
+    assert isinstance(records, Intervals) == has_start_and_end
 
 
 @pytest.mark.parametrize(
@@ -57,7 +82,7 @@ def test_data_must_be_a_dataframe(good, child, not_data):
     with pytest.raises(TypeError) as error:
         cls(not_data, semantics)
     message = str(error.value)
-    assert message.startswith(f"[{child}] Error: [DatedRecords] Error: ")
+    assert message.startswith(START[child])
     assert "data must be a pandas DataFrame" in message
 
 
@@ -68,7 +93,7 @@ def test_semantics_must_be_semantics(good, child, not_semantics):
     with pytest.raises(TypeError) as error:
         cls(data, not_semantics)
     message = str(error.value)
-    assert message.startswith(f"[{child}] Error: [DatedRecords] Error: ")
+    assert message.startswith(START[child])
     assert "semantics must be of type Semantics" in message
 
 
@@ -89,7 +114,7 @@ def test_a_shared_column_is_missing(good, child, column):
     with pytest.raises(ValueError) as error:
         cls(data.drop(columns=column), semantics)
     message = str(error.value)
-    assert message.startswith(f"[{child}] Error: [DatedRecords] Error: ")
+    assert message.startswith(START[child])
     assert f"missing required columns: ['{column}']" in message
 
 

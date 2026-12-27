@@ -22,6 +22,7 @@ def read_dates(
     time_resolution: str,
     error_prefix:    str,
     date_format:     str | None = None,
+    stacklevel:      int = 4,
 ) -> pd.Series:
     """
     Turn a column into real dates, rounded down to time_resolution.
@@ -46,6 +47,10 @@ def read_dates(
         given, it is the only format that is read, and numbers such as
         20220131 are allowed.
 
+    stacklevel : int
+        How far up the line to blame in a warning is. 4 is the line that
+        created the object that called. Add 1 for each class in between.
+
     Raises
     ------
     TypeError
@@ -56,7 +61,9 @@ def read_dates(
     if isinstance(column.dtype, pd.DatetimeTZDtype):
         _raise_time_zone(column.name, column.dropna().iloc[:1], error_prefix)
     if pd.api.types.is_datetime64_dtype(column):
-        return _round_down_and_warn(column, time_resolution, error_prefix)
+        return _round_down_and_warn(
+            column, time_resolution, error_prefix, stacklevel
+        )
 
     values  = column.astype(object)
     given   = column.notna().to_numpy()
@@ -93,7 +100,9 @@ def read_dates(
             _raise_time_zone(column.name, zoned, error_prefix)
         dates[is_text] = _read_text(text, time_resolution).to_numpy()
 
-    return _round_down_and_warn(dates, time_resolution, error_prefix)
+    return _round_down_and_warn(
+        dates, time_resolution, error_prefix, stacklevel
+    )
 
 
 def round_down_to_resolution(
@@ -137,7 +146,7 @@ def _read_text(text: pd.Series, time_resolution: str) -> pd.Series:
 
 
 def _round_down_and_warn(
-    dates: pd.Series, time_resolution: str, error_prefix: str
+    dates: pd.Series, time_resolution: str, error_prefix: str, stacklevel: int
 ) -> pd.Series:
     """Round down, and warn if that changed any date."""
     rounded = round_down_to_resolution(dates, time_resolution)
@@ -148,7 +157,7 @@ def _round_down_and_warn(
             f"'{dates.name}' has {changed:,} date(s) finer than "
             f"time_resolution '{time_resolution}'. They were rounded down.",
             UserWarning,
-            stacklevel=4,
+            stacklevel=stacklevel,
         )
     return rounded
 

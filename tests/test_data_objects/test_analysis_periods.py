@@ -19,6 +19,9 @@ each_date_column = pytest.mark.parametrize(
 
 HINT = "Fix or remove these rows first."
 
+# Where the shared checks of the dates are
+START = "[AnalysisPeriods] Error: [Intervals] Error: "
+
 
 def _with(data, column, value, row=1):
     """The data with one cell changed, whatever its type."""
@@ -62,8 +65,8 @@ def test_it_needs_analysis_period_semantics(good_periods, stay_semantics):
     with pytest.raises(TypeError) as error:
         AnalysisPeriods(good_periods, semantics)
     assert str(error.value) == (
-        "[AnalysisPeriods] Error: semantics must be of type "
-        "AnalysisPeriodSemantics, got EpisodeSemantics"
+        f"{START}semantics must be of type AnalysisPeriodSemantics, "
+        f"got EpisodeSemantics"
     )
 
 
@@ -72,7 +75,7 @@ def test_a_date_column_is_missing(good_periods, period_semantics, column):
     with pytest.raises(ValueError) as error:
         AnalysisPeriods(good_periods.drop(columns=column), period_semantics)
     assert str(error.value).startswith(
-        f"[AnalysisPeriods] Error: missing required columns: ['{column}']"
+        f"{START}missing required columns: ['{column}']"
     )
 
 
@@ -87,8 +90,8 @@ def test_one_date_in_the_wrong_format(
     with pytest.raises(ValueError) as error:
         AnalysisPeriods(_with(good_periods, column, bad), period_semantics)
     assert str(error.value) == (
-        f"[AnalysisPeriods] Error: '{column}' has 1 date(s) not written "
-        f"like '2022-01-31', e.g. '{bad}'. {HINT}"
+        f"{START}'{column}' has 1 date(s) not written like '2022-01-31', "
+        f"e.g. '{bad}'. {HINT}"
     )
 
 
@@ -98,8 +101,7 @@ def test_one_date_is_a_number(good_periods, period_semantics, column):
     with pytest.raises(TypeError) as error:
         AnalysisPeriods(bad, period_semantics)
     assert str(error.value).startswith(
-        f"[AnalysisPeriods] Error: '{column}' must have dates, "
-        f"got int 20220301"
+        f"{START}'{column}' must have dates, got int 20220301"
     )
 
 
@@ -108,7 +110,7 @@ def test_one_date_is_blank(good_periods, period_semantics, column):
     with pytest.raises(ValueError) as error:
         AnalysisPeriods(_with(good_periods, column, None), period_semantics)
     assert str(error.value) == (
-        f"[AnalysisPeriods] Error: '{column}' contains 1 null value(s). "
+        f"{START}'{column}' contains 1 null value(s). "
         f"Example entity IDs: [2]. {HINT}"
     )
 
@@ -118,8 +120,7 @@ def test_one_entity_id_is_blank(good_periods, period_semantics):
     with pytest.raises(ValueError) as error:
         AnalysisPeriods(bad, period_semantics)
     assert str(error.value) == (
-        f"[AnalysisPeriods] Error: 'patient_id' contains 1 null value(s). "
-        f"{HINT}"
+        f"{START}'patient_id' contains 1 null value(s). {HINT}"
     )
 
 
@@ -146,9 +147,7 @@ def test_one_period_starts_after_it_ends(good_periods, period_semantics):
     with pytest.raises(ValueError) as error:
         AnalysisPeriods(bad, period_semantics)
     message = str(error.value)
-    assert message.startswith(
-        "[AnalysisPeriods] Error: 1 row(s) violate causality"
-    )
+    assert message.startswith(f"{START}1 row(s) violate causality")
     assert "2022-07-01" in message and "2022-06-30" in message
     assert message.endswith(HINT)
 
@@ -205,7 +204,7 @@ def test_a_copy_remembers_how_it_was_built(good_periods, period_semantics):
     periods = AnalysisPeriods(
         good_periods, period_semantics, description="Years with coverage"
     )
-    periods._how_built = "some other way"
+    periods.how_built = "some other way"
     copied = periods.copy()
     assert copied.how_built == "some other way"
     assert copied.description == "Years with coverage"

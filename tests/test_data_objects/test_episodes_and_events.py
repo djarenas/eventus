@@ -24,6 +24,12 @@ each_date_column = pytest.mark.parametrize(
     ],
 )
 
+# Where the shared checks of the dates are
+START = {
+    "Episodes": "[Episodes] Error: [Intervals] Error: ",
+    "Events": "[Events] Error: ",
+}
+
 
 def _with(data, column, value, row=1):
     """The data with one cell changed, whatever its type."""
@@ -77,8 +83,8 @@ def test_episodes_need_episode_semantics(good_stays, visit_semantics):
     with pytest.raises(TypeError) as error:
         Episodes(good_stays, visit_semantics)
     assert str(error.value) == (
-        "[Episodes] Error: semantics must be of type EpisodeSemantics, "
-        "got EventSemantics"
+        "[Episodes] Error: [Intervals] Error: semantics must be of type "
+        "EpisodeSemantics, got EventSemantics"
     )
 
 
@@ -106,8 +112,11 @@ def test_a_column_is_missing(good, child, column):
     cls, data, semantics = good[child]
     with pytest.raises(ValueError) as error:
         cls(data.drop(columns=column), semantics)
+    # the ID and type columns are checked by the child itself
+    shared = column in ("admit_date", "discharge_date")
+    start  = START[child] if shared else f"[{child}] Error: "
     assert str(error.value).startswith(
-        f"[{child}] Error: missing required columns: ['{column}']"
+        f"{start}missing required columns: ['{column}']"
     )
 
 
@@ -138,7 +147,7 @@ def test_one_date_in_the_wrong_format(good, child, column, bad):
     with pytest.raises(ValueError) as error:
         cls(_with(data, column, bad), semantics)
     assert str(error.value) == (
-        f"[{child}] Error: '{column}' has 1 date(s) not written like "
+        f"{START[child]}'{column}' has 1 date(s) not written like "
         f"'2022-01-31', e.g. '{bad}'. "
         f"Use {child}Cleaner to handle these first."
     )
@@ -150,7 +159,7 @@ def test_one_date_is_a_number(good, child, column):
     with pytest.raises(TypeError) as error:
         cls(_with(data, column, 20220301), semantics)
     assert str(error.value).startswith(
-        f"[{child}] Error: '{column}' must have dates, got int 20220301"
+        f"{START[child]}'{column}' must have dates, got int 20220301"
     )
 
 
@@ -160,7 +169,7 @@ def test_one_date_has_a_time_zone(good, child, column):
     with pytest.raises(ValueError) as error:
         cls(_with(data, column, "2022-03-01T10:00:00-05:00"), semantics)
     message = str(error.value)
-    assert message.startswith(f"[{child}] Error: '{column}' has dates with a")
+    assert message.startswith(f"{START[child]}'{column}' has dates with a")
     assert "time zone" in message
 
 
@@ -176,7 +185,8 @@ def test_times_are_rounded_down_with_a_warning(
     good, child, column, finer, day
 ):
     cls, data, semantics = good[child]
-    message = rf"\[{child}\] Warning: '{column}' has 1 date\(s\) finer"
+    who     = "Intervals" if child == "Episodes" else child
+    message = rf"\[{who}\] Warning: '{column}' has 1 date\(s\) finer"
     with pytest.warns(UserWarning, match=message) as caught:
         records = cls(_with(data, column, finer), semantics)
     assert records.data.loc[1, column] == pd.Timestamp(day)
@@ -210,7 +220,7 @@ def test_one_date_is_blank(good, child, column, blank):
     with pytest.raises(ValueError) as error:
         cls(_with(data, column, blank), semantics)
     assert str(error.value) == (
-        f"[{child}] Error: '{column}' contains 1 null value(s). "
+        f"{START[child]}'{column}' contains 1 null value(s). "
         f"Example entity IDs: [1]. "
         f"Use {child}Cleaner to handle these first."
     )
@@ -222,7 +232,7 @@ def test_one_entity_id_is_blank(good, child):
     with pytest.raises(ValueError) as error:
         cls(_with(data, "patient_id", None), semantics)
     assert str(error.value) == (
-        f"[{child}] Error: 'patient_id' contains 1 null value(s). "
+        f"{START[child]}'patient_id' contains 1 null value(s). "
         f"Use {child}Cleaner to handle these first."
     )
 
@@ -236,7 +246,9 @@ def test_one_episode_starts_after_it_ends(good_stays, stay_semantics):
     with pytest.raises(ValueError) as error:
         Episodes(bad, stay_semantics)
     message = str(error.value)
-    assert message.startswith("[Episodes] Error: 1 row(s) violate causality")
+    assert message.startswith(
+        "[Episodes] Error: [Intervals] Error: 1 row(s) violate causality"
+    )
     assert "2022-03-10" in message and "2022-03-09" in message
     assert message.endswith("Use EpisodesCleaner to handle these first.")
 

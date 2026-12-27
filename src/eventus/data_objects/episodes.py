@@ -7,19 +7,17 @@ import pandas as pd
 
 import eventus.data_objects.data_objects_utils as utils
 import eventus.data_objects.offset_utils as offset_utils
-from eventus.data_objects.dated_records_base import DatedRecords
-from eventus.date_utils import read_dates
+from eventus.data_objects.intervals import Intervals
 from eventus.semantics.episode_semantics import EpisodeSemantics
 
 _ERROR_PREFIX = "[Episodes] Error"
-_ERROR_HINT   = "Use EpisodesCleaner to handle these first."
 
 # Column names, when the episodes are built from events
 _START_COL = "episode_start"
 _END_COL   = "episode_end"
 
 
-class Episodes(DatedRecords):
+class Episodes(Intervals):
     """
     A validated container for episode data.
 
@@ -28,16 +26,15 @@ class Episodes(DatedRecords):
     it is structurally sound; each entry has a start and end time, an
     entity ID, and proper start/end relationship.
 
-    The parent constructor checks for:
-      1) a DataFrame and a semantics object,
-      2) the entity, defining, and descriptor columns.
+    The parent constructors check for:
+      1) a DataFrame and an EpisodeSemantics,
+      2) the entity, defining, and descriptor columns,
+      3) the start and end columns,
+      4) every start and end in the right format,
+      5) no missing entity ID, start, or end,
+      6) no start after its end.
     This level's constructor checks for:
-      1) an EpisodeSemantics,
-      2) the start and end columns, and the episode ID and type
-         columns if there are any,
-      3) every start and end in the right format,
-      4) no missing entity ID, start, or end,
-      5) no start after its end.
+      1) the episode ID and type columns, if there are any.
 
     Row-level cleaning is the responsibility of EpisodesCleaner. My
     constructors throw errors if the data is not of enough quality to
@@ -70,65 +67,26 @@ class Episodes(DatedRecords):
 
     # Populated at this level: none
 
+    # What Intervals needs to know about me
+    SEMANTICS  = EpisodeSemantics
+    ERROR_HINT = "Use EpisodesCleaner to handle these first."
+
     def __init__(
         self,
         data:      pd.DataFrame,
         semantics: EpisodeSemantics,
     ) -> None:
-        # Parent constructor: DataFrame, semantics, and shared columns
+        # Parent constructor: DataFrame, semantics, columns, and dates
         try:
             super().__init__(data, semantics)
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
 
-        # the semantics is for episodes
-        utils.validate_semantics_type(
-            semantics, EpisodeSemantics, _ERROR_PREFIX
-        )
-
-        entity_col = semantics.entity_id_col
-        start_col  = semantics.start_time_col
-        end_col    = semantics.end_time_col
-
-        # the start and end columns, and any ID or type column, are there
+        # any episode ID or type column is there
         optional = [semantics.episode_id_col, semantics.episode_type_col]
         utils.validate_columns_exist(
-            self.data,
-            [start_col, end_col, *[col for col in optional if col]],
-            _ERROR_PREFIX,
-        )
-
-        # every start and end is in the right format
-        resolution = semantics.time_resolution
-        for col in [start_col, end_col]:
-            dates = read_dates(self.data[col], resolution, _ERROR_PREFIX)
-            utils.validate_date_format(
-                self.data[col],
-                dates,
-                resolution,
-                _ERROR_HINT,
-                _ERROR_PREFIX,
-            )
-            self.data[col] = dates
-
-        # no missing entity ID, start, or end
-        utils.validate_no_missing(
-            self.data,
-            [entity_col, start_col, end_col],
-            entity_col,
-            _ERROR_HINT,
-            _ERROR_PREFIX,
-        )
-
-        # no episode starts after it ends
-        utils.validate_start_before_end(
-            self.data,
-            start_col,
-            end_col,
-            entity_col,
-            _ERROR_HINT,
-            _ERROR_PREFIX,
+            self.data, [col for col in optional if col], _ERROR_PREFIX
         )
 
     # ------------------------------------------------------------------ #

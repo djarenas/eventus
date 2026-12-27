@@ -8,15 +8,13 @@ import pandas as pd
 import eventus.data_objects.analysis_periods_utils as period_utils
 import eventus.data_objects.data_objects_utils as utils
 import eventus.data_objects.offset_utils as offset_utils
-from eventus.data_objects.dated_records_base import DatedRecords
 from eventus.data_objects.episodes import Episodes
 from eventus.data_objects.events import Events
-from eventus.date_utils import read_dates
+from eventus.data_objects.intervals import Intervals
 from eventus.semantics.analysis_period_semantics import AnalysisPeriodSemantics
 from eventus.semantics.event_semantics import EventSemantics
 
 _ERROR_PREFIX = "[AnalysisPeriods] Error"
-_ERROR_HINT   = "Fix or remove these rows first."
 
 # The name of the periods when the semantics has no identity
 _DEFAULT_IDENTITY = "general_entity"
@@ -26,7 +24,7 @@ _START_COL = "analysis_start"
 _END_COL   = "analysis_end"
 
 
-class AnalysisPeriods(DatedRecords):
+class AnalysisPeriods(Intervals):
     """
     A validated container for analysis periods.
 
@@ -40,17 +38,16 @@ class AnalysisPeriods(DatedRecords):
 
     If it exists, it is complete.
 
-    The parent constructor checks for:
-      1) a DataFrame and a semantics object,
-      2) the entity column.
+    The parent constructors check for:
+      1) a DataFrame and an AnalysisPeriodSemantics,
+      2) the entity column,
+      3) the start and end columns,
+      4) every start and end in the right format,
+      5) no missing entity ID, start, or end,
+      6) no start after its end.
     This level's constructor checks for:
-      1) an AnalysisPeriodSemantics,
-      2) the start and end columns,
-      3) every start and end in the right format,
-      4) no missing entity ID, start, or end,
-      5) no start after its end,
-      6) one row per entity,
-      7) at least one entity.
+      1) one row per entity,
+      2) at least one entity.
 
     Parameters
     ----------
@@ -88,8 +85,12 @@ class AnalysisPeriods(DatedRecords):
     semantics: AnalysisPeriodSemantics  # column mappings and identity label
 
     # Populated at this level
-    _how_built:   str        = "given directly"  # written by this class
-    _description: str | None = None              # written by the user
+    how_built:   str        = "given directly"  # written by this class
+    description: str | None = None              # written by the user
+
+    # What Intervals needs to know about me
+    SEMANTICS  = AnalysisPeriodSemantics
+    ERROR_HINT = "Fix or remove these rows first."
 
     def __init__(
         self,
@@ -97,68 +98,22 @@ class AnalysisPeriods(DatedRecords):
         semantics:   AnalysisPeriodSemantics,
         description: str | None = None,
     ) -> None:
-        # Parent constructor: DataFrame, semantics, and entity column
+        # Parent constructor: DataFrame, semantics, columns, and dates
         try:
             super().__init__(data, semantics)
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
 
-        # the semantics is for analysis periods
-        utils.validate_semantics_type(
-            semantics, AnalysisPeriodSemantics, _ERROR_PREFIX
-        )
-
-        entity_col = semantics.entity_id_col
-        start_col  = semantics.start_time_col
-        end_col    = semantics.end_time_col
-
-        # the start and end columns are there
-        utils.validate_columns_exist(
-            self.data, [start_col, end_col], _ERROR_PREFIX
-        )
-
-        # every start and end is in the right format
-        resolution = semantics.time_resolution
-        for col in [start_col, end_col]:
-            dates = read_dates(self.data[col], resolution, _ERROR_PREFIX)
-            utils.validate_date_format(
-                self.data[col],
-                dates,
-                resolution,
-                _ERROR_HINT,
-                _ERROR_PREFIX,
-            )
-            self.data[col] = dates
-
-        # no missing entity ID, start, or end
-        utils.validate_no_missing(
-            self.data,
-            [entity_col, start_col, end_col],
-            entity_col,
-            _ERROR_HINT,
-            _ERROR_PREFIX,
-        )
-
-        # no period starts after it ends
-        utils.validate_start_before_end(
-            self.data,
-            start_col,
-            end_col,
-            entity_col,
-            _ERROR_HINT,
-            _ERROR_PREFIX,
-        )
-
         # one row per entity
         utils.validate_one_row_per_entity(
-            self.data, entity_col, _ERROR_PREFIX
+            self.data, semantics.entity_id_col, _ERROR_PREFIX
         )
 
         # at least one entity
         utils.validate_not_empty(self.data, _ERROR_PREFIX)
 
-        self._description = description
+        self.description = description
 
     # ── Convenience properties ────────────────────────────────────────────
 
@@ -166,16 +121,6 @@ class AnalysisPeriods(DatedRecords):
     def identity(self) -> str:
         """Name of these periods."""
         return self.semantics.identity or _DEFAULT_IDENTITY
-
-    @property
-    def how_built(self) -> str:
-        """How this object was built, written by the object itself."""
-        return self._how_built
-
-    @property
-    def description(self) -> str | None:
-        """Why these periods, in the words of the user."""
-        return self._description
 
     # ── Alternate constructors ────────────────────────────────────────────
 
@@ -350,7 +295,7 @@ class AnalysisPeriods(DatedRecords):
         obj = cls.construct_from_events(
             births, age_start, age_end, age_unit, identity, description
         )
-        obj._how_built = f"ages {age_start} to {age_end} {age_unit}"
+        obj.how_built = f"ages {age_start} to {age_end} {age_unit}"
         return obj
 
     @classmethod
@@ -417,7 +362,7 @@ class AnalysisPeriods(DatedRecords):
             time_resolution = time_resolution,
         )
         obj = cls(data, semantics, description)
-        obj._how_built = how_built
+        obj.how_built = how_built
         period_utils.warn_future_dates(
             obj.data, _START_COL, _END_COL, entity_col
         )
@@ -428,8 +373,8 @@ class AnalysisPeriods(DatedRecords):
     def copy(self) -> "AnalysisPeriods":
         """Return a copy, which remembers how the original was built."""
         obj = super().copy()
-        obj._how_built   = self._how_built
-        obj._description = self._description
+        obj.how_built   = self.how_built
+        obj.description = self.description
         return obj
 
     # ── Printing ──────────────────────────────────────────────────────────
