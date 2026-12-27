@@ -6,7 +6,11 @@ What a cleaner did, step by step, and why.
 
 ## Why reports exist
 
-Cleaning decides who is in a study. A report records each decision: which
+Cleaning decides what records go into a study. The pipeline should not only
+be easily configurable but it should be easily read and/or visualized so that
+an analysis can be easily understood.
+
+A report records each decision: which
 rule was used, how many rows and entities it affected, and what is left.
 It can be printed, or saved next to the results.
 
@@ -30,10 +34,34 @@ are children of `CleaningStep`, which is never created directly.
 | What it did | removed rows | combined rows into others | changed values |
 | Can lose rows | yes | yes | no |
 | Can lose entities | yes | no | no |
-| Needs reasons | yes | optional | yes |
+| Reasons per row | one or more | exactly one | one or more |
 
-A row counts under each reason it has, so the reasons can add up to more
-than the rows.
+A name that starts with `n_` is a number, such as `n_rows_out`. The
+`reasons` are a dictionary with the number of rows for each reason. When a
+rejected or changed row has two reasons, it counts under each.
+
+`MergeStep` also has `reasons_by_column`: for each `also_defined_by`
+column, and each of its values, the merged rows per reason. Each column is
+counted on its own. Combinations of columns could be added in a later
+version if there is demand for them.
+
+```python
+MergeStep(
+    name="close_in_time",
+    n_rows_in=1_000,
+    n_rows_out=975,
+    n_entities_in=305,
+    n_entities_out=305,
+    reasons={"overlapping": 16, "adjacent": 6, "same_day": 3},
+    reasons_by_column={
+        "hospital_id": {
+            "A": {"overlapping": 12, "adjacent": 5, "same_day": 3},
+            "B": {"overlapping": 4, "adjacent": 1},
+        },
+    },
+    settings={"meaningful_gap_days": 3},
+)
+```
 
 ### Cleaning reports
 
@@ -54,19 +82,21 @@ report = EpisodesCleaningReport(
     config=config,
     steps=[
         RejectionStep(
-            name="start_and_end",
-            rows_in=100,
-            rows_out=95,
-            entities_in=20,
-            entities_out=19,
+            name="missing_dates",
+            n_rows_in=100,
+            n_rows_out=95,
+            n_entities_in=20,
+            n_entities_out=19,
             reasons={"null_start_date": 5},
         ),
         MergeStep(
-            name="merge",
-            rows_in=95,
-            rows_out=80,
-            entities_in=19,
-            entities_out=19,
+            name="close_in_time",
+            n_rows_in=95,
+            n_rows_out=80,
+            n_entities_in=19,
+            n_entities_out=19,
+            reasons={"overlapping": 9, "same_day": 6},
+            settings={"meaningful_gap_days": 1},
         ),
     ],
 )
@@ -76,19 +106,38 @@ report.save_to_yaml("cleaning_report.yaml")
 
 ```
 Episodes cleaning report: hospital_stay
-                           rows          patients
-In                          100                20
-  start_and_end  rejected    -5    5.0%        -1
-    null_start_date: 5
-  merge          merged     -15   15.0%
-Out                          80   80.0%        19
 
-Rejected 5, merged 15, changed 0
+raw data: 100 rows, 20 patients
+
+missing_dates
+  rejected: 5 rows (5.0% of raw data)
+    null_start_date: 5
+  left: 95 rows, 19 patients
+
+close_in_time
+  rule: meaningful_gap_days = 1
+  merged: 15 rows (15.0% of raw data)
+    overlapping: 9
+    same_day: 6
+  left: 80 rows, 19 patients
+
+clean data: 80 rows (80.0% of raw data), 19 patients
+total: 5 rejected, 0 changed, 15 merged
 ```
 
-The entities are counted under the `entity_name` of the semantics.
+The entities are called by the `entity_name` of the semantics.
+
+The printout is a summary, and says so whenever something is cut short. The
+saved YAML has everything:
+
+- Only the 5 reasons with the most rows are printed.
+- For `reasons_by_column`, only the number of values is printed.
+- A step that found nothing takes one line, such as `duplicates: none found`.
+
+**Before you share a saved report,** look for small counts in
+`reasons_by_column`. A hospital with a single merge could point to a person.
 
 The saved YAML includes the whole config, so the same cleaning can be run
 again.
 
-The cleaners do not use these reports yet.
+The cleaners do not use these reports yet (*** update before next release)

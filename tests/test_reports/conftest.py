@@ -14,11 +14,11 @@ import eventus
 def good_rejection():
     """5 of 100 rows rejected. Two of them have both dates missing."""
     return {
-        "name": "start_and_end",
-        "rows_in": 100,
-        "rows_out": 95,
-        "entities_in": 20,
-        "entities_out": 19,
+        "name": "missing_dates",
+        "n_rows_in": 100,
+        "n_rows_out": 95,
+        "n_entities_in": 20,
+        "n_entities_out": 19,
         "reasons": {"null_start_date": 3, "null_end_date": 4},
     }
 
@@ -27,11 +27,18 @@ def good_rejection():
 def good_merge():
     """15 of 95 rows merged into others."""
     return {
-        "name": "merge",
-        "rows_in": 95,
-        "rows_out": 80,
-        "entities_in": 19,
-        "entities_out": 19,
+        "name": "close_in_time",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "reasons": {"overlapping": 9, "same_day": 6},
+        "reasons_by_column": {
+            "hospital_id": {
+                "A": {"overlapping": 9, "same_day": 2},
+                "B": {"same_day": 4},
+            },
+        },
         "settings": {"meaningful_gap_days": 1},
     }
 
@@ -41,11 +48,11 @@ def good_change():
     """7 of 80 rows changed."""
     return {
         "name": "causality",
-        "rows_in": 80,
-        "rows_out": 80,
-        "entities_in": 19,
-        "entities_out": 19,
-        "rows_changed": 7,
+        "n_rows_in": 80,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "n_rows_changed": 7,
         "reasons": {"end_before_start_swapped": 7},
         "settings": {"causality_check": "swap"},
     }

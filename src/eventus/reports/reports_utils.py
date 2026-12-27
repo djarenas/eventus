@@ -1,7 +1,7 @@
 """
 reports_utils.py
 Checks for the reports classes. Each one raises an error that starts with
-the error_prefix of the class that called it. At the end, a helper for
+the error_prefix of the class that called it. At the end, helpers for
 printing.
 """
 from __future__ import annotations
@@ -80,25 +80,53 @@ def validate_mapping(val, name: str, error_prefix: str) -> None:
 
 
 def validate_reasons(
-    reasons: dict[str, int], rows_affected: int, error_prefix: str
+    reasons: dict[str, int], n_rows_affected: int, error_prefix: str
 ) -> None:
     """
     Raise if the counts per reason do not explain every affected row.
 
     A row counts under each reason it has, so the counts may add up to
-    more than rows_affected, but never to less.
+    more than n_rows_affected, but never to less.
     """
     for reason, count in reasons.items():
         validate_not_more(
-            count, reason, rows_affected, "rows_affected", error_prefix
+            count, reason, n_rows_affected, "n_rows_affected", error_prefix
         )
     total = sum(reasons.values())
-    if total < rows_affected:
+    if total < n_rows_affected:
         raise ValueError(
             f"{error_prefix}: 'reasons' explain {total:,} row(s), but "
-            f"{rows_affected:,} were affected. Every affected row needs a "
+            f"{n_rows_affected:,} were affected. Every affected row needs a "
             f"reason."
         )
+
+
+def validate_reasons_by_column(
+    reasons_by_column: dict[str, dict[str, dict[str, int]]],
+    reasons:           dict[str, int],
+    error_prefix:      str,
+) -> None:
+    """Raise if the values of any column do not add up to the reasons."""
+    validate_mapping(reasons_by_column, "reasons_by_column", error_prefix)
+    for column, values in reasons_by_column.items():
+        validate_mapping(values, column, error_prefix)
+        totals = dict.fromkeys(reasons, 0)
+        for value, counts in values.items():
+            where = f"{column} {value}"
+            validate_mapping(counts, where, error_prefix)
+            for reason, count in counts.items():
+                validate_count(count, f"{where}, {reason}", error_prefix)
+                totals[reason] = totals.get(reason, 0) + count
+        for reason, total in totals.items():
+            validate_same(
+                total, f"{reason} in {column}",
+                reasons.get(reason, 0), f"{reason} in reasons", error_prefix,
+            )
+
+
+def format_rows(count: int) -> str:
+    """Write a number of rows, e.g. '1 row' or '1,200 rows'."""
+    return f"{count:,} row" if count == 1 else f"{count:,} rows"
 
 
 def format_percent(part: int, whole: int) -> str:

@@ -113,58 +113,62 @@ class CleaningReport(ABC):
         for last, step in zip(self.steps, self.steps[1:]):
             for what in ("rows", "entities"):
                 utils.validate_same(
-                    getattr(step, f"{what}_in"),
-                    f"{what}_in of step {step.name}",
-                    getattr(last, f"{what}_out"),
-                    f"{what}_out of step {last.name}",
+                    getattr(step, f"n_{what}_in"),
+                    f"n_{what}_in of step {step.name}",
+                    getattr(last, f"n_{what}_out"),
+                    f"n_{what}_out of step {last.name}",
                     _ERROR_PREFIX,
                 )
 
     # ── Totals ────────────────────────────────────────────────────────────
 
     @property
-    def rows_in(self) -> int:
+    def n_rows_in(self) -> int:
         """Rows before cleaning."""
-        return self.steps[0].rows_in
+        return self.steps[0].n_rows_in
 
     @property
-    def rows_out(self) -> int:
+    def n_rows_out(self) -> int:
         """Rows after cleaning."""
-        return self.steps[-1].rows_out
+        return self.steps[-1].n_rows_out
 
     @property
-    def entities_in(self) -> int:
+    def n_entities_in(self) -> int:
         """Entities before cleaning."""
-        return self.steps[0].entities_in
+        return self.steps[0].n_entities_in
 
     @property
-    def entities_out(self) -> int:
+    def n_entities_out(self) -> int:
         """Entities after cleaning."""
-        return self.steps[-1].entities_out
+        return self.steps[-1].n_entities_out
 
     @property
-    def entities_lost(self) -> int:
+    def n_entities_lost(self) -> int:
         """Entities with no rows left after cleaning."""
-        return self.entities_in - self.entities_out
+        return self.n_entities_in - self.n_entities_out
 
     @property
-    def rows_rejected(self) -> int:
+    def n_rows_rejected(self) -> int:
         """Rows removed, in all steps."""
         return self._count_rows_affected(RejectionStep)
 
     @property
-    def rows_merged(self) -> int:
+    def n_rows_merged(self) -> int:
         """Rows combined into others, in all steps."""
         return self._count_rows_affected(MergeStep)
 
     @property
-    def rows_changed(self) -> int:
+    def n_rows_changed(self) -> int:
         """Rows changed, in all steps. Changed in two steps counts twice."""
         return self._count_rows_affected(ChangeStep)
 
     def _count_rows_affected(self, kind: type[CleaningStep]) -> int:
         """Add up the rows affected by one kind of step."""
-        return sum(s.rows_affected for s in self.steps if isinstance(s, kind))
+        return sum(
+            step.n_rows_affected
+            for step in self.steps
+            if isinstance(step, kind)
+        )
 
     # ── Saving ────────────────────────────────────────────────────────────
 
@@ -178,13 +182,13 @@ class CleaningReport(ABC):
             "eventus_version": self.eventus_version,
             "identity":        self.semantics.identity,
             "entity_name":     self.semantics.entity_name,
-            "rows_in":         self.rows_in,
-            "rows_rejected":   self.rows_rejected,
-            "rows_merged":     self.rows_merged,
-            "rows_changed":    self.rows_changed,
-            "rows_out":        self.rows_out,
-            "entities_in":     self.entities_in,
-            "entities_out":    self.entities_out,
+            "n_rows_in":       self.n_rows_in,
+            "n_rows_rejected": self.n_rows_rejected,
+            "n_rows_merged":   self.n_rows_merged,
+            "n_rows_changed":  self.n_rows_changed,
+            "n_rows_out":      self.n_rows_out,
+            "n_entities_in":   self.n_entities_in,
+            "n_entities_out":  self.n_entities_out,
             "config":          self.config.convert_to_dict(),
             "steps":           [s.convert_to_dict() for s in self.steps],
         }
@@ -217,60 +221,44 @@ class CleaningReport(ABC):
         if self.semantics.identity:
             title += f": {self.semantics.identity}"
 
-        # the numbers line up, whatever their size and the names' lengths
+        # with no name given, the entities are called by their column
         entity_name = self.semantics.entity_name
-        wide_name   = max(len(step.name) for step in self.steps)
-        wide_rows   = max(len("rows"), len(f"-{self.rows_in:,}"))
-        wide_entity = max(len(entity_name), len(f"-{self.entities_in:,}"))
+        if entity_name == self.semantics.entity_id_col:
+            entity_name = f"unique {entity_name}"
 
-        def lay_out(name, action, rows, percent, entities) -> str:
-            return (
-                f"{name:<{wide_name + 2}}  {action:<8}  "
-                f"{rows:>{wide_rows}}  {percent:>6}  "
-                f"{entities:>{wide_entity}}"
-            ).rstrip()
-
-        lines = [
-            title,
-            lay_out("", "", "rows", "", entity_name),
-            lay_out("In", "", f"{self.rows_in:,}", "",
-                    f"{self.entities_in:,}"),
-        ]
-        for step in self.steps:
-            # a minus only where rows are gone
-            sign = "-" if step.rows_out < step.rows_in else ""
-            lost = f"-{step.entities_lost:,}" if step.entities_lost else ""
-            lines.append(
-                lay_out(
-                    f"  {step.name}",
-                    step.ACTION,
-                    f"{sign}{step.rows_affected:,}",
-                    utils.format_percent(step.rows_affected, self.rows_in),
-                    lost,
-                )
-            )
-            lines += [f"    {k}: {v:,}" for k, v in step.reasons.items()]
-            lines += [f"    with {k}: {v}" for k, v in step.settings.items()]
-        lines += [
-            lay_out(
-                "Out",
-                "",
-                f"{self.rows_out:,}",
-                utils.format_percent(self.rows_out, self.rows_in),
-                f"{self.entities_out:,}",
-            ),
-            "",
-            f"Rejected {self.rows_rejected:,}, merged {self.rows_merged:,}, "
-            f"changed {self.rows_changed:,}",
+        percent = utils.format_percent(self.n_rows_out, self.n_rows_in)
+        of_raw  = f" ({percent} of raw data)" if percent else ""
+        totals  = [
+            f"clean data: {utils.format_rows(self.n_rows_out)}{of_raw}, "
+            f"{self.n_entities_out:,} {entity_name}",
+            f"total: {self.n_rows_rejected:,} rejected, "
+            f"{self.n_rows_changed:,} changed, "
+            f"{self.n_rows_merged:,} merged",
         ]
         # say why the reasons can add up to more than the rows
-        if any(sum(s.reasons.values()) > s.rows_affected for s in self.steps):
-            lines.append("A row with two reasons is counted under each.")
-        if self.rows_in == 0:
-            lines.append("There were no rows to clean.")
-        elif self.rows_out == 0:
-            lines.append("No rows are left. The reasons are listed above.")
-        return "\n".join(lines)
+        if any(
+            sum(step.reasons.values()) > step.n_rows_affected
+            for step in self.steps
+        ):
+            totals.append("A row with two reasons is counted under each.")
+        if self.n_rows_in == 0:
+            totals.append("There were no rows to clean.")
+        elif self.n_rows_out == 0:
+            totals.append("No rows are left. The reasons are listed above.")
+
+        # a blank line between blocks
+        return "\n\n".join(
+            [
+                title,
+                f"raw data: {utils.format_rows(self.n_rows_in)}, "
+                f"{self.n_entities_in:,} {entity_name}",
+                *[
+                    step.format_for_report(self.n_rows_in, entity_name)
+                    for step in self.steps
+                ],
+                "\n".join(totals),
+            ]
+        )
 
     def _format_repr(self) -> str:
         """Lay out this report for a child's __repr__, one item per line."""
@@ -278,7 +266,8 @@ class CleaningReport(ABC):
             f"{type(self).__name__}(\n"
             f"  identity : {self.semantics.identity!r}\n"
             f"  steps    : {len(self.steps)}\n"
-            f"  rows     : {self.rows_in:,} -> {self.rows_out:,}\n"
-            f"  entities : {self.entities_in:,} -> {self.entities_out:,}\n"
+            f"  rows     : {self.n_rows_in:,} -> {self.n_rows_out:,}\n"
+            f"  entities : {self.n_entities_in:,} -> "
+            f"{self.n_entities_out:,}\n"
             f")"
         )

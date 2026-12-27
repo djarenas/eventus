@@ -18,6 +18,7 @@ class RejectionStep(CleaningStep):
     """
     I am a cleaning step that removed rows, such as those with no date.
     I am the only step that can lose entities: those with no rows left.
+
     I hold counts, not data.
 
     In construction, every argument must be named. I cannot be changed
@@ -26,17 +27,17 @@ class RejectionStep(CleaningStep):
     Parameters
     ----------
     name : str
-        What this step is about, e.g. 'start_and_end'.
+        What this step is about, e.g. 'missing_dates'.
 
-    rows_in, rows_out : int
+    n_rows_in, n_rows_out : int
         Rows before and after this step.
 
-    entities_in, entities_out : int
+    n_entities_in, n_entities_out : int
         Entities before and after this step.
 
     reasons : dict[str, int]
         Rows per reason. A row counts under each reason it has, so these
-        can add up to more than rows_affected.
+        can add up to more than n_rows_affected.
         Every rejected row needs a reason.
 
     settings : dict[str, Any]
@@ -46,28 +47,28 @@ class RejectionStep(CleaningStep):
     Examples
     --------
     >>> step = RejectionStep(
-    ...     name="start_and_end",
-    ...     rows_in=100,
-    ...     rows_out=95,
-    ...     entities_in=20,
-    ...     entities_out=19,
+    ...     name="missing_dates",
+    ...     n_rows_in=100,
+    ...     n_rows_out=95,
+    ...     n_entities_in=20,
+    ...     n_entities_out=19,
     ...     reasons={"null_start_date": 3, "null_end_date": 4},
     ... )
-    >>> step.rows_affected
+    >>> step.n_rows_affected
     5
-    >>> step.entities_lost
+    >>> step.n_entities_lost
     1
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleaningStep
-    name:         str
-    rows_in:      int
-    rows_out:     int
-    entities_in:  int
-    entities_out: int
-    reasons:      dict[str, int] = field(default_factory=dict)
-    settings:     dict[str, Any] = field(default_factory=dict)
+    name:           str
+    n_rows_in:      int
+    n_rows_out:     int
+    n_entities_in:  int
+    n_entities_out: int
+    reasons:        dict[str, int]
+    settings:       dict[str, Any] = field(default_factory=dict)
 
     # Populated at this level: none
 
@@ -86,7 +87,7 @@ class RejectionStep(CleaningStep):
 
         # every rejected row has a reason
         utils.validate_reasons(
-            self.reasons, self.rows_affected, error_prefix
+            self.reasons, self.n_rows_affected, error_prefix
         )
 
 

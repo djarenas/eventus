@@ -23,6 +23,7 @@ class EpisodesCleaningReport(CleaningReport):
     """
     I am a record of how episodes were cleaned: the rules, what each step
     did, and how many rows and entities are left.
+
     I hold counts, not data.
 
     In construction, every argument must be named. I cannot be changed
@@ -60,32 +61,43 @@ class EpisodesCleaningReport(CleaningReport):
     ...     config=EpisodesCleanerConfig(),
     ...     steps=[
     ...         RejectionStep(
-    ...             name="start_and_end",
-    ...             rows_in=100,
-    ...             rows_out=95,
-    ...             entities_in=20,
-    ...             entities_out=19,
+    ...             name="missing_dates",
+    ...             n_rows_in=100,
+    ...             n_rows_out=95,
+    ...             n_entities_in=20,
+    ...             n_entities_out=19,
     ...             reasons={"null_start_date": 5},
     ...         ),
     ...         MergeStep(
-    ...             name="merge",
-    ...             rows_in=95,
-    ...             rows_out=80,
-    ...             entities_in=19,
-    ...             entities_out=19,
+    ...             name="close_in_time",
+    ...             n_rows_in=95,
+    ...             n_rows_out=80,
+    ...             n_entities_in=19,
+    ...             n_entities_out=19,
+    ...             reasons={"overlapping": 9, "same_day": 6},
+    ...             settings={"meaningful_gap_days": 1},
     ...         ),
     ...     ],
     ... )
     >>> report.print_report()
     Episodes cleaning report: hospital_stay
-                               rows          patients
-    In                          100                20
-      start_and_end  rejected    -5    5.0%        -1
-        null_start_date: 5
-      merge          merged     -15   15.0%
-    Out                          80   80.0%        19
     <BLANKLINE>
-    Rejected 5, merged 15, changed 0
+    raw data: 100 rows, 20 patients
+    <BLANKLINE>
+    missing_dates
+      rejected: 5 rows (5.0% of raw data)
+        null_start_date: 5
+      left: 95 rows, 19 patients
+    <BLANKLINE>
+    close_in_time
+      rule: meaningful_gap_days = 1
+      merged: 15 rows (15.0% of raw data)
+        overlapping: 9
+        same_day: 6
+      left: 80 rows, 19 patients
+    <BLANKLINE>
+    clean data: 80 rows (80.0% of raw data), 19 patients
+    total: 5 rejected, 0 changed, 15 merged
     """
 
     # ── Attributes ───────────────────────────────────────────────────────

@@ -17,7 +17,8 @@ _ERROR_PREFIX = "[MergeStep] Error"
 class MergeStep(CleaningStep):
     """
     I am a cleaning step that combined rows into others, such as two
-    hospital stays one day apart. No entity is lost.
+    hospitalizations one day apart. No entity is lost.
+
     I hold counts, not data.
 
     In construction, every argument must be named. I cannot be changed
@@ -26,18 +27,26 @@ class MergeStep(CleaningStep):
     Parameters
     ----------
     name : str
-        What this step is about, e.g. 'merge'.
+        What this step is about, e.g. 'close_in_time'.
 
-    rows_in, rows_out : int
+    n_rows_in, n_rows_out : int
         Rows before and after this step.
 
-    entities_in, entities_out : int
+    n_entities_in, n_entities_out : int
         Entities before and after this step. They must be the same.
 
     reasons : dict[str, int]
-        Rows per reason. A row counts under each reason it has, so these
-        can add up to more than rows_affected.
-        Optional. If given, every merged row needs one.
+        Rows per reason. Every merged row has exactly one, so these add
+        up to n_rows_affected.
+
+    reasons_by_column : dict[str, dict[str, dict[str, int]]]
+        For each also_defined_by column, and each of its values, the rows
+        per reason, e.g. {'hospital_id': {'A': {'overlapping': 12}}}. The
+        values of each column add up to reasons. Empty if there are no
+        such columns.
+        Each column is counted on its own. Combinations of columns, such
+        as hospital A and the ICU together, could be added in a later
+        version if there is demand for them.
 
     settings : dict[str, Any]
         The settings of the cleaner behind this step, e.g.
@@ -46,28 +55,32 @@ class MergeStep(CleaningStep):
     Examples
     --------
     >>> step = MergeStep(
-    ...     name="merge",
-    ...     rows_in=95,
-    ...     rows_out=80,
-    ...     entities_in=19,
-    ...     entities_out=19,
+    ...     name="close_in_time",
+    ...     n_rows_in=95,
+    ...     n_rows_out=80,
+    ...     n_entities_in=19,
+    ...     n_entities_out=19,
+    ...     reasons={"overlapping": 9, "same_day": 6},
     ...     settings={"meaningful_gap_days": 1},
     ... )
-    >>> step.rows_affected
+    >>> step.n_rows_affected
     15
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleaningStep
-    name:         str
-    rows_in:      int
-    rows_out:     int
-    entities_in:  int
-    entities_out: int
-    reasons:      dict[str, int] = field(default_factory=dict)
-    settings:     dict[str, Any] = field(default_factory=dict)
+    name:           str
+    n_rows_in:      int
+    n_rows_out:     int
+    n_entities_in:  int
+    n_entities_out: int
+    reasons:        dict[str, int]
+    settings:       dict[str, Any] = field(default_factory=dict)
 
-    # Populated at this level: none
+    # Populated at this level
+    reasons_by_column: dict[str, dict[str, dict[str, int]]] = field(
+        default_factory=dict
+    )
 
     # What happened to the rows
     ACTION = "merged"
@@ -79,22 +92,52 @@ class MergeStep(CleaningStep):
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
-        # from here on, errors say which step
+
+        # From here on, errors say which step
         error_prefix = f"{_ERROR_PREFIX}: in step {self.name!r}"
 
         # no entity is lost
         utils.validate_same(
-            self.entities_out, "entities_out",
-            self.entities_in, "entities_in", error_prefix,
+            self.n_entities_out, "n_entities_out",
+            self.n_entities_in, "n_entities_in", error_prefix,
         )
-        # if given, the reasons explain every merged row
-        if self.reasons:
-            utils.validate_reasons(
-                self.reasons, self.rows_affected, error_prefix
-            )
-
+        # every merged row has exactly one reason
+        utils.validate_same(
+            sum(self.reasons.values()), "the sum of the reasons",
+            self.n_rows_affected, "n_rows_affected", error_prefix,
+        )
+        # the values of each column add up to the reasons
+        utils.validate_reasons_by_column(
+            self.reasons_by_column, self.reasons, error_prefix
+        )
+        # keep my own dictionary with plain integers, as my parent does
+        object.__setattr__(
+            self,
+            "reasons_by_column",
+            {
+                column: {
+                    value: {k: int(v) for k, v in reasons.items()}
+                    for value, reasons in values.items()
+                }
+                for column, values in self.reasons_by_column.items()
+            },
+        )
 
     # ── Printing ──────────────────────────────────────────────────────────
+
+    def _format_details(self) -> list[str]:
+        """
+        One line per column, with how many of its values had merges.
+
+        The values themselves are not printed: there can be hundreds, and
+        a value with one merge could point to a person.
+        """
+        lines = []
+        for column, values in self.reasons_by_column.items():
+            n_values = sum(any(r.values()) for r in values.values())
+            word     = "value" if n_values == 1 else "values"
+            lines.append(f"  by {column}: {n_values:,} {word}, see the YAML")
+        return lines
 
     def __repr__(self) -> str:
         return self._format_repr()

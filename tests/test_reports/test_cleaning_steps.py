@@ -58,7 +58,7 @@ def test_children_repeat_the_inherited_fields_as_they_are(cls):
 
 @all_classes
 def test_errors_from_the_parent_name_both_classes(good, cls):
-    message = _fails(ValueError, cls, good[cls], rows_out=101)
+    message = _fails(ValueError, cls, good[cls], n_rows_out=101)
     name = good[cls]["name"]
     assert message.startswith(
         f"[{cls.__name__}] Error: [CleaningStep] Error: in step '{name}': "
@@ -87,9 +87,11 @@ all_counts = pytest.mark.parametrize(
         *[
             (cls, name)
             for cls in CHILDREN
-            for name in ("rows_in", "rows_out", "entities_in", "entities_out")
+            for name in (
+                "n_rows_in", "n_rows_out", "n_entities_in", "n_entities_out"
+            )
         ],
-        (ChangeStep, "rows_changed"),
+        (ChangeStep, "n_rows_changed"),
     ],
 )
 
@@ -109,20 +111,23 @@ def test_counts_must_not_be_negative(good, cls, name):
 
 @all_classes
 def test_rows_cannot_be_added(good, cls):
-    message = _fails(ValueError, cls, good[cls], rows_out=101)
-    assert "'rows_out' (101) must not be more than 'rows_in'" in message
+    message = _fails(ValueError, cls, good[cls], n_rows_out=101)
+    assert "'n_rows_out' (101) must not be more than 'n_rows_in'" in message
 
 
 @all_classes
 def test_entities_cannot_be_added(good, cls):
-    message = _fails(ValueError, cls, good[cls], entities_out=21)
-    assert "'entities_out' (21) must not be more than 'entities_in'" in message
+    message = _fails(ValueError, cls, good[cls], n_entities_out=21)
+    assert (
+        "'n_entities_out' (21) must not be more than 'n_entities_in'"
+        in message
+    )
 
 
 @all_classes
 def test_each_entity_has_a_row_before(good, cls):
-    message = _fails(ValueError, cls, good[cls], entities_in=101)
-    assert "'entities_in' (101) must not be more than 'rows_in'" in message
+    message = _fails(ValueError, cls, good[cls], n_entities_in=101)
+    assert "'n_entities_in' (101) must not be more than 'n_rows_in'" in message
 
 
 def test_each_entity_has_a_row_after(good_rejection):
@@ -130,11 +135,11 @@ def test_each_entity_has_a_row_after(good_rejection):
         ValueError,
         RejectionStep,
         good_rejection,
-        rows_out=10,
+        n_rows_out=10,
         reasons={"null_start_date": 90},
     )
     assert (
-        "'entities_out' (19) must not be more than 'rows_out' (10)"
+        "'n_entities_out' (19) must not be more than 'n_rows_out' (10)"
         in message
     )
 
@@ -162,47 +167,56 @@ def test_reasons_are_counted_in_whole_numbers(good, cls, bad):
     assert "'a_reason' must be a whole number" in message
 
 
-@all_classes
+@pytest.mark.parametrize("cls", [RejectionStep, ChangeStep])
 def test_a_reason_cannot_have_more_rows_than_were_affected(good, cls):
     message = _fails(ValueError, cls, good[cls], reasons={"a_reason": 16})
-    assert "'a_reason' (16) must not be more than 'rows_affected'" in message
+    assert "'a_reason' (16) must not be more than 'n_rows_affected'" in message
+
+
+@all_classes
+def test_reasons_must_be_given(good, cls):
+    del good[cls]["reasons"]
+    with pytest.raises(TypeError, match="reasons"):
+        cls(**good[cls])
 
 
 @all_classes
 def test_a_step_can_have_no_rows(cls):
-    extra = {"rows_changed": 0} if cls is ChangeStep else {}
+    extra = {"n_rows_changed": 0} if cls is ChangeStep else {}
     step = cls(
         name="empty",
-        rows_in=0,
-        rows_out=0,
-        entities_in=0,
-        entities_out=0,
+        reasons={},
+        n_rows_in=0,
+        n_rows_out=0,
+        n_entities_in=0,
+        n_entities_out=0,
         **extra,
     )
-    assert step.rows_affected == 0
-    assert step.entities_lost == 0
+    assert step.n_rows_affected == 0
+    assert step.n_entities_lost == 0
 
 
 @all_classes
 def test_a_step_can_do_nothing(cls):
-    extra = {"rows_changed": 0} if cls is ChangeStep else {}
+    extra = {"n_rows_changed": 0} if cls is ChangeStep else {}
     step = cls(
         name="nothing",
-        rows_in=10,
-        rows_out=10,
-        entities_in=2,
-        entities_out=2,
+        reasons={},
+        n_rows_in=10,
+        n_rows_out=10,
+        n_entities_in=2,
+        n_entities_out=2,
         **extra,
     )
-    assert step.rows_affected == 0
-    assert step.entities_lost == 0
+    assert step.n_rows_affected == 0
+    assert step.n_entities_lost == 0
 
 
 @all_classes
 def test_a_step_cannot_be_changed(good, cls):
     step = cls(**good[cls])
     with pytest.raises(dataclasses.FrozenInstanceError):
-        step.rows_out = 50
+        step.n_rows_out = 50
 
 
 def test_a_step_keeps_its_own_copies(good_change):
@@ -222,23 +236,23 @@ def test_a_step_keeps_its_own_copies(good_change):
 
 def test_rejected_rows_and_lost_entities(good_rejection):
     step = RejectionStep(**good_rejection)
-    assert step.rows_affected == 5
-    assert step.entities_lost == 1
+    assert step.n_rows_affected == 5
+    assert step.n_entities_lost == 1
 
 
 def test_a_row_can_have_two_reasons(good_rejection):
     step = RejectionStep(**good_rejection)
     assert step.reasons == {"null_start_date": 3, "null_end_date": 4}
-    assert step.rows_affected == 5
+    assert step.n_rows_affected == 5
 
 
 def test_every_row_can_be_rejected(good_rejection):
-    good_rejection["rows_out"] = 0
-    good_rejection["entities_out"] = 0
+    good_rejection["n_rows_out"] = 0
+    good_rejection["n_entities_out"] = 0
     good_rejection["reasons"] = {"null_start_date": 100}
     step = RejectionStep(**good_rejection)
-    assert step.rows_affected == 100
-    assert step.entities_lost == 20
+    assert step.n_rows_affected == 100
+    assert step.n_entities_lost == 20
 
 
 @pytest.mark.parametrize("reasons, total", [({"null_date": 4}, 4), ({}, 0)])
@@ -246,7 +260,7 @@ def test_every_rejected_row_needs_a_reason(good_rejection, reasons, total):
     message = _fails(
         ValueError, RejectionStep, good_rejection, reasons=reasons
     )
-    assert "in step 'start_and_end'" in message
+    assert "in step 'missing_dates'" in message
     assert f"'reasons' explain {total} row(s), but 5 were affected" in message
 
 
@@ -255,27 +269,133 @@ def test_every_rejected_row_needs_a_reason(good_rejection, reasons, total):
 
 def test_merged_rows(good_merge):
     step = MergeStep(**good_merge)
-    assert step.rows_affected == 15
-    assert step.entities_lost == 0
+    assert step.n_rows_affected == 15
+    assert step.n_entities_lost == 0
 
 
 def test_merging_loses_no_entity(good_merge):
-    message = _fails(ValueError, MergeStep, good_merge, entities_out=18)
-    assert "in step 'merge'" in message
+    message = _fails(ValueError, MergeStep, good_merge, n_entities_out=18)
+    assert "in step 'close_in_time'" in message
     assert (
-        "'entities_out' (18) must be the same as 'entities_in' (19)"
+        "'n_entities_out' (18) must be the same as 'n_entities_in' (19)"
         in message
     )
 
 
-def test_merging_does_not_need_reasons(good_merge):
-    assert MergeStep(**good_merge).reasons == {}
-    step = MergeStep(**good_merge, reasons={"overlapping": 15})
-    assert step.reasons == {"overlapping": 15}
+@pytest.mark.parametrize("n_rows", [14, 16])
+def test_every_merged_row_has_exactly_one_reason(good_merge, n_rows):
     message = _fails(
-        ValueError, MergeStep, good_merge, reasons={"overlapping": 14}
+        ValueError,
+        MergeStep,
+        good_merge,
+        reasons={"overlapping": n_rows},
+        reasons_by_column={},
     )
-    assert "'reasons' explain 14 row(s), but 15 were affected" in message
+    assert (
+        f"'the sum of the reasons' ({n_rows}) must be the same as "
+        f"'n_rows_affected' (15)" in message
+    )
+
+
+def test_merges_can_be_counted_by_column(good_merge):
+    step = MergeStep(**good_merge)
+    assert step.reasons == {"overlapping": 9, "same_day": 6}
+    assert step.reasons_by_column == {
+        "hospital_id": {
+            "A": {"overlapping": 9, "same_day": 2},
+            "B": {"same_day": 4},
+        },
+    }
+
+
+def test_merges_do_not_need_columns(good_merge):
+    del good_merge["reasons_by_column"]
+    assert MergeStep(**good_merge).reasons_by_column == {}
+
+
+def test_each_column_is_counted_on_its_own(good_merge):
+    good_merge["reasons_by_column"]["unit"] = {
+        "icu": {"overlapping": 9, "same_day": 6}
+    }
+    step = MergeStep(**good_merge)
+    assert list(step.reasons_by_column) == ["hospital_id", "unit"]
+
+
+@pytest.mark.parametrize(
+    "values, expected",
+    [
+        # too few
+        (
+            {"A": {"overlapping": 8, "same_day": 6}},
+            "'overlapping in hospital_id' (8) must be the same as "
+            "'overlapping in reasons' (9)",
+        ),
+        # too many
+        (
+            {"A": {"overlapping": 9, "same_day": 6}, "B": {"same_day": 1}},
+            "'same_day in hospital_id' (7) must be the same as "
+            "'same_day in reasons' (6)",
+        ),
+        # one reason is not there
+        (
+            {"A": {"overlapping": 9}},
+            "'same_day in hospital_id' (0) must be the same as "
+            "'same_day in reasons' (6)",
+        ),
+        # one reason is new
+        (
+            {"A": {"overlapping": 9, "same_day": 6, "adjacent": 1}},
+            "'adjacent in hospital_id' (1) must be the same as "
+            "'adjacent in reasons' (0)",
+        ),
+    ],
+)
+def test_the_values_of_a_column_add_up(good_merge, values, expected):
+    message = _fails(
+        ValueError,
+        MergeStep,
+        good_merge,
+        reasons_by_column={"hospital_id": values},
+    )
+    assert "in step 'close_in_time'" in message
+    assert expected in message
+
+
+@pytest.mark.parametrize(
+    "bad, name",
+    [
+        (["hospital_id"], "reasons_by_column"),
+        ({"hospital_id": ["A"]}, "hospital_id"),
+        ({"hospital_id": {"A": 15}}, "hospital_id A"),
+    ],
+)
+def test_reasons_by_column_are_dictionaries(good_merge, bad, name):
+    message = _fails(
+        TypeError, MergeStep, good_merge, reasons_by_column=bad
+    )
+    assert f"'{name}' must be a dictionary" in message
+
+
+@pytest.mark.parametrize("bad", [9.0, "9", None, True])
+def test_reasons_by_column_are_counted_in_whole_numbers(good_merge, bad):
+    good_merge["reasons_by_column"]["hospital_id"]["A"]["overlapping"] = bad
+    message = _fails(TypeError, MergeStep, good_merge)
+    assert "'hospital_id A, overlapping' must be a whole number" in message
+
+
+def test_only_merges_have_reasons_by_column(good_rejection, good_change):
+    with pytest.raises(TypeError, match="reasons_by_column"):
+        RejectionStep(**good_rejection, reasons_by_column={})
+    with pytest.raises(TypeError, match="reasons_by_column"):
+        ChangeStep(**good_change, reasons_by_column={})
+
+
+def test_a_merge_keeps_its_own_copy_of_the_columns(good_merge):
+    step = MergeStep(**good_merge)
+    good_merge["reasons_by_column"]["hospital_id"]["A"]["overlapping"] = 1
+    as_dict = step.convert_to_dict()
+    as_dict["reasons_by_column"]["hospital_id"]["A"]["overlapping"] = 1
+    assert step.reasons_by_column["hospital_id"]["A"]["overlapping"] == 9
 
 
 # ── Changes ───────────────────────────────────────────────────────────────
@@ -283,20 +403,20 @@ def test_merging_does_not_need_reasons(good_merge):
 
 def test_changed_rows(good_change):
     step = ChangeStep(**good_change)
-    assert step.rows_affected == 7
-    assert step.entities_lost == 0
+    assert step.n_rows_affected == 7
+    assert step.n_entities_lost == 0
 
 
 def test_changing_loses_no_row(good_change):
-    message = _fails(ValueError, ChangeStep, good_change, rows_out=79)
+    message = _fails(ValueError, ChangeStep, good_change, n_rows_out=79)
     assert "in step 'causality'" in message
-    assert "'rows_out' (79) must be the same as 'rows_in' (80)" in message
+    assert "'n_rows_out' (79) must be the same as 'n_rows_in' (80)" in message
 
 
 def test_changing_loses_no_entity(good_change):
-    message = _fails(ValueError, ChangeStep, good_change, entities_out=18)
+    message = _fails(ValueError, ChangeStep, good_change, n_entities_out=18)
     assert (
-        "'entities_out' (18) must be the same as 'entities_in' (19)"
+        "'n_entities_out' (18) must be the same as 'n_entities_in' (19)"
         in message
     )
 
@@ -306,11 +426,12 @@ def test_no_more_rows_change_than_there_are(good_change):
         ValueError,
         ChangeStep,
         good_change,
-        rows_changed=81,
+        n_rows_changed=81,
         reasons={"end_before_start_swapped": 81},
     )
     assert (
-        "'rows_changed' (81) must not be more than 'rows_in' (80)" in message
+        "'n_rows_changed' (81) must not be more than 'n_rows_in' (80)"
+        in message
     )
 
 
@@ -320,10 +441,10 @@ def test_every_changed_row_needs_a_reason(good_change):
 
 
 def test_only_changes_have_rows_changed(good_rejection, good_merge):
-    with pytest.raises(TypeError, match="rows_changed"):
-        RejectionStep(**good_rejection, rows_changed=1)
-    with pytest.raises(TypeError, match="rows_changed"):
-        MergeStep(**good_merge, rows_changed=1)
+    with pytest.raises(TypeError, match="n_rows_changed"):
+        RejectionStep(**good_rejection, n_rows_changed=1)
+    with pytest.raises(TypeError, match="n_rows_changed"):
+        MergeStep(**good_merge, n_rows_changed=1)
 
 
 # ── Saving and printing ───────────────────────────────────────────────────
@@ -332,11 +453,11 @@ def test_only_changes_have_rows_changed(good_rejection, good_merge):
 def test_convert_a_rejection_to_dict(good_rejection):
     assert RejectionStep(**good_rejection).convert_to_dict() == {
         "action": "rejected",
-        "name": "start_and_end",
-        "rows_in": 100,
-        "rows_out": 95,
-        "entities_in": 20,
-        "entities_out": 19,
+        "name": "missing_dates",
+        "n_rows_in": 100,
+        "n_rows_out": 95,
+        "n_entities_in": 20,
+        "n_entities_out": 19,
         "reasons": {"null_start_date": 3, "null_end_date": 4},
     }
 
@@ -344,12 +465,19 @@ def test_convert_a_rejection_to_dict(good_rejection):
 def test_convert_a_merge_to_dict(good_merge):
     assert MergeStep(**good_merge).convert_to_dict() == {
         "action": "merged",
-        "name": "merge",
-        "rows_in": 95,
-        "rows_out": 80,
-        "entities_in": 19,
-        "entities_out": 19,
+        "name": "close_in_time",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "reasons": {"overlapping": 9, "same_day": 6},
         "settings": {"meaningful_gap_days": 1},
+        "reasons_by_column": {
+            "hospital_id": {
+                "A": {"overlapping": 9, "same_day": 2},
+                "B": {"same_day": 4},
+            },
+        },
     }
 
 
@@ -357,11 +485,11 @@ def test_convert_a_change_to_dict(good_change):
     assert ChangeStep(**good_change).convert_to_dict() == {
         "action": "changed",
         "name": "causality",
-        "rows_in": 80,
-        "rows_out": 80,
-        "entities_in": 19,
-        "entities_out": 19,
-        "rows_changed": 7,
+        "n_rows_in": 80,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "n_rows_changed": 7,
         "reasons": {"end_before_start_swapped": 7},
         "settings": {"causality_check": "swap"},
     }
@@ -370,34 +498,50 @@ def test_convert_a_change_to_dict(good_change):
 def test_counts_from_pandas_can_be_saved():
     step = ChangeStep(
         name="causality",
-        rows_in=np.int64(10),
-        rows_out=np.int64(10),
-        entities_in=np.int64(3),
-        entities_out=np.int64(3),
-        rows_changed=np.int64(4),
+        n_rows_in=np.int64(10),
+        n_rows_out=np.int64(10),
+        n_entities_in=np.int64(3),
+        n_entities_out=np.int64(3),
+        n_rows_changed=np.int64(4),
         reasons={"end_before_start_swapped": np.int64(4)},
     )
     saved = yaml.safe_dump(step.convert_to_dict(), sort_keys=False)
     assert saved == (
         "action: changed\n"
         "name: causality\n"
-        "rows_in: 10\n"
-        "rows_out: 10\n"
-        "entities_in: 3\n"
-        "entities_out: 3\n"
+        "n_rows_in: 10\n"
+        "n_rows_out: 10\n"
+        "n_entities_in: 3\n"
+        "n_entities_out: 3\n"
         "reasons:\n"
         "  end_before_start_swapped: 4\n"
-        "rows_changed: 4\n"
+        "n_rows_changed: 4\n"
+    )
+
+
+def test_merges_counted_by_pandas_can_be_saved():
+    step = MergeStep(
+        name="close_in_time",
+        n_rows_in=10,
+        n_rows_out=8,
+        n_entities_in=3,
+        n_entities_out=3,
+        reasons={"overlapping": np.int64(2)},
+        reasons_by_column={"unit": {"icu": {"overlapping": np.int64(2)}}},
+    )
+    saved = yaml.safe_dump(step.convert_to_dict(), sort_keys=False)
+    assert saved.endswith(
+        "reasons_by_column:\n  unit:\n    icu:\n      overlapping: 2\n"
     )
 
 
 def test_repr():
     step = RejectionStep(
         name="entity_id",
-        rows_in=11500,
-        rows_out=11385,
-        entities_in=795,
-        entities_out=795,
+        n_rows_in=11500,
+        n_rows_out=11385,
+        n_entities_in=795,
+        n_entities_out=795,
         reasons={"null_entity_id": 115},
     )
     assert repr(step) == (
@@ -419,3 +563,95 @@ def test_repr_says_what_happened(good_merge, good_change):
     change = repr(ChangeStep(**good_change))
     assert change.startswith("ChangeStep(\n")
     assert "  changed  : 7 rows\n" in change
+
+
+# ── In a printed report ───────────────────────────────────────────────────
+
+
+def test_print_a_rejection(good_rejection):
+    step = RejectionStep(**good_rejection)
+    # the reason with the most rows goes first
+    assert step.format_for_report(1000, "patients") == (
+        "missing_dates\n"
+        "  rejected: 5 rows (0.5% of raw data)\n"
+        "    null_end_date: 4\n"
+        "    null_start_date: 3\n"
+        "  left: 95 rows, 19 patients"
+    )
+
+
+def test_print_a_merge(good_merge):
+    step = MergeStep(**good_merge)
+    assert step.format_for_report(100, "patients") == (
+        "close_in_time\n"
+        "  rule: meaningful_gap_days = 1\n"
+        "  merged: 15 rows (15.0% of raw data)\n"
+        "    overlapping: 9\n"
+        "    same_day: 6\n"
+        "  by hospital_id: 2 values, see the YAML\n"
+        "  left: 80 rows, 19 patients"
+    )
+
+
+def test_print_a_change(good_change):
+    step = ChangeStep(**good_change)
+    assert step.format_for_report(100, "patients") == (
+        "causality\n"
+        "  rule: causality_check = swap\n"
+        "  changed: 7 rows (7.0% of raw data)\n"
+        "    end_before_start_swapped: 7\n"
+        "  left: 80 rows, 19 patients"
+    )
+
+
+def test_a_step_that_found_nothing_takes_one_line(good_change):
+    step = ChangeStep(**{**good_change, "n_rows_changed": 0, "reasons": {}})
+    assert step.format_for_report(100, "patients") == "causality: none found"
+
+
+def test_only_five_reasons_are_printed():
+    reasons = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6}
+    arguments = {
+        "name": "many",
+        "n_rows_in": 1021,
+        "n_rows_out": 1000,
+        "n_entities_in": 9,
+        "n_entities_out": 9,
+    }
+    printed = RejectionStep(
+        **arguments, reasons=reasons
+    ).format_for_report(1021, "patients")
+    assert (
+        "    f: 6\n    e: 5\n    d: 4\n    c: 3\n    b: 2\n"
+        "    and 1 more, see the YAML\n" in printed
+    )
+    assert "    a: 1" not in printed
+    del reasons["a"]
+    printed = RejectionStep(
+        **{**arguments, "n_rows_out": 1001}, reasons=reasons
+    ).format_for_report(1021, "patients")
+    assert "more, see the YAML" not in printed
+
+
+def test_values_with_no_merges_are_not_counted(good_merge):
+    good_merge["reasons_by_column"]["hospital_id"] = {
+        "A": {"overlapping": 9, "same_day": 6},
+        "B": {"overlapping": 0},
+        "C": {},
+    }
+    printed = MergeStep(**good_merge).format_for_report(100, "patients")
+    assert "  by hospital_id: 1 value, see the YAML\n" in printed
+
+
+def test_one_row_is_not_rows():
+    step = RejectionStep(
+        name="missing_dates",
+        n_rows_in=2,
+        n_rows_out=1,
+        n_entities_in=2,
+        n_entities_out=1,
+        reasons={"null_date": 1},
+    )
+    printed = step.format_for_report(2, "patients")
+    assert "rejected: 1 row (50.0% of raw data)" in printed
+    assert "left: 1 row, 1 patients" in printed

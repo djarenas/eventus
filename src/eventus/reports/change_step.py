@@ -16,8 +16,9 @@ _ERROR_PREFIX = "[ChangeStep] Error"
 @dataclass(frozen=True, kw_only=True)
 class ChangeStep(CleaningStep):
     """
-    I am a cleaning step that changed values, such as swapping a start
-    and an end. No row or entity is lost.
+    I am a cleaning step that changed values, such as fixing causality by
+    swapping a start and an end. No row or entity is lost.
+
     I hold counts, not data.
 
     In construction, every argument must be named. I cannot be changed
@@ -28,18 +29,18 @@ class ChangeStep(CleaningStep):
     name : str
         What this step is about, e.g. 'causality'.
 
-    rows_in, rows_out : int
+    n_rows_in, n_rows_out : int
         Rows before and after this step. They must be the same.
 
-    entities_in, entities_out : int
+    n_entities_in, n_entities_out : int
         Entities before and after this step. They must be the same.
 
-    rows_changed : int
+    n_rows_changed : int
         Rows that were changed.
 
     reasons : dict[str, int]
         Rows per reason. A row counts under each reason it has, so these
-        can add up to more than rows_affected.
+        can add up to more than n_rows_affected.
         Every changed row needs a reason.
 
     settings : dict[str, Any]
@@ -50,29 +51,29 @@ class ChangeStep(CleaningStep):
     --------
     >>> step = ChangeStep(
     ...     name="causality",
-    ...     rows_in=80,
-    ...     rows_out=80,
-    ...     entities_in=19,
-    ...     entities_out=19,
-    ...     rows_changed=7,
+    ...     n_rows_in=80,
+    ...     n_rows_out=80,
+    ...     n_entities_in=19,
+    ...     n_entities_out=19,
+    ...     n_rows_changed=7,
     ...     reasons={"end_before_start_swapped": 7},
     ... )
-    >>> step.rows_affected
+    >>> step.n_rows_affected
     7
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleaningStep
-    name:         str
-    rows_in:      int
-    rows_out:     int
-    entities_in:  int
-    entities_out: int
-    reasons:      dict[str, int] = field(default_factory=dict)
-    settings:     dict[str, Any] = field(default_factory=dict)
+    name:           str
+    n_rows_in:      int
+    n_rows_out:     int
+    n_entities_in:  int
+    n_entities_out: int
+    reasons:        dict[str, int]
+    settings:       dict[str, Any] = field(default_factory=dict)
 
     # Populated at this level
-    rows_changed: int
+    n_rows_changed: int
 
     # What happened to the rows
     ACTION = "changed"
@@ -89,31 +90,36 @@ class ChangeStep(CleaningStep):
 
         # no row or entity is lost
         utils.validate_same(
-            self.rows_out, "rows_out", self.rows_in, "rows_in", error_prefix
+            self.n_rows_out, "n_rows_out",
+            self.n_rows_in, "n_rows_in", error_prefix,
         )
         utils.validate_same(
-            self.entities_out, "entities_out",
-            self.entities_in, "entities_in", error_prefix,
+            self.n_entities_out, "n_entities_out",
+            self.n_entities_in, "n_entities_in", error_prefix,
         )
         # the changed rows are a whole number, and among the rows we have
-        utils.validate_count(self.rows_changed, "rows_changed", error_prefix)
+        utils.validate_count(
+            self.n_rows_changed, "n_rows_changed", error_prefix
+        )
         utils.validate_not_more(
-            self.rows_changed, "rows_changed",
-            self.rows_in, "rows_in", error_prefix,
+            self.n_rows_changed, "n_rows_changed",
+            self.n_rows_in, "n_rows_in", error_prefix,
         )
         # every changed row has a reason
         utils.validate_reasons(
-            self.reasons, self.rows_affected, error_prefix
+            self.reasons, self.n_rows_affected, error_prefix
         )
         # keep a plain integer, as my parent does
-        object.__setattr__(self, "rows_changed", int(self.rows_changed))
+        object.__setattr__(
+            self, "n_rows_changed", int(self.n_rows_changed)
+        )
 
     # ── Convenience properties ────────────────────────────────────────────
 
     @property
-    def rows_affected(self) -> int:
+    def n_rows_affected(self) -> int:
         """Rows that were changed. Unlike my siblings, I keep every row."""
-        return self.rows_changed
+        return self.n_rows_changed
 
     # ── Printing ──────────────────────────────────────────────────────────
 

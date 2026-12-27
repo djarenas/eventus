@@ -23,6 +23,7 @@ class EventsCleaningReport(CleaningReport):
     """
     I am a record of how events were cleaned: the rules, what each step
     did, and how many rows and entities are left.
+
     I hold counts, not data.
 
     In construction, every argument must be named. I cannot be changed
@@ -59,24 +60,27 @@ class EventsCleaningReport(CleaningReport):
     ...     config=EventsCleanerConfig(),
     ...     steps=[
     ...         RejectionStep(
-    ...             name="date",
-    ...             rows_in=100,
-    ...             rows_out=95,
-    ...             entities_in=20,
-    ...             entities_out=19,
+    ...             name="missing_dates",
+    ...             n_rows_in=100,
+    ...             n_rows_out=95,
+    ...             n_entities_in=20,
+    ...             n_entities_out=19,
     ...             reasons={"null_date": 5},
     ...         ),
     ...     ],
     ... )
     >>> report.print_report()
     Events cleaning report: ed_visit
-                      rows          patients
-    In                 100                20
-      date  rejected    -5    5.0%        -1
-        null_date: 5
-    Out                 95   95.0%        19
     <BLANKLINE>
-    Rejected 5, merged 0, changed 0
+    raw data: 100 rows, 20 patients
+    <BLANKLINE>
+    missing_dates
+      rejected: 5 rows (5.0% of raw data)
+        null_date: 5
+      left: 95 rows, 19 patients
+    <BLANKLINE>
+    clean data: 95 rows (95.0% of raw data), 19 patients
+    total: 5 rejected, 0 changed, 0 merged
     """
 
     # ── Attributes ───────────────────────────────────────────────────────

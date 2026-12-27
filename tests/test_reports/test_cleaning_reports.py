@@ -67,10 +67,10 @@ def _reject_all(rows, entities):
     """One step that rejects every row."""
     return RejectionStep(
         name="entity_id",
-        rows_in=rows,
-        rows_out=0,
-        entities_in=entities,
-        entities_out=0,
+        n_rows_in=rows,
+        n_rows_out=0,
+        n_entities_in=entities,
+        n_entities_out=0,
         reasons={"null_entity_id": rows},
     )
 
@@ -206,16 +206,16 @@ def test_every_step_must_be_a_step(good, cls, steps):
 def test_steps_must_connect_in_rows(good, cls, steps):
     # without the merge, 95 rows become 80 with no explanation
     message = _fails(ValueError, cls, good[cls], steps=[steps[0], steps[2]])
-    assert "'rows_in of step causality' (80)" in message
-    assert "'rows_out of step start_and_end' (95)" in message
+    assert "'n_rows_in of step causality' (80)" in message
+    assert "'n_rows_out of step missing_dates' (95)" in message
 
 
 @all_classes
 def test_steps_must_connect_in_entities(good, cls, steps):
-    other = dataclasses.replace(steps[1], entities_in=18, entities_out=18)
+    other = dataclasses.replace(steps[1], n_entities_in=18, n_entities_out=18)
     message = _fails(ValueError, cls, good[cls], steps=[steps[0], other])
-    assert "'entities_in of step merge' (18)" in message
-    assert "'entities_out of step start_and_end' (19)" in message
+    assert "'n_entities_in of step close_in_time' (18)" in message
+    assert "'n_entities_out of step missing_dates' (19)" in message
 
 
 @all_classes
@@ -229,28 +229,28 @@ def test_steps_must_be_in_order(good, cls, steps):
 @all_classes
 def test_totals(good, cls):
     report = cls(**good[cls])
-    assert (report.rows_in, report.rows_out) == (100, 80)
-    assert (report.entities_in, report.entities_out) == (20, 19)
-    assert report.entities_lost == 1
-    assert report.rows_rejected == 5
-    assert report.rows_merged == 15
-    assert report.rows_changed == 7
+    assert (report.n_rows_in, report.n_rows_out) == (100, 80)
+    assert (report.n_entities_in, report.n_entities_out) == (20, 19)
+    assert report.n_entities_lost == 1
+    assert report.n_rows_rejected == 5
+    assert report.n_rows_merged == 15
+    assert report.n_rows_changed == 7
 
 
 @all_classes
 def test_totals_add_up_steps_of_the_same_kind(good, cls, steps):
     more = RejectionStep(
         name="duplicates",
-        rows_in=80,
-        rows_out=70,
-        entities_in=19,
-        entities_out=19,
+        n_rows_in=80,
+        n_rows_out=70,
+        n_entities_in=19,
+        n_entities_out=19,
         reasons={"duplicate_row": 10},
     )
     good[cls]["steps"] = [*steps, more]
     report = cls(**good[cls])
-    assert report.rows_rejected == 15
-    assert report.rows_out == 70
+    assert report.n_rows_rejected == 15
+    assert report.n_rows_out == 70
 
 
 # ── A report does not change ──────────────────────────────────────────────
@@ -282,13 +282,13 @@ report: EpisodesCleaningReport
 eventus_version: {eventus.__version__}
 identity: hospital_stay
 entity_name: patients
-rows_in: 100
-rows_rejected: 5
-rows_merged: 15
-rows_changed: 7
-rows_out: 80
-entities_in: 20
-entities_out: 19
+n_rows_in: 100
+n_rows_rejected: 5
+n_rows_merged: 15
+n_rows_changed: 7
+n_rows_out: 80
+n_entities_in: 20
+n_entities_out: 19
 config:
   normalize_dates: true
   parse_dates: true
@@ -302,33 +302,43 @@ config:
     descriptor_cols: {{}}
 steps:
 - action: rejected
-  name: start_and_end
-  rows_in: 100
-  rows_out: 95
-  entities_in: 20
-  entities_out: 19
+  name: missing_dates
+  n_rows_in: 100
+  n_rows_out: 95
+  n_entities_in: 20
+  n_entities_out: 19
   reasons:
     null_start_date: 3
     null_end_date: 4
 - action: merged
-  name: merge
-  rows_in: 95
-  rows_out: 80
-  entities_in: 19
-  entities_out: 19
+  name: close_in_time
+  n_rows_in: 95
+  n_rows_out: 80
+  n_entities_in: 19
+  n_entities_out: 19
+  reasons:
+    overlapping: 9
+    same_day: 6
   settings:
     meaningful_gap_days: 1
+  reasons_by_column:
+    hospital_id:
+      A:
+        overlapping: 9
+        same_day: 2
+      B:
+        same_day: 4
 - action: changed
   name: causality
-  rows_in: 80
-  rows_out: 80
-  entities_in: 19
-  entities_out: 19
+  n_rows_in: 80
+  n_rows_out: 80
+  n_entities_in: 19
+  n_entities_out: 19
   reasons:
     end_before_start_swapped: 7
   settings:
     causality_check: swap
-  rows_changed: 7
+  n_rows_changed: 7
 """
 
 
@@ -364,21 +374,42 @@ def test_print_report(good, capsys):
     EpisodesCleaningReport(**good[EpisodesCleaningReport]).print_report()
     assert capsys.readouterr().out == (
         "Episodes cleaning report: hospital_stay\n"
-        "                           rows          patients\n"
-        "In                          100                20\n"
-        "  start_and_end  rejected    -5    5.0%        -1\n"
-        "    null_start_date: 3\n"
-        "    null_end_date: 4\n"
-        "  merge          merged     -15   15.0%\n"
-        "    with meaningful_gap_days: 1\n"
-        "  causality      changed      7    7.0%\n"
-        "    end_before_start_swapped: 7\n"
-        "    with causality_check: swap\n"
-        "Out                          80   80.0%        19\n"
         "\n"
-        "Rejected 5, merged 15, changed 7\n"
+        "raw data: 100 rows, 20 patients\n"
+        "\n"
+        "missing_dates\n"
+        "  rejected: 5 rows (5.0% of raw data)\n"
+        "    null_end_date: 4\n"
+        "    null_start_date: 3\n"
+        "  left: 95 rows, 19 patients\n"
+        "\n"
+        "close_in_time\n"
+        "  rule: meaningful_gap_days = 1\n"
+        "  merged: 15 rows (15.0% of raw data)\n"
+        "    overlapping: 9\n"
+        "    same_day: 6\n"
+        "  by hospital_id: 2 values, see the YAML\n"
+        "  left: 80 rows, 19 patients\n"
+        "\n"
+        "causality\n"
+        "  rule: causality_check = swap\n"
+        "  changed: 7 rows (7.0% of raw data)\n"
+        "    end_before_start_swapped: 7\n"
+        "  left: 80 rows, 19 patients\n"
+        "\n"
+        "clean data: 80 rows (80.0% of raw data), 19 patients\n"
+        "total: 5 rejected, 7 changed, 15 merged\n"
         "A row with two reasons is counted under each.\n"
     )
+
+
+def test_entities_without_a_name_are_called_by_their_column(good, capsys):
+    arguments = good[EventsCleaningReport]
+    arguments["semantics"].entity_name = "patient_id"
+    EventsCleaningReport(**arguments).print_report()
+    printed = capsys.readouterr().out
+    assert "raw data: 100 rows, 20 unique patient_id\n" in printed
+    assert "  left: 95 rows, 19 unique patient_id\n" in printed
 
 
 def test_print_report_of_events_without_identity(good, steps, capsys):
@@ -388,7 +419,7 @@ def test_print_report_of_events_without_identity(good, steps, capsys):
     EventsCleaningReport(**arguments).print_report()
     printed = capsys.readouterr().out
     assert printed.startswith("Events cleaning report\n")
-    assert "Rejected 0, merged 15, changed 0\n" in printed
+    assert "total: 0 rejected, 0 changed, 15 merged\n" in printed
     assert "two reasons" not in printed
     assert "No rows" not in printed
 
@@ -398,7 +429,8 @@ def test_print_report_when_no_rows_are_left(good, capsys):
     arguments["steps"] = [_reject_all(rows=1234, entities=5)]
     EventsCleaningReport(**arguments).print_report()
     printed = capsys.readouterr().out
-    assert "-1,234  100.0%" in printed
+    assert "rejected: 1,234 rows (100.0% of raw data)" in printed
+    assert "clean data: 0 rows (0.0% of raw data), 0 patients" in printed
     assert "No rows are left. The reasons are listed above." in printed
 
 
@@ -408,6 +440,7 @@ def test_print_report_when_there_was_nothing_to_clean(good, capsys):
     EventsCleaningReport(**arguments).print_report()
     printed = capsys.readouterr().out
     assert "%" not in printed
+    assert "clean data: 0 rows, 0 patients" in printed
     assert "There were no rows to clean." in printed
     assert "No rows are left" not in printed
 
