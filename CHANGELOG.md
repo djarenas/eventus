@@ -20,7 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Events.construct_from_episodes()`: the start or the end of each episode,
   such as a discharge.
 - `RejectionStep`, `MergeStep`, and `ChangeStep`: what one cleaning step did
-  to the rows and entities, and why. The cleaners do not use them yet.
+  to the rows and entities, and why.
+- `EpisodesCleaningReport` and `EventsCleaningReport`: the cleaning steps in
+  order, with the config and the totals. They can be printed, and saved to
+  YAML. The cleaners do not use them yet.
 - `build_from_dict()` on semantics objects and cleaner configs.
 - `convert_to_dict()` on cleaner configs.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
