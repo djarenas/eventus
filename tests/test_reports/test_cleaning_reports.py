@@ -1,0 +1,442 @@
+"""CleaningReport and its children: the cleaning steps, in order."""
+from __future__ import annotations
+
+import dataclasses
+
+import pytest
+import yaml
+
+import eventus
+from eventus import EpisodesCleanerConfig, EventsCleanerConfig
+from eventus.cleaners.configs import MergeConfig
+from eventus.reports import (
+    ChangeStep,
+    EpisodesCleaningReport,
+    EventsCleaningReport,
+    MergeStep,
+    RejectionStep,
+)
+from eventus.reports.cleaning_report_base import CleaningReport
+from eventus.reports.reports_utils import format_percent
+
+CHILDREN = [EpisodesCleaningReport, EventsCleaningReport]
+
+all_classes = pytest.mark.parametrize("cls", CHILDREN)
+
+
+@pytest.fixture
+def steps(good_rejection, good_merge, good_change):
+    """Rows: 100, 95, 80, 80. Entities: 20, 19, 19, 19."""
+    return [
+        RejectionStep(**good_rejection),
+        MergeStep(**good_merge),
+        ChangeStep(**good_change),
+    ]
+
+
+@pytest.fixture
+def good(episode_semantics, event_semantics, steps):
+    """The good arguments of each class."""
+    return {
+        EpisodesCleaningReport: {
+            "semantics": episode_semantics,
+            "config": EpisodesCleanerConfig(
+                causality_check="swap",
+                merge=MergeConfig(meaningful_gap_days=1),
+            ),
+            "steps": steps,
+        },
+        EventsCleaningReport: {
+            "semantics": event_semantics,
+            "config": EventsCleanerConfig(),
+            "steps": steps,
+        },
+    }
+
+
+def _fails(error_type, cls, arguments, **changes) -> str:
+    """Check that the report cannot be created, and return the message."""
+    with pytest.raises(error_type) as error:
+        cls(**{**arguments, **changes})
+    message = str(error.value)
+    assert message.startswith(f"[{cls.__name__}] Error: ")
+    return message
+
+
+def _reject_all(rows, entities):
+    """One step that rejects every row."""
+    return RejectionStep(
+        name="entity_id",
+        rows_in=rows,
+        rows_out=0,
+        entities_in=entities,
+        entities_out=0,
+        reasons={"null_entity_id": rows},
+    )
+
+
+# ── The parent ────────────────────────────────────────────────────────────
+
+
+def test_parent_cannot_be_created(good):
+    with pytest.raises(TypeError) as error:
+        CleaningReport(**good[EpisodesCleaningReport])
+    for cls in CHILDREN:
+        assert cls.__name__ in str(error.value)
+
+
+@all_classes
+def test_children_repeat_the_inherited_fields(cls):
+    """Semantics and config are narrower in the children; the rest is not."""
+    restated = {f.name: (f.type, f.default) for f in dataclasses.fields(cls)}
+    for f in dataclasses.fields(CleaningReport):
+        assert f.name in cls.__annotations__
+        if f.name not in ("semantics", "config"):
+            assert restated[f.name] == (f.type, f.default)
+
+
+@all_classes
+def test_errors_from_the_parent_name_both_classes(good, cls):
+    message = _fails(ValueError, cls, good[cls], steps=[])
+    assert message.startswith(
+        f"[{cls.__name__}] Error: [CleaningReport] Error: "
+    )
+
+
+# ── What a report needs ───────────────────────────────────────────────────
+
+
+@all_classes
+def test_arguments_must_be_named(good, cls):
+    with pytest.raises(TypeError, match="positional"):
+        cls(*good[cls].values())
+
+
+@all_classes
+@pytest.mark.parametrize("bad", [None, "ed_visit", {}])
+def test_semantics_must_be_semantics(good, cls, bad):
+    message = _fails(TypeError, cls, good[cls], semantics=bad)
+    assert "'semantics' must be of type Semantics" in message
+
+
+@all_classes
+@pytest.mark.parametrize("bad", [None, {"date_floor": "2010-01-01"}])
+def test_config_must_be_a_config(good, cls, bad):
+    message = _fails(TypeError, cls, good[cls], config=bad)
+    assert "'config' must be of type CleanerConfig" in message
+
+
+def test_episodes_need_their_own_semantics_and_config(good, event_semantics):
+    arguments = good[EpisodesCleaningReport]
+    message = _fails(
+        TypeError,
+        EpisodesCleaningReport,
+        arguments,
+        semantics=event_semantics,
+    )
+    assert "must be of type EpisodeSemantics, got EventSemantics" in message
+    message = _fails(
+        TypeError,
+        EpisodesCleaningReport,
+        arguments,
+        config=EventsCleanerConfig(),
+    )
+    assert (
+        "must be of type EpisodesCleanerConfig, got EventsCleanerConfig"
+        in message
+    )
+
+
+def test_events_need_their_own_semantics_and_config(good, episode_semantics):
+    arguments = good[EventsCleaningReport]
+    message = _fails(
+        TypeError,
+        EventsCleaningReport,
+        arguments,
+        semantics=episode_semantics,
+    )
+    assert "must be of type EventSemantics, got EpisodeSemantics" in message
+    message = _fails(
+        TypeError,
+        EventsCleaningReport,
+        arguments,
+        config=EpisodesCleanerConfig(),
+    )
+    assert (
+        "must be of type EventsCleanerConfig, got EpisodesCleanerConfig"
+        in message
+    )
+
+
+@all_classes
+@pytest.mark.parametrize("bad", ["", "  ", None, 1.0])
+def test_version_must_be_text(good, cls, bad):
+    message = _fails(ValueError, cls, good[cls], eventus_version=bad)
+    assert "'eventus_version' must be a non-empty string" in message
+
+
+@all_classes
+def test_version_is_this_one_by_default(good, cls):
+    assert cls(**good[cls]).eventus_version == eventus.__version__
+
+
+# ── Steps ─────────────────────────────────────────────────────────────────
+
+
+@all_classes
+def test_at_least_one_step(good, cls):
+    message = _fails(ValueError, cls, good[cls], steps=[])
+    assert "'steps' must have at least one step" in message
+
+
+@all_classes
+@pytest.mark.parametrize("bad", [None, "merge", {"merge": 1}])
+def test_steps_must_be_a_list(good, cls, bad):
+    message = _fails(TypeError, cls, good[cls], steps=bad)
+    assert "'steps' must be a list of cleaning steps" in message
+
+
+@all_classes
+def test_every_step_must_be_a_step(good, cls, steps):
+    message = _fails(TypeError, cls, good[cls], steps=[steps[0], "merge"])
+    assert "'steps[1]' must be of type CleaningStep, got str" in message
+
+
+@all_classes
+def test_steps_must_connect_in_rows(good, cls, steps):
+    # without the merge, 95 rows become 80 with no explanation
+    message = _fails(ValueError, cls, good[cls], steps=[steps[0], steps[2]])
+    assert "'rows_in of step causality' (80)" in message
+    assert "'rows_out of step start_and_end' (95)" in message
+
+
+@all_classes
+def test_steps_must_connect_in_entities(good, cls, steps):
+    other = dataclasses.replace(steps[1], entities_in=18, entities_out=18)
+    message = _fails(ValueError, cls, good[cls], steps=[steps[0], other])
+    assert "'entities_in of step merge' (18)" in message
+    assert "'entities_out of step start_and_end' (19)" in message
+
+
+@all_classes
+def test_steps_must_be_in_order(good, cls, steps):
+    _fails(ValueError, cls, good[cls], steps=[steps[1], steps[0]])
+
+
+# ── Totals ────────────────────────────────────────────────────────────────
+
+
+@all_classes
+def test_totals(good, cls):
+    report = cls(**good[cls])
+    assert (report.rows_in, report.rows_out) == (100, 80)
+    assert (report.entities_in, report.entities_out) == (20, 19)
+    assert report.entities_lost == 1
+    assert report.rows_rejected == 5
+    assert report.rows_merged == 15
+    assert report.rows_changed == 7
+
+
+@all_classes
+def test_totals_add_up_steps_of_the_same_kind(good, cls, steps):
+    more = RejectionStep(
+        name="duplicates",
+        rows_in=80,
+        rows_out=70,
+        entities_in=19,
+        entities_out=19,
+        reasons={"duplicate_row": 10},
+    )
+    good[cls]["steps"] = [*steps, more]
+    report = cls(**good[cls])
+    assert report.rows_rejected == 15
+    assert report.rows_out == 70
+
+
+# ── A report does not change ──────────────────────────────────────────────
+
+
+@all_classes
+def test_a_report_cannot_be_changed(good, cls):
+    report = cls(**good[cls])
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        report.steps = ()
+
+
+@all_classes
+def test_a_report_keeps_its_own_copies(good, cls):
+    arguments = good[cls]
+    report = cls(**arguments)
+    arguments["semantics"].identity = "something_else"
+    arguments["config"].date_floor = "2010-01-01"
+    arguments["steps"].clear()
+    assert report.semantics.identity in ("hospital_stay", "ed_visit")
+    assert report.config.date_floor == "1920-01-01"
+    assert len(report.steps) == 3
+
+
+# ── Saving ────────────────────────────────────────────────────────────────
+
+EPISODES_YAML = f"""\
+report: EpisodesCleaningReport
+eventus_version: {eventus.__version__}
+identity: hospital_stay
+entity_name: patients
+rows_in: 100
+rows_rejected: 5
+rows_merged: 15
+rows_changed: 7
+rows_out: 80
+entities_in: 20
+entities_out: 19
+config:
+  normalize_dates: true
+  parse_dates: true
+  drop_duplicate_rows: true
+  date_floor: '1920-01-01'
+  date_ceiling: '2100-01-01'
+  coalesce_dates: false
+  causality_check: swap
+  merge:
+    meaningful_gap_days: 1
+    descriptor_cols: {{}}
+steps:
+- action: rejected
+  name: start_and_end
+  rows_in: 100
+  rows_out: 95
+  entities_in: 20
+  entities_out: 19
+  reasons:
+    null_start_date: 3
+    null_end_date: 4
+- action: merged
+  name: merge
+  rows_in: 95
+  rows_out: 80
+  entities_in: 19
+  entities_out: 19
+  settings:
+    meaningful_gap_days: 1
+- action: changed
+  name: causality
+  rows_in: 80
+  rows_out: 80
+  entities_in: 19
+  entities_out: 19
+  reasons:
+    end_before_start_swapped: 7
+  settings:
+    causality_check: swap
+  rows_changed: 7
+"""
+
+
+def test_save_to_yaml(good, tmp_path):
+    path = tmp_path / "report.yaml"
+    report = EpisodesCleaningReport(**good[EpisodesCleaningReport])
+    report.save_to_yaml(path)
+    assert path.read_text(encoding="utf-8") == EPISODES_YAML
+
+
+@all_classes
+def test_the_saved_config_can_clean_again(good, cls, tmp_path):
+    path = tmp_path / "report.yaml"
+    report = cls(**good[cls])
+    report.save_to_yaml(path)
+    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    config = type(report.config).build_from_dict(saved["config"])
+    assert config == report.config
+
+
+def test_names_with_accents_are_saved_as_they_are(good, tmp_path):
+    arguments = good[EventsCleaningReport]
+    arguments["semantics"].identity = "hospitalización"
+    path = tmp_path / "report.yaml"
+    EventsCleaningReport(**arguments).save_to_yaml(path)
+    assert "identity: hospitalización\n" in path.read_text(encoding="utf-8")
+
+
+# ── Printing ──────────────────────────────────────────────────────────────
+
+
+def test_print_report(good, capsys):
+    EpisodesCleaningReport(**good[EpisodesCleaningReport]).print_report()
+    assert capsys.readouterr().out == (
+        "Episodes cleaning report: hospital_stay\n"
+        "                           rows          patients\n"
+        "In                          100                20\n"
+        "  start_and_end  rejected    -5    5.0%        -1\n"
+        "    null_start_date: 3\n"
+        "    null_end_date: 4\n"
+        "  merge          merged     -15   15.0%\n"
+        "    with meaningful_gap_days: 1\n"
+        "  causality      changed      7    7.0%\n"
+        "    end_before_start_swapped: 7\n"
+        "    with causality_check: swap\n"
+        "Out                          80   80.0%        19\n"
+        "\n"
+        "Rejected 5, merged 15, changed 7\n"
+        "A row with two reasons is counted under each.\n"
+    )
+
+
+def test_print_report_of_events_without_identity(good, steps, capsys):
+    arguments = good[EventsCleaningReport]
+    arguments["semantics"].identity = None
+    arguments["steps"] = steps[1:2]
+    EventsCleaningReport(**arguments).print_report()
+    printed = capsys.readouterr().out
+    assert printed.startswith("Events cleaning report\n")
+    assert "Rejected 0, merged 15, changed 0\n" in printed
+    assert "two reasons" not in printed
+    assert "No rows" not in printed
+
+
+def test_print_report_when_no_rows_are_left(good, capsys):
+    arguments = good[EventsCleaningReport]
+    arguments["steps"] = [_reject_all(rows=1234, entities=5)]
+    EventsCleaningReport(**arguments).print_report()
+    printed = capsys.readouterr().out
+    assert "-1,234  100.0%" in printed
+    assert "No rows are left. The reasons are listed above." in printed
+
+
+def test_print_report_when_there_was_nothing_to_clean(good, capsys):
+    arguments = good[EventsCleaningReport]
+    arguments["steps"] = [_reject_all(rows=0, entities=0)]
+    EventsCleaningReport(**arguments).print_report()
+    printed = capsys.readouterr().out
+    assert "%" not in printed
+    assert "There were no rows to clean." in printed
+    assert "No rows are left" not in printed
+
+
+@pytest.mark.parametrize(
+    "part, whole, expected",
+    [
+        (0, 1000, "0.0%"),
+        (1, 1001, "<0.1%"),
+        (1, 1000, "0.1%"),
+        (1, 3, "33.3%"),
+        (999, 1000, "99.9%"),
+        (1000, 1001, ">99.9%"),
+        (1000, 1000, "100.0%"),
+        (0, 0, ""),
+    ],
+)
+def test_format_percent(part, whole, expected):
+    assert format_percent(part, whole) == expected
+
+
+@all_classes
+def test_repr(good, cls):
+    identity = good[cls]["semantics"].identity
+    assert repr(cls(**good[cls])) == (
+        f"{cls.__name__}(\n"
+        f"  identity : '{identity}'\n"
+        f"  steps    : 3\n"
+        f"  rows     : 100 -> 80\n"
+        f"  entities : 20 -> 19\n"
+        f")"
+    )

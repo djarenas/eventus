@@ -1,7 +1,13 @@
-"""Good data for the reports. Each test breaks its own copy."""
+"""
+Good data for the reports. Each test breaks its own copy.
+
+The three steps connect: a rejection, then a merge, then a change.
+"""
 from __future__ import annotations
 
 import pytest
+
+import eventus
 
 
 @pytest.fixture
@@ -43,3 +49,24 @@ def good_change():
         "reasons": {"end_before_start_swapped": 7},
         "settings": {"causality_check": "swap"},
     }
+
+
+@pytest.fixture
+def episode_semantics():
+    return eventus.EpisodeSemantics(
+        identity="hospital_stay",
+        entity_id_col="patient_id",
+        entity_name="patients",
+        start_time_col="admit_date",
+        end_time_col="discharge_date",
+    )
+
+
+@pytest.fixture
+def event_semantics():
+    return eventus.EventSemantics(
+        identity="ed_visit",
+        entity_id_col="patient_id",
+        entity_name="patients",
+        date_col="visit_date",
+    )

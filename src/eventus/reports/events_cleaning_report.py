@@ -1,0 +1,113 @@
+"""
+events_cleaning_report.py
+EventsCleaningReport — what an EventsCleaner did, step by step.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from eventus.__about__ import __version__
+from eventus.cleaners.configs.events_cleaner_config import (
+    EventsCleanerConfig,
+)
+from eventus.reports.cleaning_report_base import CleaningReport
+from eventus.reports.cleaning_step_base import CleaningStep
+from eventus.semantics.event_semantics import EventSemantics
+import eventus.reports.reports_utils as utils
+
+_ERROR_PREFIX = "[EventsCleaningReport] Error"
+
+
+@dataclass(frozen=True, kw_only=True)
+class EventsCleaningReport(CleaningReport):
+    """
+    I am a record of how events were cleaned: the rules, what each step
+    did, and how many rows and entities are left.
+    I hold counts, not data.
+
+    In construction, every argument must be named. I cannot be changed
+    afterwards.
+
+    Parameters
+    ----------
+    semantics : EventSemantics
+        What the columns of the cleaned data mean.
+
+    config : EventsCleanerConfig
+        The rules that the cleaner followed.
+
+    steps : list[CleaningStep]
+        What the cleaner did, in order: RejectionStep, MergeStep, or
+        ChangeStep. Each must start with the rows and entities that the
+        last one ended with.
+
+    eventus_version : str
+        The version of eventus that cleaned the data. By default, this
+        one.
+
+    Examples
+    --------
+    >>> from eventus import EventsCleanerConfig, EventSemantics
+    >>> from eventus.reports import RejectionStep
+    >>> report = EventsCleaningReport(
+    ...     semantics=EventSemantics(
+    ...         identity="ed_visit",
+    ...         entity_id_col="patient_id",
+    ...         entity_name="patients",
+    ...         date_col="visit_date",
+    ...     ),
+    ...     config=EventsCleanerConfig(),
+    ...     steps=[
+    ...         RejectionStep(
+    ...             name="date",
+    ...             rows_in=100,
+    ...             rows_out=95,
+    ...             entities_in=20,
+    ...             entities_out=19,
+    ...             reasons={"null_date": 5},
+    ...         ),
+    ...     ],
+    ... )
+    >>> report.print_report()
+    Events cleaning report: ed_visit
+                      rows          patients
+    In                 100                20
+      date  rejected    -5    5.0%        -1
+        null_date: 5
+    Out                 95   95.0%        19
+    <BLANKLINE>
+    Rejected 5, merged 0, changed 0
+    """
+
+    # ── Attributes ───────────────────────────────────────────────────────
+    # Inherited from CleaningReport
+    semantics:       EventSemantics
+    config:          EventsCleanerConfig
+    steps:           tuple[CleaningStep, ...]
+    eventus_version: str = __version__
+
+    # Populated at this level: none
+
+    # What was cleaned
+    KIND = "events"
+
+    def __post_init__(self) -> None:
+        # Parent constructor: semantics, config, steps, and version
+        try:
+            super().__post_init__()
+        except (TypeError, ValueError) as e:
+            # name this class too, and keep the original error
+            raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
+
+        # the semantics and the config are for events
+        utils.validate_type(
+            self.semantics, "semantics", EventSemantics, _ERROR_PREFIX
+        )
+        utils.validate_type(
+            self.config, "config", EventsCleanerConfig, _ERROR_PREFIX
+        )
+
+    # ── Printing ──────────────────────────────────────────────────────────
+
+    def __repr__(self) -> str:
+        return self._format_repr()

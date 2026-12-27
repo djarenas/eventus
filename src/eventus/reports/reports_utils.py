@@ -1,11 +1,23 @@
 """
 reports_utils.py
 Checks for the reports classes. Each one raises an error that starts with
-the error_prefix of the class that called it.
+the error_prefix of the class that called it. At the end, a helper for
+printing.
 """
 from __future__ import annotations
 
 import numbers
+
+
+def validate_type(
+    val, name: str, expected: type, error_prefix: str
+) -> None:
+    """Raise if val is not of the expected type."""
+    if not isinstance(val, expected):
+        raise TypeError(
+            f"{error_prefix}: '{name}' must be of type "
+            f"{expected.__name__}, got {type(val).__name__}"
+        )
 
 
 def validate_text(val, name: str, error_prefix: str) -> None:
@@ -87,3 +99,20 @@ def validate_reasons(
             f"{rows_affected:,} were affected. Every affected row needs a "
             f"reason."
         )
+
+
+def format_percent(part: int, whole: int) -> str:
+    """
+    Write part as a percentage of whole, with one decimal.
+
+    A few rows are never rounded to none, nor almost all to all: they are
+    '<0.1%' and '>99.9%'. Empty if whole is zero.
+    """
+    if whole == 0:
+        return ""
+    percent = 100 * part / whole
+    if 0 < percent < 0.1:
+        return "<0.1%"
+    if 99.9 < percent < 100:
+        return ">99.9%"
+    return f"{percent:.1f}%"
