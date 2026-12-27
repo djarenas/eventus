@@ -604,8 +604,25 @@ def test_print_a_change(good_change):
     )
 
 
-def test_a_step_that_found_nothing_takes_one_line(good_change):
-    step = ChangeStep(**{**good_change, "n_rows_changed": 0, "reasons": {}})
+def test_a_step_that_found_nothing_still_says_its_rules(good_change):
+    good_change["n_rows_changed"] = 0
+    good_change["reasons"] = {}
+    good_change["settings"] = {
+        "date_floor": "2010-01-01", "date_ceiling": "2020-12-31"
+    }
+    assert ChangeStep(**good_change).format_for_report(100, "patients") == (
+        "causality\n"
+        "  rule: date_floor = 2010-01-01\n"
+        "  rule: date_ceiling = 2020-12-31\n"
+        "  none found"
+    )
+
+
+def test_a_step_that_found_nothing_and_has_no_rules(good_change):
+    good_change["n_rows_changed"] = 0
+    good_change["reasons"] = {}
+    good_change["settings"] = {}
+    step = ChangeStep(**good_change)
     assert step.format_for_report(100, "patients") == "causality: none found"
 
 

@@ -62,7 +62,7 @@ class CleaningStep(ABC):
     reasons:        dict[str, int]
     settings:       dict[str, Any] = field(default_factory=dict)
 
-    # What happened to the rows. Each child has its own.
+    # What happened to the rows. Each child class has its own.
     ACTION = ""
 
     def __post_init__(self) -> None:
@@ -152,7 +152,8 @@ class CleaningStep(ABC):
         Lay out this step for a printed report.
 
         The printout is a summary: whatever is cut short says so, and the
-        YAML has everything. A step that found nothing takes one line.
+        YAML has everything. A step that found nothing still says its
+        rules. If it has none, it takes one line.
 
         Parameters
         ----------
@@ -162,14 +163,17 @@ class CleaningStep(ABC):
         entity_name : str
             What the entities are, e.g. 'patients'.
         """
+        rules = [f"  rule: {k} = {v}" for k, v in self.settings.items()]
         if self.n_rows_affected == 0:
-            return f"{self.name}: none found"
+            if not rules:
+                return f"{self.name}: none found"
+            return "\n".join([self.name, *rules, "  none found"])
         rows    = utils.format_rows(self.n_rows_affected)
         percent = utils.format_percent(self.n_rows_affected, n_rows_raw)
         return "\n".join(
             [
                 self.name,
-                *[f"  rule: {k} = {v}" for k, v in self.settings.items()],
+                *rules,
                 f"  {self.ACTION}: {rows} ({percent} of raw data)",
                 *self._format_reasons(),
                 *self._format_details(),

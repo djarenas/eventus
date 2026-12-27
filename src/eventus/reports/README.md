@@ -132,7 +132,7 @@ saved YAML has everything:
 
 - Only the 5 reasons with the most rows are printed.
 - For `reasons_by_column`, only the number of values is printed.
-- A step that found nothing takes one line, such as `duplicates: none found`.
+- A step that found nothing says `none found`, under its rules if it has any.
 
 **Before you share a saved report,** look for small counts in
 `reasons_by_column`. A hospital with a single merge could point to a person.
