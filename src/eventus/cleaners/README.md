@@ -71,14 +71,14 @@ cleaner.print_report()
 
 | Step | Controlled by | Action |
 |---|---|---|
-| 1. Parse dates | `parse_dates` | Coerce string columns to datetime. Unparseable rows → rejected |
-| 2. Normalize dates | `normalize_dates` | Strip time component — keep date only |
+| 1. Parse dates | always | Coerce string columns to datetime. Unparseable rows → rejected |
+| 2. Normalize dates | always | Strip time component — keep date only |
 | 3. Null entity IDs | always | Rows with null entity ID → rejected |
 | 4. Null start / end | `coalesce_dates` | If False: null start or end → rejected. If True: fill from the other date and record as modified |
 | 5. Date floor / ceiling | `date_floor`, `date_ceiling` | Rows outside the window → rejected |
-| 6. Causality check | `causality_check` | `"reject"`: end < start → rejected. `"swap"`: dates are swapped and row is kept, recorded as modified |
+| 6. Causality errors | `causality_errors` | `"reject"`: end < start → rejected. `"swap"`: dates are swapped and row is kept, recorded as modified |
 | 7. Drop duplicates | `drop_duplicates` | Exact duplicates on entity + start + end → rejected |
-| 8. Merge overlapping | `merge` | Adjacent or overlapping intervals merged per MergeConfig rules |
+| 8. Merge overlapping | `merge_config` | Adjacent or overlapping intervals merged per MergeConfig rules |
 
 **The modified log** is a key feature of `EpisodesCleaner`. Unlike a
 simple reject/keep pipeline, the cleaner distinguishes between rows
@@ -133,28 +133,26 @@ config.save_to_yaml("episode_cleaner.yaml")
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `normalize_dates` | bool | `True` | Strip time component from date columns |
+| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. Not used yet |
 | `coalesce_dates` | bool | `False` | Fill missing start from end (or vice versa) and record as modified |
-| `causality_check` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
-| `parse_dates` | bool | `True` | Auto-parse date columns from strings |
+| `causality_errors` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
 | `drop_duplicate_rows` | bool | `True` | Remove rows identical on entity + start + end |
-| `merge` | MergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
+| `merge_config` | MergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with start before this date |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with end after this date |
 
 **YAML example**
 
 ```yaml
-normalize_dates:     true
+input_date_format:   "%m/%d/%Y"
 coalesce_dates:      false
-causality_check:     reject
-parse_dates:         true
+causality_errors:    reject
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"
 
 # Optional merge config:
-# merge:
+# merge_config:
 #   meaningful_gap_days: 1
 #   descriptor_cols:
 #     icd10_condition: unique
@@ -182,8 +180,8 @@ cleaner.print_report()
 
 | Step | Controlled by | Action |
 |---|---|---|
-| 1. Parse dates | `parse_dates` | Coerce string column to datetime. Unparseable rows → rejected |
-| 2. Normalize dates | `normalize_dates` | Strip time component — keep date only |
+| 1. Parse dates | always | Coerce string column to datetime. Unparseable rows → rejected |
+| 2. Normalize dates | always | Strip time component — keep date only |
 | 3. Null entity IDs | always | Rows with null entity ID → rejected |
 | 4. Null dates | always | Rows with null date → rejected |
 | 5. Date floor / ceiling | `date_floor`, `date_ceiling` | Rows outside the window → rejected |
@@ -213,8 +211,7 @@ config.save_to_yaml("evt_cleaner.yaml")
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `normalize_dates` | bool | `True` | Strip time component from date column |
-| `parse_dates` | bool | `True` | Auto-parse date column from strings |
+| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. Not used yet |
 | `drop_duplicate_rows` | bool | `True` | Remove rows identical on entity + date |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with date before this value |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with date after this value |
@@ -222,11 +219,10 @@ config.save_to_yaml("evt_cleaner.yaml")
 **YAML example**
 
 ```yaml
-normalize_dates: true
-parse_dates:     true
-drop_duplicates: true
-date_floor:      "1920-01-01"
-date_ceiling:    "2100-01-01"
+input_date_format:   "%m/%d/%Y"
+drop_duplicate_rows: true
+date_floor:          "1920-01-01"
+date_ceiling:        "2100-01-01"
 ```
 
 ---
