@@ -41,8 +41,8 @@ def good(episode_semantics, event_semantics, steps):
         EpisodesCleaningReport: {
             "semantics": episode_semantics,
             "config": EpisodesCleanerConfig(
-                causality_check="swap",
-                merge=MergeConfig(meaningful_gap_days=1),
+                causality_errors="swap",
+                merge_config=MergeConfig(meaningful_gap_days=1),
             ),
             "steps": steps,
         },
@@ -290,14 +290,13 @@ n_rows_out: 80
 n_entities_in: 20
 n_entities_out: 19
 config:
-  normalize_dates: true
-  parse_dates: true
+  input_date_format: null
   drop_duplicate_rows: true
   date_floor: '1920-01-01'
   date_ceiling: '2100-01-01'
   coalesce_dates: false
-  causality_check: swap
-  merge:
+  causality_errors: swap
+  merge_config:
     meaningful_gap_days: 1
     descriptor_cols: {{}}
 steps:
@@ -337,7 +336,7 @@ steps:
   reasons:
     end_before_start_swapped: 7
   settings:
-    causality_check: swap
+    causality_errors: swap
   n_rows_changed: 7
 """
 
@@ -392,7 +391,7 @@ def test_print_report(good, capsys):
         "  left: 80 rows, 19 patients\n"
         "\n"
         "causality\n"
-        "  rule: causality_check = swap\n"
+        "  rule: causality_errors = swap\n"
         "  changed: 7 rows (7.0% of raw data)\n"
         "    end_before_start_swapped: 7\n"
         "  left: 80 rows, 19 patients\n"

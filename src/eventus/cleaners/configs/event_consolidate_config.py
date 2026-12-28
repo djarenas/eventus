@@ -12,7 +12,7 @@ to the declared rules.
 
 Example YAML (nested inside EventsCleanerConfig):
 
-    consolidate:
+    consolidate_config:
       descriptor_cols:
         triage_level:   unique
         wait_time_mins: median

@@ -491,7 +491,7 @@ def test_convert_a_change_to_dict(good_change):
         "n_entities_out": 19,
         "n_rows_changed": 7,
         "reasons": {"end_before_start_swapped": 7},
-        "settings": {"causality_check": "swap"},
+        "settings": {"causality_errors": "swap"},
     }
 
 
@@ -597,7 +597,7 @@ def test_print_a_change(good_change):
     step = ChangeStep(**good_change)
     assert step.format_for_report(100, "patients") == (
         "causality\n"
-        "  rule: causality_check = swap\n"
+        "  rule: causality_errors = swap\n"
         "  changed: 7 rows (7.0% of raw data)\n"
         "    end_before_start_swapped: 7\n"
         "  left: 80 rows, 19 patients"

@@ -146,7 +146,7 @@ def test_change(rows):
         "causality",
         {"end_before_start_swapped": _mark(rows, 2)},
         new_data,
-        {"causality_check": "swap"},
+        {"causality_errors": "swap"},
     )
     assert rows.data["dx"].tolist() == ["I21", "I50", "changed", "E11", "E10"]
     assert rows.steps == [
@@ -158,7 +158,7 @@ def test_change(rows):
             n_entities_out=3,
             n_rows_changed=1,
             reasons={"end_before_start_swapped": 1},
-            settings={"causality_check": "swap"},
+            settings={"causality_errors": "swap"},
         )
     ]
     assert _lines(rows) == [

@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   YAML. The cleaners do not use them yet.
 - `build_from_dict()` on semantics objects and cleaner configs.
 - `convert_to_dict()` on cleaner configs.
+- `input_date_format` on cleaner configs: how the raw data writes its dates,
+  such as `%m/%d/%Y`. The cleaners do not use it yet.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.
 
@@ -37,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Their date limits must be written like `2022-01-31`, with or without a
   time, and what is on or off must be `True` or `False`.
 - The cleaner configs are now in `eventus.cleaners.configs`.
+- In the cleaner configs, `causality_check` is now `causality_errors`,
+  `merge` is `merge_config`, and `consolidate` is `consolidate_config`.
 - `ObsPeriodFilter` is now `AnalysisPeriodFilter`.
 - Semantics errors name the class and, when built from YAML, the file.
 - `Episodes` and `Events` read text dates only when written like
@@ -45,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warning.
 
 ### Removed
+- `normalize_dates` and `parse_dates` in the cleaner configs. Dates are
+  always read, and `time_resolution` in the semantics says how precise they
+  are.
 - `ObsPeriodPerEntity`, replaced by `AnalysisPeriods`.
 - `EpisodesPerEntity` and `EventsPerEntity`.
 

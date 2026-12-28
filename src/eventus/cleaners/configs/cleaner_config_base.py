@@ -1,11 +1,12 @@
 """
 cleaner_config_base.py
-CleanerConfig — the parent of EpisodesCleanerConfig and
-EventsCleanerConfig.
+CleanerConfig — the parent of configurations for cleaning dated records in
+the pipeline.
 """
 from __future__ import annotations
 
 import datetime
+import warnings
 from abc import ABC
 from dataclasses import dataclass, fields
 from typing import Any
@@ -35,11 +36,10 @@ class CleanerConfig(ABC):
 
     Parameters
     ----------
-    normalize_dates : bool
-        Keep dates only, without times. Default True.
-
-    parse_dates : bool
-        Read dates that are written as text. Default True.
+    input_date_format : str | None
+        How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
+        year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
+        2010-01-31. Not used yet.
 
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
@@ -52,20 +52,19 @@ class CleanerConfig(ABC):
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    normalize_dates:     bool = True
-    parse_dates:         bool = True
-    drop_duplicate_rows: bool = True
-    date_floor:          str  = "1920-01-01"
-    date_ceiling:        str  = "2100-01-01"
+    input_date_format:   str | None = None
+    drop_duplicate_rows: bool       = True
+    date_floor:          str        = "1920-01-01"
+    date_ceiling:        str        = "2100-01-01"
 
     # Fields that are configs themselves, and their class. None here; a
     # child adds its own. For example, EpisodesCleanerConfig has
     #
-    #     NESTED_CONFIGS = {"merge": MergeConfig}
+    #     NESTED_CONFIGS = {"merge_config": MergeConfig}
     #
-    # so this part of its YAML becomes a MergeConfig, stored in .merge:
+    # so this part of its YAML becomes a MergeConfig:
     #
-    #     merge:
+    #     merge_config:
     #       meaningful_gap_days: 1
     #       descriptor_cols:
     #         icd10_condition: unique
@@ -78,9 +77,11 @@ class CleanerConfig(ABC):
                 f"{_ERROR_PREFIX}: CleanerConfig is a parent class. "
                 f"Use EpisodesCleanerConfig or EventsCleanerConfig."
             )
-        # The names that should be booleans
-        for name in ("normalize_dates", "parse_dates", "drop_duplicate_rows"):
-            self._validate_true_or_false(name)
+        # Dropping duplicates is on or off
+        self._validate_true_or_false("drop_duplicate_rows", _ERROR_PREFIX)
+
+        # If given, the date format has a year, a month, and a day
+        self._validate_input_date_format()
 
         # The date limits are in one of the DATE_FORMATS, and in order
         floor   = self._read_date_limit("date_floor")
@@ -216,13 +217,41 @@ class CleanerConfig(ABC):
 
     # HELPER METHODS
 
-    def _validate_true_or_false(self, name: str) -> None:
+    def _validate_true_or_false(self, name: str, error_prefix: str) -> None:
         """Raise if the field called name is not True or False."""
         val = getattr(self, name)
         if not isinstance(val, bool):
             raise TypeError(
-                f"{_ERROR_PREFIX}: '{name}' must be True or False, "
+                f"{error_prefix}: '{name}' must be True or False, "
                 f"got {type(val).__name__} {val!r}"
+            )
+
+    def _validate_input_date_format(self) -> None:
+        """Raise if dates written in input_date_format cannot be read."""
+        date_format = self.input_date_format
+        if date_format is None:
+            return
+        if not isinstance(date_format, str):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: 'input_date_format' must be text such as "
+                f"'%m/%d/%Y', got {type(date_format).__name__} "
+                f"{date_format!r}"
+            )
+        # write a date in this format, and see if the same date comes back
+        sample = datetime.date(2001, 11, 22)
+        try:
+            text = sample.strftime(date_format)
+            with warnings.catch_warnings():
+                # Python warns when there is no year. The error below says it
+                warnings.simplefilter("ignore")
+                read = datetime.datetime.strptime(text, date_format).date()
+        except ValueError:
+            read = None
+        if read != sample:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: 'input_date_format' must have a year, a "
+                f"month, and a day, such as '%m/%d/%Y', "
+                f"got {date_format!r}"
             )
 
     def _read_date_limit(self, name: str) -> datetime.datetime:

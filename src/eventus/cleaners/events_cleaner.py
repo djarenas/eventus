@@ -75,8 +75,8 @@ class EventsCleaner:
         self._n_input   = len(data)
 
         # Validate EventConsolidateConfig against semantics
-        if config.consolidate is not None:
-            config.consolidate.validate_against_semantics(
+        if config.consolidate_config is not None:
+            config.consolidate_config.validate_against_semantics(
                 also_defined_by = semantics.also_defined_by or [],
                 descriptor_cols = semantics.descriptor_cols or {},
             )
@@ -90,13 +90,13 @@ class EventsCleaner:
         Apply cleaning rules and return a validated Events object.
 
         Pipeline order:
-        1.  Parse dates             (if config.parse_dates)
-        2.  Normalize to date only  (if config.normalize_dates)
+        1.  Parse dates             (always)
+        2.  Normalize to date only  (always)
         3.  Reject null entity IDs
         4.  Reject null or unparseable dates
         5.  Reject rows outside date_floor / date_ceiling
         6.  Drop duplicate rows     (if config.drop_duplicate_rows)
-        7.  Consolidate             (if config.consolidate is not None)
+        7.  Consolidate             (if config.consolidate_config is not None)
 
         Returns
         -------
@@ -121,20 +121,16 @@ class EventsCleaner:
         rejected_frames = []
 
         # ── 1. Parse dates ────────────────────────────────────────────────
-        if cfg.parse_dates:
-            parsed = pd.to_datetime(df[dc], errors="coerce")
-            bad    = df[parsed.isna() & df[dc].notna()].copy()
-            if len(bad) > 0:
-                bad["_rejection_reason"] = _REASON_PARSE_DATE
-                rejected_frames.append(bad)
-                df = df[~(parsed.isna() & df[dc].notna())].copy()
-            df[dc] = pd.to_datetime(df[dc], errors="coerce")
-        else:
-            df[dc] = pd.to_datetime(df[dc], errors="coerce")
+        parsed = pd.to_datetime(df[dc], errors="coerce")
+        bad    = df[parsed.isna() & df[dc].notna()].copy()
+        if len(bad) > 0:
+            bad["_rejection_reason"] = _REASON_PARSE_DATE
+            rejected_frames.append(bad)
+            df = df[~(parsed.isna() & df[dc].notna())].copy()
+        df[dc] = pd.to_datetime(df[dc], errors="coerce")
 
         # ── 2. Normalize to date only ─────────────────────────────────────
-        if cfg.normalize_dates:
-            df[dc] = df[dc].dt.normalize()
+        df[dc] = df[dc].dt.normalize()
 
         # ── 3. Null entity ID ─────────────────────────────────────────────
         mask = df[ec].isna()
@@ -193,7 +189,7 @@ class EventsCleaner:
         self._n_surviving_before_consolidate = len(self._cleaned)
 
         # ── 7. Consolidate same-date records ──────────────────────────────
-        if cfg.consolidate is not None and len(self._cleaned) > 0:
+        if cfg.consolidate_config is not None and len(self._cleaned) > 0:
             self._cleaned = self._consolidate(self._cleaned)
 
         return Events._construct_from_cleaned(self._cleaned, self._semantics)
@@ -259,7 +255,7 @@ class EventsCleaner:
             f"{'Clean rows:':<42} {n_clean:>8,}"
             f"   ({round(100 * n_clean / n_total, 1)}%)"
         )
-        if self._config.consolidate is not None:
+        if self._config.consolidate_config is not None:
             print(f"  (clean rows are consolidated events)")
 
     def quality_report_df(self) -> pd.DataFrame:
@@ -310,7 +306,7 @@ class EventsCleaner:
         ec              = self._semantics.entity_id_col
         dc              = self._semantics.date_col
         also_defined_by = self._semantics.also_defined_by or []
-        consolidate_cfg = self._config.consolidate
+        consolidate_cfg = self._config.consolidate_config
         sem_descriptors = self._semantics.descriptor_cols or {}
 
         group_cols = [ec, dc] + [

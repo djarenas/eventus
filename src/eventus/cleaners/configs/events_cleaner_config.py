@@ -22,19 +22,25 @@ class EventsCleanerConfig(CleanerConfig):
     event row. I can be built from a YAML file and saved back
     to one. Every argument must be named.
 
+    The parent constructor checks for:
+      1) an input_date_format with a year, a month, and a day, if given,
+      2) a drop_duplicate_rows that is True or False,
+      3) date limits that are dates, with the floor before the ceiling,
+      4) a consolidate_config of the right class, if given.
+    This level's constructor checks for nothing else.
+
     Parameters
     ----------
-    normalize_dates : bool
-        Strip time components — keep dates only. Default True.
-
-    parse_dates : bool
-        Auto-parse date column from strings. Default True.
+    input_date_format : str | None
+        How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
+        year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
+        2010-01-31. Not used yet.
 
     drop_duplicate_rows : bool
         Remove rows identical across entity_id, date, and
         also_defined_by columns. Default True.
 
-    consolidate : EventConsolidateConfig | None
+    consolidate_config : EventConsolidateConfig | None
         Consolidate same-date records sharing the same entity and
         also_defined_by values into one event, aggregating
         descriptor columns according to declared rules.
@@ -48,13 +54,12 @@ class EventsCleanerConfig(CleanerConfig):
 
     Example YAML
     ------------
-    normalize_dates:     true
-    parse_dates:         true
+    input_date_format:   "%m/%d/%Y"
     drop_duplicate_rows: true
     date_floor:          "1920-01-01"
     date_ceiling:        "2030-01-01"
 
-    consolidate:
+    consolidate_config:
       descriptor_cols:
         triage_level:   unique
         wait_time_mins: median
@@ -62,21 +67,20 @@ class EventsCleanerConfig(CleanerConfig):
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleanerConfig
-    normalize_dates:     bool = True
-    parse_dates:         bool = True
-    drop_duplicate_rows: bool = True
-    date_floor:          str  = "1920-01-01"
-    date_ceiling:        str  = "2100-01-01"
+    input_date_format:   str | None                    = None
+    drop_duplicate_rows: bool                          = True
+    date_floor:          str                           = "1920-01-01"
+    date_ceiling:        str                           = "2100-01-01"
 
     # Populated at this level
-    consolidate:         EventConsolidateConfig | None = None
+    consolidate_config:  EventConsolidateConfig | None = None
 
     # The field that is a config itself
-    NESTED_CONFIGS = {"consolidate": EventConsolidateConfig}
+    NESTED_CONFIGS = {"consolidate_config": EventConsolidateConfig}
 
     def __post_init__(self) -> None:
-        # Parent constructor: rules that are on or off, date limits, and
-        # the type of the nested config
+        # Parent constructor: date format, date limits, duplicates, and
+        # the type of consolidate_config
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:

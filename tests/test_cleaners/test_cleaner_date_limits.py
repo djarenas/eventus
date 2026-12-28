@@ -21,7 +21,7 @@ def _clean_with_swap(start, end):
             "end": [end, "2022-02-05"],
         }
     )
-    config = eventus.EpisodesCleanerConfig(causality_check="swap")
+    config = eventus.EpisodesCleanerConfig(causality_errors="swap")
     cleaner = eventus.EpisodesCleaner(raw, sem, config)
     return cleaner, cleaner.clean()
 

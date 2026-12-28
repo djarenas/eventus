@@ -92,8 +92,8 @@ class EpisodesCleaner:
         self._n_input   = len(data)
 
         # Validate MergeConfig against semantics
-        if config.merge is not None:
-            config.merge.validate_against_semantics(
+        if config.merge_config is not None:
+            config.merge_config.validate_against_semantics(
                 also_defined_by = semantics.also_defined_by or [],
                 descriptor_cols = semantics.descriptor_cols or {},
             )
@@ -107,15 +107,15 @@ class EpisodesCleaner:
         Apply cleaning rules and return a validated Episodes object.
 
         Pipeline order:
-        1.  Parse dates             (if config.parse_dates)
-        2.  Normalize to date only  (if config.normalize_dates)
+        1.  Parse dates             (always)
+        2.  Normalize to date only  (always)
         3.  Reject null entity IDs
         4.  Coalesce missing dates  (if config.coalesce_dates)
             or reject null start/end
         5.  Reject rows outside date_floor / date_ceiling
         6.  Causality check         (reject or swap end < start)
         7.  Drop exact duplicates   (if config.drop_duplicates)
-        8.  Merge overlapping       (if config.merge is not None)
+        8.  Merge overlapping       (if config.merge_config is not None)
 
         Returns
         -------
@@ -135,26 +135,22 @@ class EpisodesCleaner:
         modified_frames = []
 
         # ── 1. Parse dates ────────────────────────────────────────────────
-        if cfg.parse_dates:
-            for col, reason in [(sc, _REASON_PARSE_START), (en, _REASON_PARSE_END)]:
-                if col in df.columns:
-                    parsed = pd.to_datetime(df[col], errors="coerce")
-                    bad    = df[parsed.isna() & df[col].notna()].copy()
-                    if len(bad) > 0:
-                        bad["_rejection_reason"] = reason
-                        rejected_frames.append(bad)
-                        df = df[~(parsed.isna() & df[col].notna())].copy()
-                    df[col] = pd.to_datetime(df[col], errors="coerce")
-        else:
-            for col in [sc, en]:
-                if col in df.columns:
-                    df[col] = pd.to_datetime(df[col], errors="coerce")
+        for col, reason in [
+            (sc, _REASON_PARSE_START), (en, _REASON_PARSE_END)
+        ]:
+            if col in df.columns:
+                parsed = pd.to_datetime(df[col], errors="coerce")
+                bad    = df[parsed.isna() & df[col].notna()].copy()
+                if len(bad) > 0:
+                    bad["_rejection_reason"] = reason
+                    rejected_frames.append(bad)
+                    df = df[~(parsed.isna() & df[col].notna())].copy()
+                df[col] = pd.to_datetime(df[col], errors="coerce")
 
         # ── 2. Normalize to date only ─────────────────────────────────────
-        if cfg.normalize_dates:
-            for col in [sc, en]:
-                if col in df.columns:
-                    df[col] = df[col].dt.normalize()
+        for col in [sc, en]:
+            if col in df.columns:
+                df[col] = df[col].dt.normalize()
 
         # ── 3. Null entity ID ─────────────────────────────────────────────
         mask = df[ec].isna()
@@ -221,7 +217,7 @@ class EpisodesCleaner:
         # ── 6. Causality check ────────────────────────────────────────────
         bad_causality = df[en] < df[sc]
         if bad_causality.any():
-            if cfg.causality_check == "swap":
+            if cfg.causality_errors == "swap":
                 # Step 5 ran before the swap, so recheck the limits here
                 too_early = bad_causality & (df[en] < floor)
                 too_late  = bad_causality & ~too_early & (df[sc] > ceiling)
@@ -277,9 +273,9 @@ class EpisodesCleaner:
         self._n_surviving_before_merge = len(self._cleaned)
 
         # ── 8. Merge overlapping ──────────────────────────────────────────
-        if cfg.merge is not None and len(self._cleaned) > 0:
+        if cfg.merge_config is not None and len(self._cleaned) > 0:
             self._cleaned = merge_overlapping_episodes(
-                self._cleaned, self._semantics, cfg.merge
+                self._cleaned, self._semantics, cfg.merge_config
             )
 
         return Episodes(self._cleaned, self._semantics)
@@ -353,9 +349,11 @@ class EpisodesCleaner:
                 })  
     
         # Optional merge info
-        if self._config.merge is not None:
+        if self._config.merge_config is not None:
             report["merge_info"] = {
-                "meaningful_gap_days":    self._config.merge.meaningful_gap_days,
+                "meaningful_gap_days":    (
+                    self._config.merge_config.meaningful_gap_days
+                ),
                 "clean_rows_after_merge": n_clean,
             }
     

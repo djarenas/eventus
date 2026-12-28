@@ -54,7 +54,7 @@ def good_change():
         "n_entities_out": 19,
         "n_rows_changed": 7,
         "reasons": {"end_before_start_swapped": 7},
-        "settings": {"causality_check": "swap"},
+        "settings": {"causality_errors": "swap"},
     }
 
 

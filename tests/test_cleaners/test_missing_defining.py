@@ -18,14 +18,16 @@ BLANK_PAIRS = [
 
 def _clean_stays(raw, semantics):
     config = eventus.EpisodesCleanerConfig(
-        merge=MergeConfig(meaningful_gap_days=1)
+        merge_config=MergeConfig(meaningful_gap_days=1)
     )
     cleaner = eventus.EpisodesCleaner(raw, semantics, config)
     return cleaner, cleaner.clean().data
 
 
 def _clean_visits(raw, semantics):
-    config = eventus.EventsCleanerConfig(consolidate=EventConsolidateConfig())
+    config = eventus.EventsCleanerConfig(
+        consolidate_config=EventConsolidateConfig()
+    )
     cleaner = eventus.EventsCleaner(raw, semantics, config)
     return cleaner, cleaner.clean().data
 

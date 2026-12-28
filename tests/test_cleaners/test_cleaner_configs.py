@@ -10,6 +10,9 @@ import yaml
 from eventus import EpisodesCleanerConfig, EventsCleanerConfig
 from eventus.cleaners.configs import EventConsolidateConfig, MergeConfig
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
+from eventus.cleaners.configs.intervals_cleaner_config import (
+    IntervalsCleanerConfig,
+)
 
 CHILDREN = [EpisodesCleanerConfig, EventsCleanerConfig]
 
@@ -19,14 +22,13 @@ date_limits = pytest.mark.parametrize("name", ["date_floor", "date_ceiling"])
 
 # Every rule, none of them the default
 EPISODES_YAML = """\
-normalize_dates: false
-parse_dates: false
+input_date_format: '%m/%d/%Y'
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
 coalesce_dates: true
-causality_check: swap
-merge:
+causality_errors: swap
+merge_config:
   meaningful_gap_days: 1
   descriptor_cols:
     icd10_condition: unique
@@ -34,12 +36,11 @@ merge:
 """
 
 EVENTS_YAML = """\
-normalize_dates: false
-parse_dates: false
+input_date_format: '%m/%d/%Y'
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
-consolidate:
+consolidate_config:
   descriptor_cols:
     triage_level: unique
 """
@@ -62,7 +63,7 @@ def _fails(error_type, cls, **arguments) -> str:
     return message
 
 
-# ── The parent ────────────────────────────────────────────────────────────
+# ── The parents ───────────────────────────────────────────────────────────
 
 
 def test_parent_cannot_be_created():
@@ -72,20 +73,50 @@ def test_parent_cannot_be_created():
         assert cls.__name__ in str(error.value)
 
 
-@all_classes
-def test_children_repeat_the_inherited_fields_as_they_are(cls):
+def test_interval_parent_cannot_be_created():
+    with pytest.raises(TypeError) as error:
+        IntervalsCleanerConfig()
+    message = str(error.value)
+    assert message.startswith("[IntervalsCleanerConfig] Error: ")
+    assert "EpisodesCleanerConfig" in message
+    assert "EventsCleanerConfig" not in message
+
+
+@pytest.mark.parametrize(
+    "parent, cls",
+    [
+        (CleanerConfig, IntervalsCleanerConfig),
+        (CleanerConfig, EpisodesCleanerConfig),
+        (CleanerConfig, EventsCleanerConfig),
+        (IntervalsCleanerConfig, EpisodesCleanerConfig),
+    ],
+)
+def test_children_repeat_the_inherited_fields_as_they_are(parent, cls):
     """Children restate them for the reader; they must not drift apart."""
+    assert issubclass(cls, parent)
     restated = {f.name: (f.type, f.default) for f in fields(cls)}
-    for f in fields(CleanerConfig):
+    for f in fields(parent):
         assert f.name in cls.__annotations__
         assert restated[f.name] == (f.type, f.default)
 
 
+def test_events_have_no_rules_about_a_start_and_an_end():
+    assert not issubclass(EventsCleanerConfig, IntervalsCleanerConfig)
+    for name in ("coalesce_dates", "causality_errors"):
+        with pytest.raises(TypeError, match=name):
+            EventsCleanerConfig(**{name: "reject"})
+
+
 @all_classes
 def test_errors_from_the_parent_name_both_classes(cls):
-    message = _fails(TypeError, cls, parse_dates="yes")
+    message = _fails(TypeError, cls, drop_duplicate_rows="yes")
+    between = (
+        "[IntervalsCleanerConfig] Error: "
+        if issubclass(cls, IntervalsCleanerConfig)
+        else ""
+    )
     assert message.startswith(
-        f"[{cls.__name__}] Error: [CleanerConfig] Error: "
+        f"[{cls.__name__}] Error: {between}[CleanerConfig] Error: "
     )
 
 
@@ -94,8 +125,7 @@ def test_errors_from_the_parent_name_both_classes(cls):
 
 def test_defaults():
     shared = {
-        "normalize_dates": True,
-        "parse_dates": True,
+        "input_date_format": None,
         "drop_duplicate_rows": True,
         "date_floor": "1920-01-01",
         "date_ceiling": "2100-01-01",
@@ -104,10 +134,10 @@ def test_defaults():
     assert EpisodesCleanerConfig().convert_to_dict() == {
         **shared,
         "coalesce_dates": False,
-        "causality_check": "reject",
+        "causality_errors": "reject",
     }
-    assert EventsCleanerConfig().consolidate is None
-    assert EpisodesCleanerConfig().merge is None
+    assert EventsCleanerConfig().consolidate_config is None
+    assert EpisodesCleanerConfig().merge_config is None
 
 
 @all_classes
@@ -122,9 +152,7 @@ def test_arguments_must_be_named(cls):
         *[
             (cls, name)
             for cls in CHILDREN
-            for name in (
-                "normalize_dates", "parse_dates", "drop_duplicate_rows"
-            )
+            for name in ("drop_duplicate_rows",)
         ],
         (EpisodesCleanerConfig, "coalesce_dates"),
     ],
@@ -133,6 +161,42 @@ def test_arguments_must_be_named(cls):
 def test_what_is_on_or_off_must_be_true_or_false(cls, name, bad):
     message = _fails(TypeError, cls, **{name: bad})
     assert f"'{name}' must be True or False" in message
+
+
+# ── The date format of the raw data ───────────────────────────────────────
+
+
+@all_classes
+@pytest.mark.parametrize(
+    "good",
+    [
+        "%m/%d/%Y",
+        "%d.%m.%y",
+        "%Y%m%d",
+        "%d-%b-%Y",
+        "%Y-%j",
+        "%m/%d/%Y %H:%M",
+    ],
+)
+def test_date_formats_with_a_year_a_month_and_a_day(cls, good):
+    assert cls(input_date_format=good).input_date_format == good
+
+
+@all_classes
+@pytest.mark.parametrize(
+    "bad", ["%m/%d", "%Y-%m", "%Y", "%d/%Y", "%H:%M", "%Q", "hello", ""]
+)
+def test_other_date_formats_cannot_be_read(cls, bad):
+    message = _fails(ValueError, cls, input_date_format=bad)
+    assert "must have a year, a month, and a day" in message
+    assert message.endswith(f"got {bad!r}")
+
+
+@all_classes
+@pytest.mark.parametrize("bad", [5, True, ["%m/%d/%Y"]])
+def test_date_format_must_be_text(cls, bad):
+    message = _fails(TypeError, cls, input_date_format=bad)
+    assert "'input_date_format' must be text such as '%m/%d/%Y'" in message
 
 
 # ── Date limits ───────────────────────────────────────────────────────────
@@ -206,22 +270,22 @@ def test_a_date_without_quotes_is_kept_as_text(cls, tmp_path):
 
 
 @pytest.mark.parametrize("good", ["reject", "swap"])
-def test_valid_causality_checks(good):
-    config = EpisodesCleanerConfig(causality_check=good)
-    assert config.causality_check == good
+def test_valid_causality_errors(good):
+    config = EpisodesCleanerConfig(causality_errors=good)
+    assert config.causality_errors == good
 
 
 @pytest.mark.parametrize("bad", ["Reject", "drop", "", None])
-def test_other_causality_checks_are_not_valid(bad):
-    message = _fails(ValueError, EpisodesCleanerConfig, causality_check=bad)
+def test_nothing_else_can_be_done_with_causality_errors(bad):
+    message = _fails(ValueError, EpisodesCleanerConfig, causality_errors=bad)
     assert "must be one of ['reject', 'swap']" in message
 
 
 @pytest.mark.parametrize(
     "cls, name, expected",
     [
-        (EpisodesCleanerConfig, "merge", "MergeConfig"),
-        (EventsCleanerConfig, "consolidate", "EventConsolidateConfig"),
+        (EpisodesCleanerConfig, "merge_config", "MergeConfig"),
+        (EventsCleanerConfig, "consolidate_config", "EventConsolidateConfig"),
     ],
 )
 @pytest.mark.parametrize("bad", [{"descriptor_cols": {}}, 1, True])
@@ -236,16 +300,16 @@ def test_nested_configs_must_be_of_their_class(cls, name, expected, bad):
 def test_build_episodes_config_from_dict():
     config = EpisodesCleanerConfig.build_from_dict(
         {
-            "causality_check": "swap",
-            "merge": {
+            "causality_errors": "swap",
+            "merge_config": {
                 "meaningful_gap_days": 1,
                 "descriptor_cols": {"icd10_condition": "unique"},
             },
         }
     )
     assert config == EpisodesCleanerConfig(
-        causality_check="swap",
-        merge=MergeConfig(
+        causality_errors="swap",
+        merge_config=MergeConfig(
             meaningful_gap_days=1,
             descriptor_cols={"icd10_condition": "unique"},
         ),
@@ -254,10 +318,10 @@ def test_build_episodes_config_from_dict():
 
 def test_build_events_config_from_dict():
     config = EventsCleanerConfig.build_from_dict(
-        {"consolidate": {"descriptor_cols": {"triage_level": "unique"}}}
+        {"consolidate_config": {"descriptor_cols": {"triage_level": "unique"}}}
     )
     assert config == EventsCleanerConfig(
-        consolidate=EventConsolidateConfig(
+        consolidate_config=EventConsolidateConfig(
             descriptor_cols={"triage_level": "unique"}
         )
     )
@@ -265,16 +329,16 @@ def test_build_events_config_from_dict():
 
 @pytest.mark.parametrize("empty", [None, {}])
 def test_an_empty_nested_config_means_none(empty):
-    config = EpisodesCleanerConfig.build_from_dict({"merge": empty})
-    assert config.merge is None
-    config = EventsCleanerConfig.build_from_dict({"consolidate": empty})
-    assert config.consolidate is None
+    config = EpisodesCleanerConfig.build_from_dict({"merge_config": empty})
+    assert config.merge_config is None
+    config = EventsCleanerConfig.build_from_dict({"consolidate_config": empty})
+    assert config.consolidate_config is None
 
 
 def test_build_from_dict_does_not_change_the_dictionary():
-    data_dict = {"merge": {"meaningful_gap_days": 1}}
+    data_dict = {"merge_config": {"meaningful_gap_days": 1}}
     EpisodesCleanerConfig.build_from_dict(data_dict)
-    assert data_dict == {"merge": {"meaningful_gap_days": 1}}
+    assert data_dict == {"merge_config": {"meaningful_gap_days": 1}}
 
 
 @all_classes
@@ -312,7 +376,7 @@ def test_yaml_round_trip(cls, text, tmp_path):
 
 def test_errors_name_the_file_and_every_class(tmp_path):
     path = tmp_path / "config.yaml"
-    path.write_text("merge:\n  descriptor_cols: {}\n")
+    path.write_text("merge_config:\n  descriptor_cols: {}\n")
     with pytest.raises(ValueError) as error:
         EpisodesCleanerConfig.build_from_yaml(path)
     message = str(error.value)
@@ -325,9 +389,10 @@ def test_a_config_keeps_its_own_dictionary():
     merge = MergeConfig(
         meaningful_gap_days=1, descriptor_cols={"dx": "unique"}
     )
-    config = EpisodesCleanerConfig(merge=merge)
-    config.convert_to_dict()["merge"]["descriptor_cols"]["dx"] = "sequence"
-    assert config.merge.descriptor_cols == {"dx": "unique"}
+    config = EpisodesCleanerConfig(merge_config=merge)
+    as_dict = config.convert_to_dict()
+    as_dict["merge_config"]["descriptor_cols"]["dx"] = "sequence"
+    assert config.merge_config.descriptor_cols == {"dx": "unique"}
 
     consolidate = EventConsolidateConfig(descriptor_cols={"dx": "unique"})
     consolidate.convert_to_dict()["descriptor_cols"]["dx"] = "sequence"
@@ -338,17 +403,18 @@ def test_a_config_keeps_its_own_dictionary():
 
 
 def test_repr_of_episodes_config():
-    config = EpisodesCleanerConfig(merge=MergeConfig(meaningful_gap_days=1))
+    config = EpisodesCleanerConfig(
+        merge_config=MergeConfig(meaningful_gap_days=1)
+    )
     assert repr(config) == (
         "EpisodesCleanerConfig(\n"
-        "  normalize_dates     : True\n"
-        "  parse_dates         : True\n"
+        "  input_date_format   : None\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
         "  coalesce_dates      : False\n"
-        "  causality_check     : 'reject'\n"
-        "  merge               : MergeConfig(\n"
+        "  causality_errors    : 'reject'\n"
+        "  merge_config        : MergeConfig(\n"
         "    meaningful_gap_days : 1\n"
         "    descriptor_cols     : {}\n"
         "  )\n"
@@ -359,11 +425,10 @@ def test_repr_of_episodes_config():
 def test_repr_of_events_config():
     assert repr(EventsCleanerConfig()) == (
         "EventsCleanerConfig(\n"
-        "  normalize_dates     : True\n"
-        "  parse_dates         : True\n"
+        "  input_date_format   : None\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
-        "  consolidate         : None\n"
+        "  consolidate_config  : None\n"
         ")"
     )

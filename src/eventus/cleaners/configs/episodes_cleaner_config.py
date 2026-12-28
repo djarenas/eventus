@@ -7,44 +7,52 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
+from eventus.cleaners.configs.intervals_cleaner_config import (
+    IntervalsCleanerConfig,
+)
 from eventus.cleaners.configs.merge_config import MergeConfig
 
 _ERROR_PREFIX = "[EpisodesCleanerConfig] Error"
-_VALID_CAUSALITY = {"reject", "swap"}
 
 
 @dataclass(kw_only=True)
-class EpisodesCleanerConfig(CleanerConfig):
+class EpisodesCleanerConfig(IntervalsCleanerConfig):
     """
     I am a reproducible set of rules for what counts as a valid episode
     row. I can be built from a YAML file and saved back to one.
     Every argument must be named.
 
+    The parent constructors check for:
+      1) an input_date_format with a year, a month, and a day, if given,
+      2) a drop_duplicate_rows that is True or False,
+      3) date limits that are dates, with the floor before the ceiling,
+      4) a merge_config of the right class, if given,
+      5) a coalesce_dates that is True or False,
+      6) a causality_errors that is 'reject' or 'swap'.
+    This level's constructor checks for nothing else.
+
     Parameters
     ----------
-    normalize_dates : bool
-        Strip time components from date columns — keep dates only.
-        Default True.
+    input_date_format : str | None
+        How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
+        year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
+        2010-01-31. Not used yet.
 
     coalesce_dates : bool
         If a row is missing start OR end (but not both), fill the missing
         value from the other. If False (default), rows missing either
         date are rejected. Either way recorded in the quality report.
 
-    causality_check : str
+    causality_errors : str
         What to do when end date is before start date.
         "reject" (default) — reject the row.
         "swap"             — swap start and end dates and keep the row.
-
-    parse_dates : bool
-        Auto-parse date columns from strings. Default True.
 
     drop_duplicate_rows : bool
         Remove rows identical across entity_id, start, and end.
         Default True.
 
-    merge : MergeConfig | None
+    merge_config : MergeConfig | None
         Merge overlapping or adjacent intervals after all other cleaning.
         None (default) — no merging.
         MergeConfig    — merge with the declared rules.
@@ -57,15 +65,14 @@ class EpisodesCleanerConfig(CleanerConfig):
 
     Example YAML
     ------------
-    normalize_dates:     true
+    input_date_format:   "%m/%d/%Y"
     coalesce_dates:      false
-    causality_check:     reject
-    parse_dates:         true
+    causality_errors:    reject
     drop_duplicate_rows: true
     date_floor:          "1920-01-01"
     date_ceiling:        "2100-01-01"
 
-    merge:
+    merge_config:
       meaningful_gap_days: 1
       descriptor_cols:
         icd10_condition:  unique
@@ -74,41 +81,29 @@ class EpisodesCleanerConfig(CleanerConfig):
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleanerConfig
-    normalize_dates:     bool = True
-    parse_dates:         bool = True
-    drop_duplicate_rows: bool = True
-    date_floor:          str  = "1920-01-01"
-    date_ceiling:        str  = "2100-01-01"
+    input_date_format:   str | None         = None
+    drop_duplicate_rows: bool               = True
+    date_floor:          str                = "1920-01-01"
+    date_ceiling:        str                = "2100-01-01"
+
+    # Inherited from IntervalsCleanerConfig
+    coalesce_dates:      bool               = False
+    causality_errors:    str                = "reject"
 
     # Populated at this level
-    coalesce_dates:      bool               = False
-    causality_check:     str                = "reject"
-    merge:               MergeConfig | None = None
+    merge_config:        MergeConfig | None = None
 
     # The field that is a config itself
-    NESTED_CONFIGS = {"merge": MergeConfig}
+    NESTED_CONFIGS = {"merge_config": MergeConfig}
 
     def __post_init__(self) -> None:
-        # Parent constructor: rules that are on or off, date limits, and
-        # the type of the nested config
+        # Parent constructor: date format, date limits, duplicates, missing
+        # dates, causality, and the type of merge_config
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
-        # filling in a missing date is on or off
-        if not isinstance(self.coalesce_dates, bool):
-            raise TypeError(
-                f"{_ERROR_PREFIX}: 'coalesce_dates' must be True or False, "
-                f"got {type(self.coalesce_dates).__name__} "
-                f"{self.coalesce_dates!r}"
-            )
-        # the causality check is one of the valid ones
-        if self.causality_check not in _VALID_CAUSALITY:
-            raise ValueError(
-                f"{_ERROR_PREFIX}: causality_check must be one of "
-                f"{sorted(_VALID_CAUSALITY)}, got {self.causality_check!r}"
-            )
 
     # ── Printing ──────────────────────────────────────────────────────────
 

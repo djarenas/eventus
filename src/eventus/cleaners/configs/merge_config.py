@@ -12,7 +12,7 @@ the gap threshold and how to aggregate descriptor columns.
 
 Example YAML (nested inside EpisodesCleanerConfig):
 
-    merge:
+    merge_config:
       meaningful_gap_days: 1
       descriptor_cols:
         icd10_condition:  unique

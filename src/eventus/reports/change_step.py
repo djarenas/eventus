@@ -45,7 +45,7 @@ class ChangeStep(CleaningStep):
 
     settings : dict[str, Any]
         The settings of the cleaner behind this step, e.g.
-        {'causality_check': 'swap'}.
+        {'causality_errors': 'swap'}.
 
     Examples
     --------
