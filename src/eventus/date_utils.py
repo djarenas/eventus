@@ -1,7 +1,12 @@
 """
 date_utils.py
-Reads dates, so that every part of eventus gets the same thing: real
-dates, rounded down to the time_resolution of the semantics.
+Methods to read dates, so that it remains consistent across eventus.
+
+read_raw_dates() is for the cleaners. It only reads, so that the cleaner can
+record which dates were finer or coarser than the time_resolution.
+
+read_dates() is for the data objects. It gives real dates, rounded down to
+the time_resolution of the semantics.
 """
 from __future__ import annotations
 
@@ -11,25 +16,134 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from eventus.contracts import DATE_FORMATS
+import eventus.contracts as contracts
 
 # Ends in Z, +05:00, or -0500, after a time
 _TIME_ZONE = r"\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$"
+
+
+def read_raw_dates(
+    column:            pd.Series,
+    error_prefix:      str,
+    input_date_format: str | None = None,
+    hint:              str = "",
+) -> pd.DataFrame:
+    """
+    Turn a column into real dates, with a second column for how precisely
+    each one was written.
+
+    Nothing is rounded. What is blank or cannot be read becomes NaT in
+    dates, and None in written_as.
+
+    Parameters
+    ----------
+    column : pd.Series
+        Text, real dates, or a mix of both.
+
+    error_prefix : str
+        Start of every error, naming the class that called.
+
+    input_date_format : str | None
+        How the original data writes its dates, e.g. '%m/%d/%Y'. If
+        given, it is the only format that is read, and numbers such as
+        20220131 are allowed. If None, text can be written in any of the
+        DATE_FORMATS.
+
+    hint : str
+        How to fix a column that has numbers. The end of that error.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row for each value of the column, with the same index:
+
+        - dates: the real date, or NaT.
+        - written_as: 'day', 'hour', 'minute', or 'second', or None if
+          there is no date. A real date with a time is always 'second',
+          because midnight looks the same as a time that was never given.
+
+    Raises
+    ------
+    TypeError
+        If the column has numbers, or anything else that is not a date.
+    ValueError
+        If a date has a time zone.
+    """
+    if isinstance(column.dtype, pd.DatetimeTZDtype):
+        _raise_time_zone(column.name, column.dropna().iloc[:1], error_prefix)
+
+    raw = pd.DataFrame(
+        {
+            "dates":      pd.Series(pd.NaT, column.index, "datetime64[us]"),
+            "written_as": pd.Series(None, column.index, object),
+        }
+    )
+    if pd.api.types.is_datetime64_dtype(column):
+        raw["dates"] = column
+        raw.loc[column.notna().to_numpy(), "written_as"] = "second"
+        return raw
+
+    values  = column.astype(object)
+    given   = column.notna().to_numpy()
+    is_text = values.map(lambda v: isinstance(v, str)).to_numpy(dtype=bool)
+    is_date = given & values.map(
+        lambda v: isinstance(v, (datetime.date, np.datetime64))
+    ).to_numpy(dtype=bool)
+    other   = given & ~is_text & ~is_date
+
+    if is_date.any():
+        real  = [pd.Timestamp(v) for v in values[is_date]]
+        zoned = [v for v in real if v.tzinfo is not None]
+        if zoned:
+            _raise_time_zone(column.name, zoned, error_prefix)
+        raw.loc[is_date, "dates"] = np.array(real, dtype="datetime64[us]")
+        raw.loc[is_date, "written_as"] = [
+            "second" if isinstance(v, (datetime.datetime, np.datetime64))
+            else "day"
+            for v in values[is_date]
+        ]
+
+    if input_date_format is not None:
+        rest  = is_text | other
+        dates = pd.to_datetime(
+            values[rest].map(_as_text),
+            format=input_date_format,
+            errors="coerce"
+        )
+        raw.loc[rest, "dates"] = dates.to_numpy()
+        raw.loc[rest, "written_as"] = np.where(
+            dates.notna(), _find_resolution(input_date_format), None
+        )
+    else:
+        if other.any():
+            _raise_not_a_date(
+                column.name, values[other].iloc[0], error_prefix, hint
+            )
+        text  = values[is_text].astype(str).str.strip()
+        zoned = text[text.str.contains(_TIME_ZONE, regex=True)]
+        if not zoned.empty:
+            _raise_time_zone(column.name, zoned, error_prefix)
+        read = _read_text(text)
+        raw.loc[is_text, "dates"]      = read["dates"].to_numpy()
+        raw.loc[is_text, "written_as"] = read["written_as"].to_numpy()
+
+    return raw
 
 
 def read_dates(
     column:          pd.Series,
     time_resolution: str,
     error_prefix:    str,
-    date_format:     str | None = None,
     stacklevel:      int = 4,
 ) -> pd.Series:
     """
     Turn a column into real dates, rounded down to time_resolution.
 
-    Text must be written as in DATE_FORMATS. Text that is finer than
-    time_resolution is rounded down, with a warning. Text that is blank,
-    cannot be read, or is not fine enough becomes missing (NaT).
+    Text must be written as one of the options in contracts.DATE_FORMATS.
+
+    Text that is finer than time_resolution is rounded down, with a
+    warning. Text that is blank, cannot be read, or is not fine enough
+    becomes missing (NaT).
 
     Parameters
     ----------
@@ -42,11 +156,6 @@ def read_dates(
     error_prefix : str
         Start of every error, naming the class that called.
 
-    date_format : str | None
-        How the original data writes its dates, e.g. '%m/%d/%Y'. If
-        given, it is the only format that is read, and numbers such as
-        20220131 are allowed.
-
     stacklevel : int
         How far up the line to blame in a warning is. 4 is the line that
         created the object that called. Add 1 for each class in between.
@@ -58,51 +167,29 @@ def read_dates(
     ValueError
         If a date has a time zone.
     """
-    if isinstance(column.dtype, pd.DatetimeTZDtype):
-        _raise_time_zone(column.name, column.dropna().iloc[:1], error_prefix)
-    if pd.api.types.is_datetime64_dtype(column):
-        return _round_down_and_warn(
-            column, time_resolution, error_prefix, stacklevel
-        )
-
-    values  = column.astype(object)
-    given   = column.notna().to_numpy()
-    is_text = values.map(lambda v: isinstance(v, str)).to_numpy(dtype=bool)
-    is_date = given & values.map(
-        lambda v: isinstance(v, (datetime.date, np.datetime64))
-    ).to_numpy(dtype=bool)
-    other   = given & ~is_text & ~is_date
-
-    dates = pd.Series(
-        pd.NaT, index=column.index, name=column.name, dtype="datetime64[us]"
+    example = datetime.datetime(2022, 1, 31, 10, 45, 30)
+    written = example.strftime(contracts.DATE_FORMATS[time_resolution])
+    raw     = read_raw_dates(
+        column, error_prefix, hint=f"Write them like '{written}'"
     )
-    if is_date.any():
-        real  = [pd.Timestamp(v) for v in values[is_date]]
-        zoned = [v for v in real if v.tzinfo is not None]
-        if zoned:
-            _raise_time_zone(column.name, zoned, error_prefix)
-        dates[is_date] = np.array(real, dtype="datetime64[us]")
-
-    if date_format is not None:
-        rest = is_text | other
-        dates[rest] = pd.to_datetime(
-            values[rest].map(_as_text), format=date_format, errors="coerce"
-        ).to_numpy()
-    else:
-        if other.any():
-            _raise_not_a_date(
-                column.name, values[other].iloc[0], time_resolution,
-                error_prefix,
-            )
-        text  = values[is_text].astype(str).str.strip()
-        zoned = text[text.str.contains(_TIME_ZONE, regex=True)]
-        if not zoned.empty:
-            _raise_time_zone(column.name, zoned, error_prefix)
-        dates[is_text] = _read_text(text, time_resolution).to_numpy()
-
+    # only text: a real date without a time is midnight
+    is_text = column.map(lambda v: isinstance(v, str)).to_numpy(dtype=bool)
+    coarser = find_coarser(raw["written_as"], time_resolution).to_numpy()
+    dates   = raw["dates"].mask(is_text & coarser).rename(column.name)
     return _round_down_and_warn(
         dates, time_resolution, error_prefix, stacklevel
     )
+
+
+def find_coarser(written_as: pd.Series, time_resolution: str) -> pd.Series:
+    """
+    Find the dates that were written coarser than time_resolution.
+
+    written_as comes from read_raw_dates(). Dates that are missing are
+    not coarser.
+    """
+    resolutions = list(contracts.DATE_FORMATS)  # coarsest first
+    return written_as.isin(resolutions[:resolutions.index(time_resolution)])
 
 
 def round_down_to_resolution(
@@ -127,22 +214,37 @@ def _as_text(value) -> str:
     return str(value).strip()
 
 
-def _read_text(text: pd.Series, time_resolution: str) -> pd.Series:
-    """Read text written at time_resolution or finer. The rest is NaT."""
+def _read_text(text: pd.Series) -> pd.DataFrame:
+    """Read text written in any of the DATE_FORMATS. The rest is missing."""
     # 2022-01-31T10:45 is the same as 2022-01-31 10:45
-    text  = text.str.replace(r"(\d)T(\d)", r"\1 \2", regex=True)
-    start = list(DATE_FORMATS).index(time_resolution)
-    fine_enough = [
-        *list(DATE_FORMATS.values())[start:],
-        DATE_FORMATS["second"] + ".%f",  # parts of a second
+    text = text.str.replace(r"(\d)T(\d)", r"\1 \2", regex=True)
+    # finest first, so 10:00 is written to the minute, not to the hour
+    formats = [
+        # parts of a second, such as 10:45:30.5
+        ("second", contracts.DATE_FORMATS["second"] + ".%f"),
+        *reversed(contracts.DATE_FORMATS.items()),
     ]
-    dates = pd.Series(pd.NaT, index=text.index, dtype="datetime64[us]")
-    for date_format in fine_enough:
-        unread = dates.isna().to_numpy()
+    dates      = pd.Series(pd.NaT, index=text.index, dtype="datetime64[us]")
+    written_as = pd.Series(None, index=text.index, dtype=object)
+    for resolution, date_format in formats:
+        unread        = dates.isna().to_numpy()
         dates[unread] = pd.to_datetime(
             text[unread], format=date_format, errors="coerce"
         ).to_numpy()
-    return dates
+        written_as[unread & dates.notna().to_numpy()] = resolution
+    return pd.DataFrame({"dates": dates, "written_as": written_as})
+
+
+def _find_resolution(date_format: str) -> str:
+    """Find the finest part of a date that date_format writes."""
+    sample = datetime.datetime(2001, 11, 22, 10, 33, 44)
+    read   = datetime.datetime.strptime(
+        sample.strftime(date_format), date_format
+    )
+    for part in ("second", "minute", "hour"):
+        if getattr(read, part) == getattr(sample, part):
+            return part
+    return "day"
 
 
 def _round_down_and_warn(
@@ -162,16 +264,13 @@ def _round_down_and_warn(
     return rounded
 
 
-def _raise_not_a_date(
-    name, value, time_resolution: str, error_prefix: str
-) -> None:
+def _raise_not_a_date(name, value, error_prefix: str, hint: str) -> None:
     """Raise because a value is a number, or not a date at all."""
-    example = datetime.datetime(2022, 1, 31, 10, 45, 30)
-    raise TypeError(
+    message = (
         f"{error_prefix}: '{name}' must have dates, got "
-        f"{type(value).__name__} {value!r}. "
-        f"Write them like '{example.strftime(DATE_FORMATS[time_resolution])}'"
+        f"{type(value).__name__} {value!r}. {hint}"
     )
+    raise TypeError(message.strip())
 
 
 def _raise_time_zone(name, dates, error_prefix: str) -> None:

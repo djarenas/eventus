@@ -8,7 +8,12 @@ import pandas as pd
 import pytest
 
 from eventus.contracts import DATE_FORMATS
-from eventus.date_utils import read_dates, round_down_to_resolution
+from eventus.date_utils import (
+    find_coarser,
+    read_dates,
+    read_raw_dates,
+    round_down_to_resolution
+)
 
 PREFIX = "[Events] Error"
 EVERY_PART = "2022-01-31 10:45:30"
@@ -24,9 +29,20 @@ ROUNDED = {
 every_resolution = pytest.mark.parametrize("resolution", list(DATE_FORMATS))
 
 
-def _read(values, resolution="day", **options):
+def _read(values, resolution="day"):
     column = pd.Series(values, name="visit_date")
-    return read_dates(column, resolution, PREFIX, **options)
+    return read_dates(column, resolution, PREFIX)
+
+
+def _read_raw(values, **options):
+    """Read, and return the dates as text and how they were written."""
+    column = pd.Series(values, name="visit_date")
+    raw    = read_raw_dates(column, PREFIX, **options)
+    return _as_text(raw["dates"]), _none_if_missing(raw["written_as"])
+
+
+def _none_if_missing(values):
+    return [None if pd.isna(v) else v for v in values]
 
 
 def _as_text(dates):
@@ -127,6 +143,11 @@ def test_text_that_is_not_fine_enough_is_missing(resolution, text):
     assert _read([text], resolution).isna().all()
 
 
+def test_a_real_date_without_a_time_is_midnight():
+    dates = _read([datetime.date(2022, 1, 31)], "hour")
+    assert _as_text(dates) == ["2022-01-31 00:00:00"]
+
+
 # ── What cannot be read ───────────────────────────────────────────────────
 
 
@@ -160,6 +181,84 @@ def test_time_zones_are_refused(values):
         _read(values)
 
 
+# ── Reading only, for the cleaners ────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "value, date, written_as",
+    [
+        ("2022-01-31", "2022-01-31 00:00:00", "day"),
+        ("2022-01-31 10:45", "2022-01-31 10:45:00", "minute"),
+        # on the hour, but the minutes were given
+        ("2022-01-31 10:00", "2022-01-31 10:00:00", "minute"),
+        ("2022-01-31T10:45:30", "2022-01-31 10:45:30", "second"),
+        # midnight, but the time was given
+        ("2022-01-31 00:00:00", "2022-01-31 00:00:00", "second"),
+        ("2022-01-31 10:45:30.5", "2022-01-31 10:45:30.500000", "second"),
+        (datetime.date(2022, 1, 31), "2022-01-31 00:00:00", "day"),
+        (pd.Timestamp("2022-01-31"), "2022-01-31 00:00:00", "second"),
+        ("hello", None, None),
+        ("", None, None),
+        (None, None, None),
+    ],
+)
+def test_read_raw_dates(value, date, written_as, recwarn):
+    # next to a date that is always read, so the columns are mixed
+    dates, written = _read_raw([value, "2022-02-01"])
+    assert dates == [date, "2022-02-01 00:00:00"]
+    assert written == [written_as, "day"]
+    # nothing is rounded, so there is nothing to warn about
+    assert len(recwarn) == 0
+
+
+def test_a_column_of_real_dates_is_always_written_to_the_second():
+    column = pd.to_datetime(["2022-01-31", None])
+    assert _read_raw(column) == (
+        ["2022-01-31 00:00:00", None], ["second", None]
+    )
+
+
+def test_raw_index_is_kept_and_the_column_is_not_changed():
+    column = pd.Series(["2022-01-31", "hello"], index=[7, 3])
+    raw    = read_raw_dates(column, PREFIX)
+    assert raw.index.tolist() == [7, 3]
+    assert raw.columns.tolist() == ["dates", "written_as"]
+    assert column.tolist() == ["2022-01-31", "hello"]
+
+
+@pytest.mark.parametrize("values", [[], [None, None]])
+def test_nothing_raw_to_read(values):
+    assert _read_raw(values) == ([None] * len(values), [None] * len(values))
+
+
+def test_numbers_need_a_format_and_the_hint_says_so():
+    with pytest.raises(TypeError) as error:
+        _read_raw([20220131], hint="Give their format.")
+    assert str(error.value) == (
+        f"{PREFIX}: 'visit_date' must have dates, got int 20220131. "
+        f"Give their format."
+    )
+
+
+def test_raw_time_zones_are_refused():
+    with pytest.raises(ValueError, match="'visit_date' has dates with a time"):
+        _read_raw(["2022-01-31 10:45Z"])
+
+
+@pytest.mark.parametrize(
+    "resolution, expected",
+    [
+        ("day", [False, False, False, False, False]),
+        ("hour", [True, False, False, False, False]),
+        ("minute", [True, True, False, False, False]),
+        ("second", [True, True, True, False, False]),
+    ],
+)
+def test_find_coarser(resolution, expected):
+    written_as = pd.Series(["day", "hour", "minute", "second", None])
+    assert find_coarser(written_as, resolution).tolist() == expected
+
+
 # ── Original format given ─────────────────────────────────────────────────
 
 
@@ -175,10 +274,29 @@ def test_time_zones_are_refused(values):
     ],
 )
 def test_original_format(date_format, value):
-    dates = _read([value, None], date_format=date_format)
-    assert _as_text(dates) == ["2022-01-02 00:00:00", None]
+    dates, written = _read_raw([value, None], input_date_format=date_format)
+    assert dates == ["2022-01-02 00:00:00", None]
+    assert written == ["day", None]
 
 
 def test_original_format_is_the_only_one_read():
-    dates = _read(["01/31/2022", "2022-01-31"], date_format="%m/%d/%Y")
-    assert _as_text(dates) == ["2022-01-31 00:00:00", None]
+    dates, written = _read_raw(
+        ["01/31/2022", "2022-01-31"], input_date_format="%m/%d/%Y"
+    )
+    assert dates == ["2022-01-31 00:00:00", None]
+    assert written == ["day", None]
+
+
+@pytest.mark.parametrize(
+    "date_format, value, written_as",
+    [
+        ("%m/%d/%Y %H", "01/31/2022 10", "hour"),
+        ("%m/%d/%Y %I %p", "01/31/2022 10 AM", "hour"),
+        ("%m/%d/%Y %H:%M", "01/31/2022 10:00", "minute"),
+        ("%m/%d/%Y %H:%M:%S", "01/31/2022 10:00:00", "second"),
+    ],
+)
+def test_original_format_with_a_time(date_format, value, written_as):
+    dates, written = _read_raw([value], input_date_format=date_format)
+    assert dates == ["2022-01-31 10:00:00"]
+    assert written == [written_as]
