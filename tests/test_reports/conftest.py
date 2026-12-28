@@ -59,6 +59,34 @@ def good_change():
 
 
 @pytest.fixture
+def good_events_merge():
+    """The same 15 rows as good_merge, for events."""
+    return {
+        "name": "same_date",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "reasons": {"same_date": 15},
+    }
+
+
+@pytest.fixture
+def good_events_change():
+    """The same 7 rows as good_change, for events."""
+    return {
+        "name": "finer_than_resolution",
+        "n_rows_in": 80,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "n_rows_changed": 7,
+        "reasons": {"rounded_down": 7},
+        "settings": {"time_resolution": "day"},
+    }
+
+
+@pytest.fixture
 def episode_semantics():
     return eventus.EpisodeSemantics(
         identity="hospital_stay",

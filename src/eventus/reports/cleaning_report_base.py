@@ -1,6 +1,6 @@
 """
 cleaning_report_base.py
-CleaningReport — the parent of EpisodesCleaningReport and
+CleaningReport — the parent of IntervalsCleaningReport and
 EventsCleaningReport.
 """
 from __future__ import annotations
@@ -13,13 +13,14 @@ from typing import Any
 import yaml
 
 from eventus.__about__ import __version__
+import eventus.contracts as contracts
+from eventus.semantics.semantics_base import Semantics
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
+import eventus.reports.reports_utils as utils
 from eventus.reports.change_step import ChangeStep
 from eventus.reports.cleaning_step_base import CleaningStep
 from eventus.reports.merge_step import MergeStep
 from eventus.reports.rejection_step import RejectionStep
-from eventus.semantics.semantics_base import Semantics
-import eventus.reports.reports_utils as utils
 
 _ERROR_PREFIX = "[CleaningReport] Error"
 
@@ -29,7 +30,7 @@ class CleaningReport(ABC):
     """
     I am what every cleaning report has in common:
     1) the cleaning steps, in order,
-    2) the check that they connect,
+    2) the check that they belong here and connect,
     3) the totals,
     4) saving and printing.
 
@@ -68,21 +69,25 @@ class CleaningReport(ABC):
     # What was cleaned, in the plural. Each child has its own.
     KIND = ""
 
+    # The cleaning steps allowed for any CleaningReport object.
+    # Child classes can add further ones specific to them.
+    STEP_NAMES = contracts.CLEANING_STEPS
+
     def __post_init__(self) -> None:
         if type(self) is CleaningReport:
             raise TypeError(
                 f"{_ERROR_PREFIX}: CleaningReport is a parent class. "
                 f"Use EpisodesCleaningReport or EventsCleaningReport."
             )
-        # the semantics is one of ours
+        # the semantics is a Semantics object
         utils.validate_type(
             self.semantics, "semantics", Semantics, _ERROR_PREFIX
         )
-        # the config is one of ours
+        # the config is a CleanerConfig object
         utils.validate_type(
             self.config, "config", CleanerConfig, _ERROR_PREFIX
         )
-        # at least one step, and they connect
+        # at least one step, they belong here, and they connect
         self._validate_steps()
         # the version is text
         utils.validate_text(
@@ -95,7 +100,7 @@ class CleaningReport(ABC):
         object.__setattr__(self, "steps", tuple(self.steps))
 
     def _validate_steps(self) -> None:
-        """Raise if there are no steps, or they do not connect."""
+        """Raise if no steps, one does not belong, or they do not connect."""
         if not isinstance(self.steps, (list, tuple)):
             raise TypeError(
                 f"{_ERROR_PREFIX}: 'steps' must be a list of cleaning "
@@ -109,6 +114,13 @@ class CleaningReport(ABC):
             utils.validate_type(
                 step, f"steps[{i}]", CleaningStep, _ERROR_PREFIX
             )
+            # this kind of data has that step
+            if step.name not in self.STEP_NAMES:
+                raise ValueError(
+                    f"{_ERROR_PREFIX}: {step.name!r} is not a step in "
+                    f"cleaning {self.KIND}. The steps are: "
+                    f"{', '.join(self.STEP_NAMES)}"
+                )
         # each step starts with what the last one ended with
         for last, step in zip(self.steps, self.steps[1:]):
             for what in ("rows", "entities"):

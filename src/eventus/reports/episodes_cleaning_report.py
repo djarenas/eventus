@@ -8,10 +8,12 @@ from dataclasses import dataclass
 
 from eventus.__about__ import __version__
 from eventus.cleaners.configs.episodes_cleaner_config import (
-    EpisodesCleanerConfig,
+    EpisodesCleanerConfig
 )
-from eventus.reports.cleaning_report_base import CleaningReport
 from eventus.reports.cleaning_step_base import CleaningStep
+from eventus.reports.intervals_cleaning_report import (
+    IntervalsCleaningReport
+)
 from eventus.semantics.episode_semantics import EpisodeSemantics
 import eventus.reports.reports_utils as utils
 
@@ -19,7 +21,7 @@ _ERROR_PREFIX = "[EpisodesCleaningReport] Error"
 
 
 @dataclass(frozen=True, kw_only=True)
-class EpisodesCleaningReport(CleaningReport):
+class EpisodesCleaningReport(IntervalsCleaningReport):
     """
     I am a record of how episodes were cleaned: the rules, what each step
     did, and how many rows and entities are left.
@@ -101,7 +103,7 @@ class EpisodesCleaningReport(CleaningReport):
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    # Inherited from CleaningReport
+    # Inherited from CleaningReport and IntervalsCleaningReport
     semantics:       EpisodeSemantics
     config:          EpisodesCleanerConfig
     steps:           tuple[CleaningStep, ...]

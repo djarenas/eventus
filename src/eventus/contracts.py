@@ -1,16 +1,52 @@
 """
 contracts.py
-What every part of eventus agrees on.
+Relevant to every part of eventus
 """
 from __future__ import annotations
 
+# --------- TIME ---------------------------------------------------
+"""
+Everything in a data object is written with the same date format. It keeps
+this information so that every object that consumes it knows how the time
+data is written. There are various options for date_format and they are set
+by the time_resolution chosen in semantics.
+"""
 DATE_FORMATS: dict[str, str] = {
     "day":    "%Y-%m-%d",
     "hour":   "%Y-%m-%d %H:00",
     "minute": "%Y-%m-%d %H:%M",
     "second": "%Y-%m-%d %H:%M:%S",
 }
-"""How a date is written at each time_resolution, coarsest first.
 
-The keys are the only valid values of ``time_resolution``.
+# --------- CLEANING PIPELINE --------------------------------------
+
 """
+eventus abstracts cleaning steps so that they are easy to print and
+visualize in pipeline graphs. These lists say which names are allowed (the
+order here does not matter).
+"""
+CLEANING_STEPS: tuple[str, ...] = (
+    "missing_entity_ids",
+    "unreadable_dates",
+    "finer_than_resolution",
+    "coarser_than_resolution",
+    "missing_dates",
+    "outside_date_limits",
+    "duplicates",
+)
+
+"""
+cleaning steps that are specific to intervals data objects (those with a
+start and an end)
+"""
+INTERVALS_CLEANING_STEPS: tuple[str, ...] = (
+    *CLEANING_STEPS,
+    "one_date_missing",
+    "causality",
+    "close_in_time",
+)
+
+"""
+cleaning steps that are specific to Events
+"""
+EVENTS_CLEANING_STEPS: tuple[str, ...] = (*CLEANING_STEPS, "same_date")

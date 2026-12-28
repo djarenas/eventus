@@ -8,8 +8,9 @@ from dataclasses import dataclass
 
 from eventus.__about__ import __version__
 from eventus.cleaners.configs.events_cleaner_config import (
-    EventsCleanerConfig,
+    EventsCleanerConfig
 )
+import eventus.contracts as contracts
 from eventus.reports.cleaning_report_base import CleaningReport
 from eventus.reports.cleaning_step_base import CleaningStep
 from eventus.semantics.event_semantics import EventSemantics
@@ -94,6 +95,9 @@ class EventsCleaningReport(CleaningReport):
 
     # What was cleaned
     KIND = "events"
+
+    # The cleaning steps allowed for Events objects
+    STEP_NAMES = contracts.EVENTS_CLEANING_STEPS
 
     def __post_init__(self) -> None:
         # Parent constructor: semantics, config, steps, and version
