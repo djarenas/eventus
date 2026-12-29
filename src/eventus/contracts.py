@@ -73,3 +73,14 @@ INTERVALS_CLEANING_STEPS: tuple[str, ...] = (
 cleaning steps that are specific to Events
 """
 EVENTS_CLEANING_STEPS: tuple[str, ...] = (*CLEANING_STEPS, "same_date")
+
+# --------- MERGING ------------------------------------------------
+"""
+How the values of a descriptor column can be combined when rows are merged.
+The configs check these names, and merge_utils.py does the work. The result
+has to be the same kind of thing as the values: the median of a BMI is a
+BMI, but its variance is not.
+"""
+CATEGORY_MERGING_RULES: tuple[str, ...] = ("sequence", "unique")
+
+NUMERIC_MERGING_RULES: tuple[str, ...] = ("mean", "median", "min", "max")

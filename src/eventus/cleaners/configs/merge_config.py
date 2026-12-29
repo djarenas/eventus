@@ -25,10 +25,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import eventus.contracts as contracts
+
 _ERROR = "[MergeConfig] Error"
 
-_VALID_CATEGORY_RULES = {"sequence", "unique"}
-_VALID_NUMERIC_RULES  = {"mean", "median", "min", "max"}
+_VALID_CATEGORY_RULES = set(contracts.CATEGORY_MERGING_RULES)
+_VALID_NUMERIC_RULES  = set(contracts.NUMERIC_MERGING_RULES)
 _ALL_VALID_RULES      = _VALID_CATEGORY_RULES | _VALID_NUMERIC_RULES
 
 

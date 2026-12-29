@@ -11,6 +11,7 @@ from dataclasses import replace
 import pandas as pd
 import pytest
 
+import eventus.contracts as contracts
 from eventus import DescriptorColConfig, EpisodeSemantics
 from eventus.cleaners.merge_utils import (
     combine_rows,
@@ -161,6 +162,33 @@ def test_a_missing_value_in_joined_text(
     assert got["dx"].dropna().to_dict() == {
         2: joined, 1: "asthma", 6: "flu", 11: "copd", 7: "flu"
     }
+
+
+def test_every_rule_in_the_contract_can_be_done(
+    stays_to_merge, stays_to_merge_semantics
+):
+    """
+    A rule needs its code in merge_utils.py. If you add one to contracts.py,
+    add it here too, with its answer.
+    """
+    expected = {
+        # stays 8, 9, and 10
+        "dx": {
+            "sequence": "copd | flu | asthma",
+            "unique": "asthma | copd | flu",
+        },
+        # with 27, 29, and 34
+        "bmi": {"mean": 30, "median": 29, "min": 27, "max": 34},
+    }
+    assert set(expected["dx"]) == set(contracts.CATEGORY_MERGING_RULES)
+    assert set(expected["bmi"]) == set(contracts.NUMERIC_MERGING_RULES)
+    stays_to_merge.loc[10, "bmi"] = 34
+    for col, answers in expected.items():
+        for rule, answer in answers.items():
+            got = _merge_stays(
+                stays_to_merge, stays_to_merge_semantics, {col: rule}
+            )
+            assert got.loc[8, col] == answer, rule
 
 
 def test_without_a_rule_it_is_a_sequence(
