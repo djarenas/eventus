@@ -24,7 +24,7 @@ cd eventus
 pip install -e .
 ```
 
-Python 3.10 or later is required.
+Python 3.11 or later is required.
 
 ---
 

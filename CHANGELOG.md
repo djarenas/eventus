@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or `second`. Only `day` is used so far; the others give a warning.
 
 ### Changed
+- Python 3.11 or later and pandas 3.0 or later are required.
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
 - `to_yaml()` on semantics objects and cleaner configs is now
   `save_to_yaml()`.

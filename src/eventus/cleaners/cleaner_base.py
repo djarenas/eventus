@@ -15,6 +15,7 @@ import eventus.date_utils as date_utils
 import eventus.missing_utils as missing_utils
 from eventus.semantics.semantics_base import Semantics
 import eventus.data_objects.data_objects_utils as utils
+import eventus.cleaners.log_utils as log_utils
 import eventus.cleaners.merge_utils as merge_utils
 from eventus.data_objects.dated_records_base import DatedRecords
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
@@ -198,7 +199,9 @@ class Cleaner(ABC):
         and cleaning_reason. Two reasons are joined: 'this | that'. The
         index is original_row, as in the log.
         """
-        return self._find_raw_rows(RejectionStep.ACTION)
+        return log_utils.find_raw_rows(
+            self.data, self.get_log(), RejectionStep.ACTION
+        )
 
     def get_changed_rows(self) -> pd.DataFrame:
         """
@@ -208,7 +211,9 @@ class Cleaner(ABC):
         and index as get_rejected_rows(). A row that was changed in two
         steps is there twice. One that was rejected later is there too.
         """
-        return self._find_raw_rows(ChangeStep.ACTION)
+        return log_utils.find_raw_rows(
+            self.data, self.get_log(), ChangeStep.ACTION
+        )
 
     def print_report(self) -> None:
         """Print what each step did, and the totals. Run clean() first."""
@@ -244,22 +249,6 @@ class Cleaner(ABC):
             *self.semantics.metadata_cols,
             *merge_utils.find_label_cols(self.semantics)
         ]
-
-    def _find_raw_rows(self, action: str) -> pd.DataFrame:
-        """Find the raw rows with this action in the log, and say why."""
-        log   = self.get_log()
-        lines = log[log["action"] == action]
-        # one line for each row and step, with its reasons joined
-        lines = lines.groupby(
-            ["original_row", "step"], sort=False, as_index=False
-        )["reason"].agg(" | ".join)
-
-        found       = self.data.iloc[lines["original_row"]].copy()
-        found.index = pd.Index(lines["original_row"], name="original_row")
-        return found.assign(
-            cleaning_step=lines["step"].to_numpy(),
-            cleaning_reason=lines["reason"].to_numpy()
-        )
 
     # ── Steps that any kind of data can have ──────────────────────────────
 
