@@ -12,7 +12,8 @@ from eventus.date_utils import (
     find_coarser,
     read_dates,
     read_raw_dates,
-    round_down_to_resolution
+    round_down_to_resolution,
+    write_date_example
 )
 
 PREFIX = "[Events] Error"
@@ -243,6 +244,29 @@ def test_numbers_need_a_format_and_the_hint_says_so():
 def test_raw_time_zones_are_refused():
     with pytest.raises(ValueError, match="'visit_date' has dates with a time"):
         _read_raw(["2022-01-31 10:45Z"])
+
+
+@pytest.mark.parametrize(
+    "date_format, expected",
+    [
+        # the same date, with the day and the month the other way around
+        ("%m/%d/%Y", "01/02/2022 is January 2, 2022"),
+        ("%d/%m/%Y", "02/01/2022 is January 2, 2022"),
+        ("%d.%m.%y", "02.01.22 is January 2, 2022"),
+        ("%Y%m%d", "20220102 is January 2, 2022"),
+        ("%d-%b-%Y", "02-Jan-2022 is January 2, 2022"),
+        ("%m/%d/%Y %H", "01/02/2022 15 is January 2, 2022, 15:00"),
+        ("%m/%d/%Y %H:%M", "01/02/2022 15:30 is January 2, 2022, 15:30"),
+        ("%m/%d/%Y %H:%M:%S",
+         "01/02/2022 15:30:45 is January 2, 2022, 15:30:45"),
+        ("%m/%d/%Y %I:%M %p",
+         "01/02/2022 03:30 PM is January 2, 2022, 15:30"),
+        # with no AM or PM, 3 is read as 3 in the morning
+        ("%m/%d/%Y %I:%M", "01/02/2022 03:30 is January 2, 2022, 03:30"),
+    ],
+)
+def test_write_date_example(date_format, expected):
+    assert write_date_example(date_format) == expected
 
 
 @pytest.mark.parametrize(

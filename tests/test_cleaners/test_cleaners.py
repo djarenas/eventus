@@ -325,11 +325,16 @@ def test_a_name_is_only_missing_if_the_config_says_so(
 
 
 @pytest.mark.parametrize(
-    "date_format, value",
-    [("%m/%d/%Y", "01/31/2022"), ("%d.%m.%y", "31.01.22"),
-     ("%Y%m%d", 20220131)],
+    "date_format, value, example",
+    [
+        ("%m/%d/%Y", "01/31/2022", "01/02/2022 is January 2, 2022"),
+        ("%d.%m.%y", "31.01.22", "02.01.22 is January 2, 2022"),
+        ("%Y%m%d", 20220131, "20220102 is January 2, 2022"),
+    ],
 )
-def test_input_date_format(visits_to_clean_semantics, date_format, value):
+def test_input_date_format(
+    visits_to_clean_semantics, date_format, value, example, capsys
+):
     raw = pd.DataFrame(
         {"person": [1], "visit_date": [value], "triage": ["minor"]}
     )
@@ -343,8 +348,11 @@ def test_input_date_format(visits_to_clean_semantics, date_format, value):
     ]
     steps = {s.name: s for s in cleaner.get_report().steps}
     assert steps["unreadable_dates"].settings == {
-        "input_date_format": date_format
+        "input_date_format": date_format,
+        "date_example": example,
     }
+    cleaner.print_report()
+    assert f"  rule: date_example = {example}\n" in capsys.readouterr().out
 
 
 def test_numbers_need_a_date_format(visits_to_clean_semantics):

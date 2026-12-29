@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+import eventus.date_utils as date_utils
 from eventus.contracts import DATE_FORMATS
 
 _ERROR_PREFIX = "[CleanerConfig] Error"
@@ -223,6 +224,12 @@ class CleanerConfig(ABC):
         for f in fields(self):
             # a nested config has several lines, so move them in too
             val = repr(getattr(self, f.name)).replace("\n", "\n  ")
+            # show how the dates will be read
+            if f.name == "input_date_format" and self.input_date_format:
+                example = date_utils.write_date_example(
+                    self.input_date_format
+                )
+                val += f"  ({example})"
             lines.append(f"  {f.name:<20}: {val}\n")
         return f"{type(self).__name__}(\n{''.join(lines)})"
 

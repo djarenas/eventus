@@ -181,6 +181,27 @@ def read_dates(
     )
 
 
+def write_date_example(date_format: str) -> str:
+    """
+    Show how a date_format is read, e.g. '01/02/2022 is January 2, 2022'.
+
+    The day and the month can be confused in this date, so a person sees at
+    once if the format has them the wrong way around.
+    """
+    text = datetime.datetime(2022, 1, 2, 15, 30, 45).strftime(date_format)
+    read = datetime.datetime.strptime(text, date_format)
+    time = {
+        "day":    "",
+        "hour":   ", %H:00",
+        "minute": ", %H:%M",
+        "second": ", %H:%M:%S"
+    }[_find_resolution(date_format)]
+    return (
+        f"{text} is {read.strftime('%B')} {read.day}, {read.year}"
+        f"{read.strftime(time)}"
+    )
+
+
 def find_coarser(written_as: pd.Series, time_resolution: str) -> pd.Series:
     """
     Find the dates that were written coarser than time_resolution.

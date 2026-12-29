@@ -498,3 +498,11 @@ def test_repr_of_events_config():
         "  consolidate_config  : None\n"
         ")"
     )
+
+
+@all_classes
+def test_repr_shows_how_dates_are_read(cls):
+    assert (
+        "  input_date_format   : '%d/%m/%Y'  "
+        "(02/01/2022 is January 2, 2022)\n"
+    ) in repr(cls(input_date_format="%d/%m/%Y"))

@@ -131,6 +131,16 @@ total: 8 rejected, 1 changed, 0 merged
 The report can be saved: `cleaner.get_report().save_to_yaml("report.yaml")`.
 See the [reports README](../reports/README.md).
 
+**The date format**
+
+`01/02/2022` can be January 2 or February 1, and the wrong
+`input_date_format` reads it without any error. So the config, when
+printed, and the report show how a date is read:
+
+```
+input_date_format   : '%m/%d/%Y'  (01/02/2022 is January 2, 2022)
+```
+
 **Missing values**
 
 Raw data can write a missing value in many ways, such as `N/A` or `-99`.

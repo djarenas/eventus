@@ -318,11 +318,13 @@ class Cleaner(ABC):
                 raw[name]["dates"].isna()
                 & ~missing_utils.find_missing(column)
             )
-        rows.reject(
-            "unreadable_dates",
-            unreadable,
-            {"input_date_format": date_format} if date_format else None
-        )
+        settings = {}
+        if date_format:
+            settings = {
+                "input_date_format": date_format,
+                "date_example": date_utils.write_date_example(date_format)
+            }
+        rows.reject("unreadable_dates", unreadable, settings)
 
         # from here on, only the rows that are left
         new_data = rows.data.copy()
