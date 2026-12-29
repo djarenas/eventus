@@ -32,7 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `build_from_dict()` on semantics objects and cleaner configs.
 - `convert_to_dict()` on cleaner configs.
 - `input_date_format` on cleaner configs: how the raw data writes its dates,
-  such as `%m/%d/%Y`.
+  such as `%m/%d/%Y`. The printed config and the report show how a date is
+  read: `01/02/2022 is January 2, 2022`.
 - `missing_names` on cleaner configs: how the raw data writes a missing
   value, such as `N/A` or `-99`. In the clean data it is a blank.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
