@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `convert_to_dict()` on cleaner configs.
 - `input_date_format` on cleaner configs: how the raw data writes its dates,
   such as `%m/%d/%Y`.
+- `missing_names` on cleaner configs: how the raw data writes a missing
+  value, such as `N/A` or `-99`. In the clean data it is a blank.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.
 
@@ -76,6 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.
+- Merging and consolidating no longer hide a missing value: joined text has
+  the word `MISSING`, such as `flu | MISSING`.
+- Merging and consolidating no longer lose the ID and type columns. The
+  values are joined, such as `S1 | S2`.
 - Swapping the start and the end no longer loses the later date when every
   row is backwards.
 - The cleaners read a column with more than one date format, such as
