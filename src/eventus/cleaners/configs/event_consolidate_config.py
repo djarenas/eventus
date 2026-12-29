@@ -3,9 +3,9 @@ event_consolidate_config.py
 EventConsolidateConfig — configuration for consolidating
 same-date event records within EventsCleaner.
 
-If consolidate is None in EventsCleanerConfig, no consolidation
+If consolidate_config is None in EventsCleanerConfig, no consolidation
 is performed beyond standard deduplication.
-If consolidate is an EventConsolidateConfig, records sharing
+If consolidate_config is an EventConsolidateConfig, records sharing
 the same entity + date + also_defined_by values are consolidated
 into one event, with descriptor columns aggregated according
 to the declared rules.
@@ -40,7 +40,7 @@ class EventConsolidateConfig:
       - All EventSemantics.also_defined_by columns match
 
     Descriptor columns declared in descriptor_cols are aggregated
-    according to their rules. Descriptor columns not declared here
+    according to the stated rules. Descriptor columns not declared here
     are pipe-aggregated using sequence as a fallback.
 
     Parameters
@@ -51,6 +51,11 @@ class EventConsolidateConfig:
         Values are aggregation rules:
             For category columns: "sequence" or "unique"
             For numeric columns:  "mean", "median", "min", "max", "variance"
+
+    keep_original_rows : bool
+        Add the column original_rows to the clean data. It lists the rows
+        of the raw data that went into each one, e.g. '0 | 1 | 2'. The
+        first row of the raw data is 0. Default False.
 
     Examples
     --------
@@ -63,7 +68,8 @@ class EventConsolidateConfig:
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    descriptor_cols: dict[str, str] = field(default_factory=dict)
+    descriptor_cols:    dict[str, str] = field(default_factory=dict)
+    keep_original_rows: bool           = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.descriptor_cols, dict):
@@ -78,6 +84,11 @@ class EventConsolidateConfig:
                     f"aggregation rule {rule!r}. "
                     f"Valid rules: {sorted(_ALL_VALID_RULES)}"
                 )
+        if not isinstance(self.keep_original_rows, bool):
+            raise ValueError(
+                f"{_ERROR}: keep_original_rows must be True or False, "
+                f"got {self.keep_original_rows!r}"
+            )
 
     def validate_against_semantics(
         self,
@@ -146,6 +157,7 @@ class EventConsolidateConfig:
         Expected structure:
             descriptor_cols:        (optional)
                 col_name: aggregation_rule
+            keep_original_rows: true or false   (optional)
         """
         if not isinstance(data, dict):
             raise ValueError(
@@ -161,15 +173,22 @@ class EventConsolidateConfig:
                 )
             descriptor_cols[col] = rule
 
-        return cls(descriptor_cols=descriptor_cols)
+        return cls(
+            descriptor_cols    = descriptor_cols,
+            keep_original_rows = data.get("keep_original_rows", False),
+        )
 
     def convert_to_dict(self) -> dict[str, Any]:
         """Convert to a dict, which from_dict can read back."""
-        return {"descriptor_cols": dict(self.descriptor_cols)}
+        return {
+            "descriptor_cols":    dict(self.descriptor_cols),
+            "keep_original_rows": self.keep_original_rows,
+        }
 
     def __repr__(self) -> str:
         return (
             f"EventConsolidateConfig(\n"
-            f"  descriptor_cols : {self.descriptor_cols}\n"
+            f"  descriptor_cols    : {self.descriptor_cols}\n"
+            f"  keep_original_rows : {self.keep_original_rows}\n"
             f")"
         )

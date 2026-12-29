@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
 from eventus.cleaners.configs.event_consolidate_config import (
-    EventConsolidateConfig,
+    EventConsolidateConfig
 )
 
 _ERROR_PREFIX = "[EventsCleanerConfig] Error"
@@ -34,7 +34,7 @@ class EventsCleanerConfig(CleanerConfig):
     input_date_format : str | None
         How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
-        2010-01-31. Not used yet.
+        2010-01-31.
 
     drop_duplicate_rows : bool
         Remove rows identical across entity_id, date, and

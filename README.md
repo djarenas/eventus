@@ -248,9 +248,9 @@ cleaner = eventus.EpisodesCleaner(df, sem, config)
 cleaned = cleaner.clean()         # -> validated Episodes object
 
 cleaner.print_report()            # human-readable audit of every decision
-report   = cleaner.calc_report()  # same audit as a structured dict
-rejected = cleaner.rejected       # DataFrame of every rejected row + reason
-modified = cleaner.modified       # DataFrame of every repaired row
+report   = cleaner.get_report()         # same audit, can be saved to YAML
+rejected = cleaner.get_rejected_rows()  # every rejected raw row + reason
+changed  = cleaner.get_changed_rows()   # every repaired raw row + reason
 
 # 3. Build a CohortTimeline
 ct = eventus.CohortTimeline.build_from_components(

@@ -37,8 +37,8 @@ complete, ready for analysis.
 Raw DataFrame
     ↓
 EpisodesCleaner / EventsCleaner    — configured cleaning pipeline
-    ↓                                    records every rejected and
-    ↓                                    modified row
+    ↓                                    records every rejected, changed,
+    ↓                                    and merged row
 Episodes / Events                  — validated, complete, ready
     ↓
 EpisodesFilter / EventsFilter /    — optional subsetting
@@ -51,12 +51,15 @@ CohortTimeline / Analyzers
 
 ## Cleaners
 
+`EventsCleaner` is a child of `Cleaner`. `EpisodesCleaner` is a child of
+`IntervalsCleaner`, which is for data with a start and an end, and is
+itself a child of `Cleaner`. The two parents are never created directly.
+
 ### `EpisodesCleaner`
 
 Cleans raw episode data and produces a validated `Episodes` object. Every
-rejected row is recorded with an explicit reason. Rows that are kept
-but modified — coalesced dates, swapped causality — are recorded
-separately in a modified log.
+row that is rejected, changed, or merged is recorded with an explicit
+reason.
 
 ```python
 from eventus.cleaners import EpisodesCleaner, EpisodesCleanerConfig
@@ -69,50 +72,63 @@ cleaner.print_report()
 
 **Cleaning pipeline (in order)**
 
+The names are the ones in the report.
+
 | Step | Controlled by | Action |
 |---|---|---|
-| 1. Parse dates | always | Coerce string columns to datetime. Unparseable rows → rejected |
-| 2. Normalize dates | always | Strip time component — keep date only |
-| 3. Null entity IDs | always | Rows with null entity ID → rejected |
-| 4. Null start / end | `coalesce_dates` | If False: null start or end → rejected. If True: fill from the other date and record as modified |
-| 5. Date floor / ceiling | `date_floor`, `date_ceiling` | Rows outside the window → rejected |
-| 6. Causality errors | `causality_errors` | `"reject"`: end < start → rejected. `"swap"`: dates are swapped and row is kept, recorded as modified |
-| 7. Drop duplicates | `drop_duplicates` | Exact duplicates on entity + start + end → rejected |
-| 8. Merge overlapping | `merge_config` | Adjacent or overlapping intervals merged per MergeConfig rules |
+| `missing_entity_ids` | always | No entity ID → rejected |
+| `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
+| `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed, such as a time when only the day counts → rounded down |
+| `coarser_than_resolution` | `time_resolution` of the semantics | No time given when it was needed → midnight |
+| `one_date_missing` | `coalesce_dates` | If True: fill in the start or the end from the other one. If False, there is no such step |
+| `missing_dates` | always | Start or end still missing → rejected |
+| `causality` | `causality_errors` | End before start. `"reject"`: rejected. `"swap"`: the two dates are swapped |
+| `outside_date_limits` | `date_floor`, `date_ceiling` | A date outside the limits → rejected |
+| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column → rejected |
+| `close_in_time` | `merge_config` | Rows that overlap, or almost touch → merged into one |
 
-**The modified log** is a key feature of `EpisodesCleaner`. Unlike a
-simple reject/keep pipeline, the cleaner distinguishes between rows
-that were removed and rows that were repaired. A coalesced date or
-swapped causality is not a silent fix — it is recorded with an explicit
-reason and accessible via `cleaner.modified`.
-
-**Quality report**
+**Results**
 
 ```python
-cleaner.print_report()       # prints structured summary to stdout
-cleaner.calc_report()        # → dict, for programmatic access
-cleaner.rejected             # → pd.DataFrame of rejected rows
-cleaner.modified             # → pd.DataFrame of modified rows
+cleaner.print_report()          # what each step did, in counts
+cleaner.get_report()            # the same, as an EpisodesCleaningReport
+cleaner.get_log()               # what happened to each row
+cleaner.get_rejected_rows()     # the raw rows that were rejected, and why
+cleaner.get_changed_rows()      # the raw rows that were changed, and why
 ```
 
-Example output:
+Run `clean()` first; before that, they raise an error that says so. In the
+last three, a row is called by its position in the raw data, starting at 0:
+`original_row`.
+
+Part of a printed report:
+
 ```
-Cleaning report
-────────────────────────────────────────────────────────
-Total input rows:                              125,432
-────────────────────────────────────────────────────────
-  Rejected:
-    null_entity_id:                              1,203   (1.0%)
-    unparseable_start_date:                        441   (0.4%)
-    end_before_start_rejected:                     218   (0.2%)
-    duplicate_row:                                  97   (0.1%)
-  Modified (kept):
-    start_coalesced_from_end:                      312   (0.2%)
-────────────────────────────────────────────────────────
-Total rejected:                                1,959   (1.6%)
-Total modified (kept):                           312   (0.2%)
-Clean rows:                                  123,161   (98.2%)
+Episodes cleaning report: stay
+
+raw data: 11 rows, 3 unique person
+
+missing_entity_ids
+  rejected: 1 row (9.1% of raw data)
+    null_entity_id: 1
+  left: 10 rows, 3 unique person
+
+...
+
+causality
+  rule: causality_errors = reject
+  rejected: 1 row (9.1% of raw data)
+    end_before_start_rejected: 1
+  left: 6 rows, 2 unique person
+
+...
+
+clean data: 3 rows (27.3% of raw data), 2 unique person
+total: 8 rejected, 1 changed, 0 merged
 ```
+
+The report can be saved: `cleaner.get_report().save_to_yaml("report.yaml")`.
+See the [reports README](../reports/README.md).
 
 ---
 
@@ -133,13 +149,13 @@ config.save_to_yaml("episode_cleaner.yaml")
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. Not used yet |
-| `coalesce_dates` | bool | `False` | Fill missing start from end (or vice versa) and record as modified |
+| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. If `None`, dates are written like `2022-01-31`, with or without a time |
+| `coalesce_dates` | bool | `False` | Fill missing start from end (or vice versa) and record as changed |
 | `causality_errors` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
-| `drop_duplicate_rows` | bool | `True` | Remove rows identical on entity + start + end |
+| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
 | `merge_config` | MergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
-| `date_floor` | str | `"1920-01-01"` | Reject rows with start before this date |
-| `date_ceiling` | str | `"2100-01-01"` | Reject rows with end after this date |
+| `date_floor` | str | `"1920-01-01"` | Reject rows with a date before this one |
+| `date_ceiling` | str | `"2100-01-01"` | Reject rows with a date after this one. Without a time, it includes the whole day |
 
 **YAML example**
 
@@ -157,7 +173,11 @@ date_ceiling:        "2100-01-01"
 #   descriptor_cols:
 #     icd10_condition: unique
 #     bmi_at_admission: median
+#   keep_original_rows: true
 ```
+
+With `keep_original_rows`, the clean data has one more column,
+`original_rows`: the raw rows that went into each one, such as `0 | 2`.
 
 ---
 
@@ -165,14 +185,14 @@ date_ceiling:        "2100-01-01"
 
 Cleans raw event data and produces a validated `Events`
 object. Events are simpler than episodes — one date column, no
-causality concept — so the pipeline is correspondingly leaner.
+causality concept — so there are fewer steps.
 
 ```python
 from eventus.cleaners import EventsCleaner, EventsCleanerConfig
 
 config  = EventsCleanerConfig.build_from_yaml("evt_cleaner.yaml")
 cleaner = EventsCleaner(raw_df, sem, config)
-occs    = cleaner.clean()
+events  = cleaner.clean()
 cleaner.print_report()
 ```
 
@@ -180,20 +200,18 @@ cleaner.print_report()
 
 | Step | Controlled by | Action |
 |---|---|---|
-| 1. Parse dates | always | Coerce string column to datetime. Unparseable rows → rejected |
-| 2. Normalize dates | always | Strip time component — keep date only |
-| 3. Null entity IDs | always | Rows with null entity ID → rejected |
-| 4. Null dates | always | Rows with null date → rejected |
-| 5. Date floor / ceiling | `date_floor`, `date_ceiling` | Rows outside the window → rejected |
-| 6. Drop duplicates | `drop_duplicates` | Exact duplicates on entity + date → rejected |
+| `missing_entity_ids` | always | No entity ID → rejected |
+| `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
+| `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed → rounded down |
+| `coarser_than_resolution` | `time_resolution` of the semantics | No time given when it was needed → midnight |
+| `missing_dates` | always | No date → rejected |
+| `outside_date_limits` | `date_floor`, `date_ceiling` | A date outside the limits → rejected |
+| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column → rejected |
+| `same_date` | `consolidate_config` | Events on the same date → merged into one |
 
-**Quality report**
-
-```python
-cleaner.print_report()       # prints structured summary to stdout
-cleaner.quality_report_df()  # → pd.DataFrame
-cleaner.rejected             # → pd.DataFrame of rejected rows
-```
+The results are the same as for `EpisodesCleaner`: `print_report()`,
+`get_report()`, `get_log()`, `get_rejected_rows()`, and
+`get_changed_rows()`.
 
 ---
 
@@ -211,10 +229,11 @@ config.save_to_yaml("evt_cleaner.yaml")
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. Not used yet |
-| `drop_duplicate_rows` | bool | `True` | Remove rows identical on entity + date |
+| `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. If `None`, dates are written like `2022-01-31`, with or without a time |
+| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
+| `consolidate_config` | EventConsolidateConfig \| None | `None` | Merge events on the same date using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with date before this value |
-| `date_ceiling` | str | `"2100-01-01"` | Reject rows with date after this value |
+| `date_ceiling` | str | `"2100-01-01"` | Reject rows with date after this value. Without a time, it includes the whole day |
 
 **YAML example**
 
@@ -223,6 +242,12 @@ input_date_format:   "%m/%d/%Y"
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"
+
+# Optional consolidate config:
+# consolidate_config:
+#   descriptor_cols:
+#     triage_level: unique
+#   keep_original_rows: true
 ```
 
 ---
@@ -335,11 +360,11 @@ built from YAML, inspected, modified, and saved back to YAML. The
 config file is the record of what was done — reproducible and auditable
 by design.
 
-**Rejected and modified are first-class outputs.** A cleaner that only
-tells you how many rows it dropped is not auditable. `EpisodesCleaner`
-records every rejected row with an explicit reason and every modified
-row with an explicit description of what changed. These are accessible
-as DataFrames and can be inspected, saved, or reported on.
+**Rejected and changed rows are first-class outputs.** A cleaner that only
+tells you how many rows it dropped is not auditable. The cleaners record
+every row that was rejected, changed, or merged, with an explicit reason.
+These are accessible as DataFrames and can be inspected, saved, or
+reported on.
 
 **Filters are chainable and non-mutating.** Each filter call returns a
 new filter wrapping the result. The original object is never changed.

@@ -151,4 +151,4 @@ saved YAML has everything:
 The saved YAML includes the whole config, so the same cleaning can be run
 again.
 
-The cleaners do not use these reports yet (*** update before next release)
+The cleaners make these reports: `cleaner.get_report()`.

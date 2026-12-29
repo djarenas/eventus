@@ -39,7 +39,7 @@ class CleanerConfig(ABC):
     input_date_format : str | None
         How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
-        2010-01-31. Not used yet.
+        2010-01-31.
 
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
@@ -58,7 +58,7 @@ class CleanerConfig(ABC):
     date_ceiling:        str        = "2100-01-01"
 
     # Fields that are configs themselves, and their class. None here; a
-    # child adds its own. For example, EpisodesCleanerConfig has
+    # child adds its own. For example, IntervalsCleanerConfig has
     #
     #     NESTED_CONFIGS = {"merge_config": MergeConfig}
     #

@@ -378,6 +378,7 @@ config:
   merge_config:
     meaningful_gap_days: 1
     descriptor_cols: {{}}
+    keep_original_rows: false
 steps:
 - action: rejected
   name: missing_dates

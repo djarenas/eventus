@@ -33,6 +33,7 @@ merge_config:
   descriptor_cols:
     icd10_condition: unique
     bmi_at_admission: median
+  keep_original_rows: true
 """
 
 EVENTS_YAML = """\
@@ -43,6 +44,7 @@ date_ceiling: '2020-12-31'
 consolidate_config:
   descriptor_cols:
     triage_level: unique
+  keep_original_rows: true
 """
 
 both_yamls = pytest.mark.parametrize(
@@ -102,7 +104,7 @@ def test_children_repeat_the_inherited_fields_as_they_are(parent, cls):
 
 def test_events_have_no_rules_about_a_start_and_an_end():
     assert not issubclass(EventsCleanerConfig, IntervalsCleanerConfig)
-    for name in ("coalesce_dates", "causality_errors"):
+    for name in ("coalesce_dates", "causality_errors", "merge_config"):
         with pytest.raises(TypeError, match=name):
             EventsCleanerConfig(**{name: "reject"})
 
@@ -294,6 +296,24 @@ def test_nested_configs_must_be_of_their_class(cls, name, expected, bad):
     assert f"'{name}' must be of type {expected} or None" in message
 
 
+@pytest.mark.parametrize("bad", ["yes", 1, None])
+def test_keep_original_rows_is_true_or_false(bad):
+    assert MergeConfig(meaningful_gap_days=1).keep_original_rows is False
+    assert EventConsolidateConfig().keep_original_rows is False
+    with pytest.raises(ValueError) as error:
+        MergeConfig(meaningful_gap_days=1, keep_original_rows=bad)
+    assert str(error.value) == (
+        f"[MergeConfig] Error: keep_original_rows must be True or False, "
+        f"got {bad!r}"
+    )
+    with pytest.raises(ValueError) as error:
+        EventConsolidateConfig(keep_original_rows=bad)
+    assert str(error.value) == (
+        f"[EventConsolidateConfig] Error: keep_original_rows must be True "
+        f"or False, got {bad!r}"
+    )
+
+
 # ── From a dictionary ─────────────────────────────────────────────────────
 
 
@@ -417,6 +437,7 @@ def test_repr_of_episodes_config():
         "  merge_config        : MergeConfig(\n"
         "    meaningful_gap_days : 1\n"
         "    descriptor_cols     : {}\n"
+        "    keep_original_rows  : False\n"
         "  )\n"
         ")"
     )

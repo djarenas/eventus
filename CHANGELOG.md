@@ -23,11 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the rows and entities, and why.
 - `EpisodesCleaningReport` and `EventsCleaningReport`: the cleaning steps in
   order, with the config and the totals. They can be printed, and saved to
-  YAML. The cleaners do not use them yet.
+  YAML.
+- `get_report()`, `get_log()`, `get_rejected_rows()`, and
+  `get_changed_rows()` on the cleaners: what each step did, and what
+  happened to each row. The report also says why rows were merged.
+- `keep_original_rows` in `MergeConfig` and `EventConsolidateConfig`: a
+  column with the raw rows that went into each merged one.
 - `build_from_dict()` on semantics objects and cleaner configs.
 - `convert_to_dict()` on cleaner configs.
 - `input_date_format` on cleaner configs: how the raw data writes its dates,
-  such as `%m/%d/%Y`. The cleaners do not use it yet.
+  such as `%m/%d/%Y`.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.
 
@@ -41,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The cleaner configs are now in `eventus.cleaners.configs`.
 - In the cleaner configs, `causality_check` is now `causality_errors`,
   `merge` is `merge_config`, and `consolidate` is `consolidate_config`.
+- The printed report of the cleaners goes step by step.
+- The cleaners raise an error if a column in the semantics is not in the
+  data, or if dates are numbers and there is no `input_date_format`.
+- The cleaners check causality before the date limits. A row can be rejected
+  for more than one reason.
+- A `date_ceiling` without a time includes the whole day.
 - `ObsPeriodFilter` is now `AnalysisPeriodFilter`.
 - Semantics errors name the class and, when built from YAML, the file.
 - `Episodes` and `Events` read text dates only when written like
@@ -52,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `normalize_dates` and `parse_dates` in the cleaner configs. Dates are
   always read, and `time_resolution` in the semantics says how precise they
   are.
+- `rejected`, `modified`, `calc_report()`, and `quality_report_df()` on the
+  cleaners. Use `get_rejected_rows()`, `get_changed_rows()`, and
+  `get_report()`.
 - `ObsPeriodPerEntity`, replaced by `AnalysisPeriods`.
 - `EpisodesPerEntity` and `EventsPerEntity`.
 
@@ -62,6 +76,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.
+- Swapping the start and the end no longer loses the later date when every
+  row is backwards.
+- The cleaners read a column with more than one date format, such as
+  `2022-01-31` and `2022-01-31 10:45`. The rows that were not like the first
+  one were rejected.
 - `EpisodesCleaner` with `causality_check: swap` rechecks `date_floor` and
   `date_ceiling` after the swap. Rows outside the limits are rejected.
 - Removed `EventEpisodeResult`, which does not exist, from

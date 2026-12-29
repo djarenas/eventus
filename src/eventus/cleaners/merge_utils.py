@@ -1,17 +1,237 @@
 """
 merge_utils.py
-Utility functions for merging overlapping or adjacent episode intervals.
+Functions for merging rows, in two parts:
+
+1) find which rows go together, and why. For intervals,
+   find_close_in_time(). For events, find_same_date().
+2) combine_rows() builds the merged rows. It is the same for both.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from eventus.semantics.episode_semantics import EpisodeSemantics
-from eventus.cleaners.configs.merge_config import MergeConfig
+from eventus.semantics.event_semantics import EventSemantics
+from eventus.semantics.interval_semantics import IntervalSemantics
+from eventus.semantics.semantics_base import Semantics
 
 
-# ── Aggregation helpers ───────────────────────────────────────────────────────
+# ── 1. Find which rows go together ────────────────────────────────────────
+
+
+def sort_by_start(
+    data: pd.DataFrame, semantics: IntervalSemantics
+) -> pd.DataFrame:
+    """Put the rows that could be merged next to each other, by start."""
+    order = pd.DataFrame(
+        {
+            "group": _number_groups(data, semantics, []),
+            "start": data[semantics.start_time_col]
+        }
+    )
+    # rows with the same start stay in the order they were
+    return data.loc[order.sort_values(["group", "start"]).index]
+
+
+def find_close_in_time(
+    data: pd.DataFrame, semantics: IntervalSemantics, meaningful_gap_days: int
+) -> pd.DataFrame:
+    """
+    Find the rows that overlap an earlier one, or almost touch it.
+
+    Two rows can only be merged if they have the same entity and the same
+    also_defined_by values. A blank value matches nothing.
+
+    The new dataframe has the columns merged_into and reason. For example,
+    if rows 1 and 2 both go into row 0:
+
+           merged_into       reason
+        1            0  overlapping
+        2            0     adjacent
+
+    Parameters
+    ----------
+    data : pd.DataFrame
+        Clean rows, from sort_by_start().
+
+    semantics : IntervalSemantics
+        What the columns of data mean.
+
+    meaningful_gap_days : int
+        The longest gap that still counts as close, in days.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row for each row that goes into another, with its index:
+
+        - merged_into: the index of the first row it goes together with.
+        - reason: 'overlapping' if it starts before the others end,
+          'same_day' if it starts on the day they end, and 'adjacent' if
+          it starts after that.
+    """
+    group = _number_groups(data, semantics, [])
+    start = data[semantics.start_time_col]
+    end   = data[semantics.end_time_col]
+
+    # the latest end of the rows before this one. The first has none
+    end_so_far = end.groupby(group).cummax().groupby(group).shift()
+    # a blank is never close, so the first row of a group is on its own
+    is_close   = start - end_so_far <= pd.Timedelta(days=meaningful_gap_days)
+
+    # each close row goes into the last one that was not
+    row         = data.index.to_series()
+    merged_into = row.mask(is_close).ffill().astype(row.dtype)
+    reason      = np.select(
+        [
+            start < end_so_far,
+            start.dt.normalize() == end_so_far.dt.normalize()
+        ],
+        ["overlapping", "same_day"],
+        default="adjacent"
+    )
+    return pd.DataFrame(
+        {"merged_into": merged_into, "reason": reason}, index=data.index
+    )[is_close]
+
+
+def find_same_date(
+    data: pd.DataFrame, semantics: EventSemantics
+) -> pd.DataFrame:
+    """
+    Find the events on the same date as an earlier one.
+
+    Two events can only be merged if they have the same entity and the
+    same also_defined_by values. A blank value matches nothing.
+
+    Returns the same table as find_close_in_time(). However, the only
+    reason possible is 'same_date'.
+    """
+    group = _number_groups(data, semantics, [semantics.date_col])
+    row   = data.index.to_series()
+    first = row.groupby(group).transform("first")
+    return pd.DataFrame({"merged_into": first, "reason": "same_date"})[
+        first != row
+    ]
+
+
+def _number_groups(
+    data: pd.DataFrame, semantics: Semantics, more_cols: list[str]
+) -> pd.Series:
+    """
+    Number the groups of rows that could be merged: same entity, same
+    also_defined_by, and same more_cols.
+
+    Example of what the pd.Series looks like (the last column), if
+    also_defined_by is the hospital:
+
+        row  patient  hospital  group
+        0    P1       A         0
+        1    P1       A         0
+        2    P1       B         1
+        3    P1       (blank)   2
+        4    P1       (blank)   3
+        5    P2       A         4
+    """
+    defined_by = semantics.also_defined_by or []
+    # a blank matches nothing, so each of those rows is its own group
+    has_blank  = data[defined_by].isna().any(axis=1)
+    row_key    = np.where(has_blank, np.arange(len(data)), -1)
+    return data.groupby(
+        [semantics.entity_id_col, *more_cols, *defined_by, row_key],
+        sort=False,
+        dropna=False
+    ).ngroup()
+
+
+# ── 2. Combine them ───────────────────────────────────────────────────────
+
+
+def combine_rows(
+    data:               pd.DataFrame,
+    merged:             pd.DataFrame,
+    semantics:          Semantics,
+    rules:              dict[str, str],
+    keep_original_rows: bool = False
+) -> pd.DataFrame:
+    """
+    Combine the rows that go together into one.
+
+    A combined row keeps the index and the start of the first row, and has
+    the latest end. Only the columns that the semantics names are kept.
+
+    Parameters
+    ----------
+    data : pd.DataFrame
+        Clean rows. Descriptors are combined in this order.
+
+    merged : pd.DataFrame
+        From find_close_in_time() or find_same_date().
+
+    semantics : Semantics
+        What the columns of data mean.
+
+    rules : dict[str, str]
+        How to combine each descriptor column, e.g. {'bmi': 'median'}. A
+        column with no rule is a 'sequence'.
+
+    keep_original_rows : bool
+        Add the column original_rows, with the index of each row that went
+        into this one, e.g. '0 | 1 | 2'.
+    """
+    # the row that each row ends up in. If not merged, itself
+    into = data.index.to_series()
+    into.update(merged["merged_into"])
+
+    date_cols = (
+        [semantics.start_time_col, semantics.end_time_col]
+        if isinstance(semantics, IntervalSemantics)
+        else [semantics.date_col]
+    )
+    combined = data.loc[
+        ~data.index.isin(merged.index),
+        [
+            semantics.entity_id_col,
+            *date_cols,
+            *(semantics.also_defined_by or [])
+        ]
+    ].copy()
+
+    if isinstance(semantics, IntervalSemantics):
+        end_col           = semantics.end_time_col
+        combined[end_col] = data[end_col].groupby(into).max()
+
+    for col, descriptor in (semantics.descriptor_cols or {}).items():
+        rule      = rules.get(col, "sequence")
+        aggregate = (
+            _aggregate_numeric
+            if descriptor.type == "numeric" and col in rules
+            else _aggregate_category
+        )
+        combined[col] = [
+            aggregate(values, rule)
+            for values in _collect(data[col], into, combined.index)
+        ]
+
+    if keep_original_rows:
+        combined["original_rows"] = [
+            " | ".join(rows)
+            for rows in _collect(
+                data.index.to_series(), into, combined.index
+            )
+        ]
+    return combined
+
+
+def _collect(
+    column: pd.Series, into: pd.Series, order: pd.Index
+) -> list[list[str]]:
+    """List the values, as text, that go into each row of order."""
+    values = {row: [] for row in order}
+    for row, value in zip(into, column):
+        values[row].append(str(value))
+    return list(values.values())
+
 
 def _aggregate_category(values: list[str], rule: str) -> str:
     """
@@ -45,169 +265,3 @@ def _aggregate_numeric(values: list[str], rule: str) -> float | None:
     if rule == "max":      return float(np.max(arr))
     if rule == "variance": return float(np.var(arr))
     return None
-
-
-def _aggregate_col(
-    values:        list[str],
-    col:           str,
-    merge_cfg:     MergeConfig,
-    semantics:     EpisodeSemantics,
-) -> str | float | None:
-    """
-    Aggregate values for one descriptor column.
-
-    Uses the aggregation rule from MergeConfig and the type from
-    EpisodeSemantics.descriptor_cols.
-    Falls back to sequence for columns not declared in MergeConfig.
-    """
-    rule = merge_cfg.descriptor_cols.get(col)
-    if rule is None:
-        # Not declared in merge config — default to sequence
-        return _aggregate_category(values, "sequence")
-
-    # Get type from semantics
-    col_type = (
-        semantics.descriptor_cols[col].type
-        if semantics.descriptor_cols and col in semantics.descriptor_cols
-        else "category"
-    )
-
-    if col_type == "numeric":
-        return _aggregate_numeric(values, rule)
-    return _aggregate_category(values, rule)
-
-
-# ── Build one merged row ──────────────────────────────────────────────────────
-
-def _build_merged_row(
-    entity:         object,
-    group_key:      dict,
-    start:          pd.Timestamp,
-    end:            pd.Timestamp,
-    collected:      dict[str, list[str]],
-    entity_col:     str,
-    start_col:      str,
-    end_col:        str,
-    merge_cfg:      MergeConfig,
-    semantics:      EpisodeSemantics,
-    agg_cols:       list[str],
-) -> dict:
-    """Build one merged row dict from collected values."""
-    row = {entity_col: entity, start_col: start, end_col: end}
-    row.update(group_key)
-    for col in agg_cols:
-        row[col] = _aggregate_col(collected[col], col, merge_cfg, semantics)
-    return row
-
-
-# ── Main merge function ───────────────────────────────────────────────────────
-
-def merge_overlapping_episodes(
-    episodes_df: pd.DataFrame,
-    semantics: EpisodeSemantics,
-    merge_cfg: MergeConfig,
-) -> pd.DataFrame:
-    """
-    Merge overlapping or adjacent episodes per entity into non-overlapping
-    intervals.
-
-    Two intervals are eligible for merging only if:
-      - They belong to the same entity, AND
-      - All EpisodeSemantics.also_defined_by columns have the same value, AND
-      - The gap between them is <= merge_cfg.meaningful_gap_days
-
-    Descriptor columns declared in merge_cfg.descriptor_cols are
-    aggregated according to their rules. Descriptor columns not declared
-    in merge_cfg are pipe-aggregated using sequence as a fallback.
-
-    Parameters
-    ----------
-    episodes_df : pd.DataFrame
-        Valid episodes — no nulls in core columns.
-    semantics : EpisodeSemantics
-        Declares column names, also_defined_by, and descriptor_cols.
-    merge_cfg : MergeConfig
-        Gap threshold and descriptor aggregation rules.
-
-    Returns
-    -------
-    pd.DataFrame
-        Non-overlapping episodes, limited to semantics-declared columns.
-    """
-    entity_col      = semantics.entity_id_col
-    start_col       = semantics.start_time_col
-    end_col         = semantics.end_time_col
-    also_defined_by = semantics.also_defined_by or []
-
-    # Columns to aggregate — descriptor_cols only
-    descriptor_keys = list(semantics.descriptor_cols.keys()) \
-        if semantics.descriptor_cols else []
-    agg_cols = [col for col in descriptor_keys if col in episodes_df.columns]
-
-    # Group by entity + also_defined_by
-    group_cols = [entity_col] + [
-        col for col in also_defined_by if col in episodes_df.columns
-    ]
-
-    keep_cols = list(dict.fromkeys(
-        [entity_col, start_col, end_col] + also_defined_by + agg_cols
-    ))
-    df = episodes_df[[c for c in keep_cols if c in episodes_df.columns]].copy()
-
-    gap_threshold = pd.Timedelta(days=merge_cfg.meaningful_gap_days)
-    merged_rows   = []
-
-    # A blank defining column matches nothing, so each such row is its
-    # own group
-    has_blank = df[group_cols[1:]].isna().any(axis=1)
-    row_key   = np.where(has_blank, np.arange(len(df)), -1)
-
-    for group_values, group in df.groupby(
-        [*group_cols, row_key], sort=False, dropna=False
-    ):
-        # Reconstruct group key for also_defined_by columns
-        if isinstance(group_values, tuple):
-            entity    = group_values[0]
-            group_key = {
-                col: val
-                for col, val in zip(group_cols[1:], group_values[1:])
-            }
-        else:
-            entity    = group_values
-            group_key = {}
-
-        group = group.sort_values(start_col, kind="mergesort").reset_index(drop=True)
-
-        current_start = group.at[0, start_col]
-        current_end   = group.at[0, end_col]
-        collected     = {
-            col: [str(group.at[0, col])]
-            for col in agg_cols
-        }
-
-        for _, row in group.iloc[1:].iterrows():
-            gap = row[start_col] - current_end
-            if gap <= gap_threshold:
-                current_end = max(current_end, row[end_col])
-                for col in agg_cols:
-                    collected[col].append(str(row[col]))
-            else:
-                merged_rows.append(_build_merged_row(
-                    entity, group_key, current_start, current_end,
-                    collected, entity_col, start_col, end_col,
-                    merge_cfg, semantics, agg_cols,
-                ))
-                current_start = row[start_col]
-                current_end   = row[end_col]
-                collected     = {col: [str(row[col])] for col in agg_cols}
-
-        merged_rows.append(_build_merged_row(
-            entity, group_key, current_start, current_end,
-            collected, entity_col, start_col, end_col,
-            merge_cfg, semantics, agg_cols,
-        ))
-
-    if not merged_rows:
-        return df.iloc[0:0].copy()
-
-    return pd.DataFrame(merged_rows).reset_index(drop=True)

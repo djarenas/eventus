@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
+from eventus.cleaners.configs.merge_config import MergeConfig
 
 _ERROR_PREFIX = "[IntervalsCleanerConfig] Error"
 
@@ -18,7 +19,7 @@ _CAUSALITY_ERRORS = ("reject", "swap")
 class IntervalsCleanerConfig(CleanerConfig):
     """
     I am what the cleaner configs of everything with a start and an end
-    have in common: the rules about the two dates.
+    have in common: the rules about the two dates, and about merging.
 
     I hold no data and clean nothing; I tell the cleaner class how to do it.
 
@@ -26,7 +27,7 @@ class IntervalsCleanerConfig(CleanerConfig):
       1) an input_date_format with a year, a month, and a day, if given,
       2) a drop_duplicate_rows that is True or False,
       3) date limits that are dates, with the floor before the ceiling,
-      4) nested configs of the right class, if given.
+      4) a merge_config of the right class, if given.
     This level's constructor checks for:
       1) a coalesce_dates that is True or False,
       2) a causality_errors that is 'reject' or 'swap'.
@@ -41,7 +42,7 @@ class IntervalsCleanerConfig(CleanerConfig):
     input_date_format : str | None
         How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
-        2010-01-31. Not used yet.
+        2010-01-31.
 
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
@@ -59,18 +60,26 @@ class IntervalsCleanerConfig(CleanerConfig):
     causality_errors : str
         What to do when the end is before the start. 'reject' (default):
         reject the row. 'swap': swap the two dates and keep the row.
+
+    merge_config : MergeConfig | None
+        How to merge intervals that overlap or almost touch, after all
+        other cleaning. None (default): do not merge.
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleanerConfig
-    input_date_format:   str | None = None
-    drop_duplicate_rows: bool       = True
-    date_floor:          str        = "1920-01-01"
-    date_ceiling:        str        = "2100-01-01"
+    input_date_format:   str | None         = None
+    drop_duplicate_rows: bool               = True
+    date_floor:          str                = "1920-01-01"
+    date_ceiling:        str                = "2100-01-01"
 
     # Populated at this level
-    coalesce_dates:      bool       = False
-    causality_errors:    str        = "reject"
+    coalesce_dates:      bool               = False
+    causality_errors:    str                = "reject"
+    merge_config:        MergeConfig | None = None
+
+    # The field that is a config itself
+    NESTED_CONFIGS = {"merge_config": MergeConfig}
 
     def __post_init__(self) -> None:
         # Check no one built an object from this abstract class
@@ -80,7 +89,7 @@ class IntervalsCleanerConfig(CleanerConfig):
                 f"class. Use EpisodesCleanerConfig."
             )
         # Parent constructor: date format, date limits, duplicates, and
-        # the type of the nested config
+        # the type of merge_config
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:

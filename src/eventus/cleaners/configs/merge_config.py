@@ -3,12 +3,14 @@ merge_config.py
 MergeConfig — configuration for merging overlapping or adjacent
 episode intervals within EpisodesCleaner.
 
-If merge is None in EpisodesCleanerConfig, no merging is performed.
-If merge is a MergeConfig, merging is performed with the declared rules.
+If merge_config is None in EpisodesCleanerConfig, no merging is performed.
+If merge_config is a MergeConfig, merging is performed with the declared rules.
 
 merge_mandates (which columns must match to allow merging) are declared
-in EpisodeSemantics.also_defined_by — not here. MergeConfig only declares
-the gap threshold and how to aggregate descriptor columns.
+in EpisodeSemantics.also_defined_by — not here. What defines the data
+(episode, ...) is a property of that data and is therefore stored in its
+semantics. MergeConfig only declares the gap threshold and how to aggregate
+descriptor columns; i.e. it tells the cleaner how to do things.
 
 Example YAML (nested inside EpisodesCleanerConfig):
 
@@ -36,7 +38,7 @@ class MergeConfig:
     Configuration for merging overlapping or adjacent episode intervals.
 
     Which columns must match before two intervals can be merged is
-    declared in EpisodeSemantics.also_defined_by — that is a semantic
+    declared in EpisodeSemantics.also_defined_by; that is a semantic
     property of the data, not a cleaning strategy.
 
     MergeConfig declares:
@@ -59,6 +61,11 @@ class MergeConfig:
             For category columns: "sequence" or "unique"
             For numeric columns:  "mean", "median", "min", "max", "variance"
 
+    keep_original_rows : bool
+        Add the column original_rows to the clean data. It lists the rows
+        of the raw data that went into each one, e.g. '0 | 1 | 2'. The
+        first row of the raw data is 0. Default False.
+
     Examples
     --------
     >>> MergeConfig(
@@ -73,6 +80,7 @@ class MergeConfig:
     # ── Attributes ───────────────────────────────────────────────────────
     meaningful_gap_days: int
     descriptor_cols:     dict[str, str] = field(default_factory=dict)
+    keep_original_rows:  bool           = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.meaningful_gap_days, int) or \
@@ -93,6 +101,11 @@ class MergeConfig:
                     f"aggregation rule {rule!r}. "
                     f"Valid rules: {sorted(_ALL_VALID_RULES)}"
                 )
+        if not isinstance(self.keep_original_rows, bool):
+            raise ValueError(
+                f"{_ERROR}: keep_original_rows must be True or False, "
+                f"got {self.keep_original_rows!r}"
+            )
 
     def validate_against_semantics(
         self,
@@ -161,6 +174,7 @@ class MergeConfig:
             meaningful_gap_days: int
             descriptor_cols:                    (optional)
                 col_name: aggregation_rule
+            keep_original_rows: true or false   (optional)
         """
         if not isinstance(data, dict):
             raise ValueError(
@@ -183,6 +197,7 @@ class MergeConfig:
         return cls(
             meaningful_gap_days = int(data["meaningful_gap_days"]),
             descriptor_cols     = descriptor_cols,
+            keep_original_rows  = data.get("keep_original_rows", False),
         )
 
     def convert_to_dict(self) -> dict[str, Any]:
@@ -190,6 +205,7 @@ class MergeConfig:
         return {
             "meaningful_gap_days": self.meaningful_gap_days,
             "descriptor_cols":     dict(self.descriptor_cols),
+            "keep_original_rows":  self.keep_original_rows,
         }
 
     def __repr__(self) -> str:
@@ -197,5 +213,6 @@ class MergeConfig:
             f"MergeConfig(\n"
             f"  meaningful_gap_days : {self.meaningful_gap_days}\n"
             f"  descriptor_cols     : {self.descriptor_cols}\n"
+            f"  keep_original_rows  : {self.keep_original_rows}\n"
             f")"
         )

@@ -54,7 +54,7 @@ def test_blank_stays_are_kept_apart(first, second, make_stays, stay_semantics):
     assert got["discharge"].tolist() == [
         pd.Timestamp("2022-01-05"), pd.Timestamp("2022-01-09")
     ]
-    assert cleaner.rejected.empty
+    assert cleaner.get_rejected_rows().empty
 
 
 @pytest.mark.parametrize("first, second", BLANK_PAIRS)
@@ -64,7 +64,7 @@ def test_blank_visits_are_kept_apart(
     raw = make_visits(first, second)
     cleaner, got = _clean_visits(raw, visit_semantics)
     _assert_rows_unchanged(got, raw)
-    assert cleaner.rejected.empty
+    assert cleaner.get_rejected_rows().empty
 
 
 def test_stays_without_blanks_still_merge(make_stays, stay_semantics):

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.cleaners.configs.intervals_cleaner_config import (
-    IntervalsCleanerConfig,
+    IntervalsCleanerConfig
 )
 from eventus.cleaners.configs.merge_config import MergeConfig
 
@@ -19,7 +19,11 @@ _ERROR_PREFIX = "[EpisodesCleanerConfig] Error"
 class EpisodesCleanerConfig(IntervalsCleanerConfig):
     """
     I am a reproducible set of rules for what counts as a valid episode
-    row. I can be built from a YAML file and saved back to one.
+    row. I am consumed by a cleaner object to produce validated data and
+    detailed report objects.
+
+    I can be built from a YAML file and saved back to one.
+
     Every argument must be named.
 
     The parent constructors check for:
@@ -36,7 +40,7 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     input_date_format : str | None
         How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
-        2010-01-31. Not used yet.
+        2010-01-31.
 
     coalesce_dates : bool
         If a row is missing start OR end (but not both), fill the missing
@@ -89,12 +93,9 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     # Inherited from IntervalsCleanerConfig
     coalesce_dates:      bool               = False
     causality_errors:    str                = "reject"
-
-    # Populated at this level
     merge_config:        MergeConfig | None = None
 
-    # The field that is a config itself
-    NESTED_CONFIGS = {"merge_config": MergeConfig}
+    # Populated at this level: none
 
     def __post_init__(self) -> None:
         # Parent constructor: date format, date limits, duplicates, missing

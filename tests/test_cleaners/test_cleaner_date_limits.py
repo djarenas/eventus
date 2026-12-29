@@ -31,14 +31,20 @@ def _clean_with_swap(start, end):
     [
         ("2200-01-01", "2022-01-01", "after_date_ceiling"),
         ("2022-01-01", "1800-01-01", "before_date_floor"),
-        ("2200-01-01", "1800-01-01", "before_date_floor"),
+        (
+            "2200-01-01", "1800-01-01",
+            "before_date_floor | after_date_ceiling",
+        ),
     ],
 )
 def test_swapped_row_outside_limits_is_rejected(start, end, reason):
     cleaner, episodes = _clean_with_swap(start, end)
     assert episodes.data["id"].tolist() == [2]
-    assert cleaner.rejected["_rejection_reason"].tolist() == [reason]
-    assert cleaner.modified.empty
+    assert cleaner.get_rejected_rows()["cleaning_reason"].tolist() == [reason]
+    # swapped first, and then rejected
+    assert cleaner.get_changed_rows()["cleaning_reason"].tolist() == [
+        "end_before_start_swapped"
+    ]
 
 
 def test_swapped_row_inside_limits_is_kept():
@@ -46,5 +52,5 @@ def test_swapped_row_inside_limits_is_kept():
     row = episodes.data.set_index("id").loc[1]
     assert row["start"] == pd.Timestamp("2022-01-01")
     assert row["end"] == pd.Timestamp("2022-01-09")
-    assert cleaner.rejected.empty
-    assert len(cleaner.modified) == 1
+    assert cleaner.get_rejected_rows().empty
+    assert len(cleaner.get_changed_rows()) == 1
