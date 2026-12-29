@@ -357,6 +357,22 @@ def test_keep_original_rows_is_true_or_false(bad):
     )
 
 
+@pytest.mark.parametrize("rule", ["variance", "sum", "Median", ""])
+def test_only_these_rules_for_merging(rule):
+    """The variance of a BMI is not a BMI, so it is not a way to merge."""
+    rules  = {"bmi": rule}
+    valid  = "['max', 'mean', 'median', 'min', 'sequence', 'unique']"
+    makers = [
+        lambda: MergeConfig(meaningful_gap_days=1, descriptor_cols=rules),
+        lambda: EventConsolidateConfig(descriptor_cols=rules),
+    ]
+    for make in makers:
+        with pytest.raises(ValueError) as error:
+            make()
+        assert f"invalid aggregation rule {rule!r}" in str(error.value)
+        assert str(error.value).endswith(f"Valid rules: {valid}")
+
+
 # ── From a dictionary ─────────────────────────────────────────────────────
 
 

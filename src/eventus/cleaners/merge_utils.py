@@ -299,11 +299,10 @@ def _aggregate_numeric(
     if not known:
         return contracts.MISSING_VALUES["number"]
     arr = np.array(known)
-    if rule == "mean":     return float(np.mean(arr))
-    if rule == "median":   return float(np.median(arr))
-    if rule == "min":      return float(np.min(arr))
-    if rule == "max":      return float(np.max(arr))
-    if rule == "variance": return float(np.var(arr))
+    if rule == "mean":   return float(np.mean(arr))
+    if rule == "median": return float(np.median(arr))
+    if rule == "min":    return float(np.min(arr))
+    if rule == "max":    return float(np.max(arr))
     return None
 
 

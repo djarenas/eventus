@@ -25,7 +25,7 @@ from typing import Any
 _ERROR = "[EventConsolidateConfig] Error"
 
 _VALID_CATEGORY_RULES = {"sequence", "unique"}
-_VALID_NUMERIC_RULES  = {"mean", "median", "min", "max", "variance"}
+_VALID_NUMERIC_RULES  = {"mean", "median", "min", "max"}
 _ALL_VALID_RULES      = _VALID_CATEGORY_RULES | _VALID_NUMERIC_RULES
 
 
@@ -50,7 +50,7 @@ class EventConsolidateConfig:
         Keys are column names declared in EventSemantics.descriptor_cols.
         Values are aggregation rules:
             For category columns: "sequence" or "unique"
-            For numeric columns:  "mean", "median", "min", "max", "variance"
+            For numeric columns:  "mean", "median", "min", "max"
 
     keep_original_rows : bool
         Add the column original_rows to the clean data. It lists the rows

@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `normalize_dates` and `parse_dates` in the cleaner configs. Dates are
   always read, and `time_resolution` in the semantics says how precise they
   are.
+- The rule `variance` for merged rows. The variance of a BMI is not a BMI,
+  so it does not belong in that column. Use `mean`, `median`, `min`, or
+  `max`.
 - `rejected`, `modified`, `calc_report()`, and `quality_report_df()` on the
   cleaners. Use `get_rejected_rows()`, `get_changed_rows()`, and
   `get_report()`.

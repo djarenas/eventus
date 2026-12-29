@@ -132,7 +132,6 @@ def test_stays_that_never_had_to_be_merged_stay_the_same(
         ("bmi", "median", 23),
         ("bmi", "min", 20),
         ("bmi", "max", 26),
-        ("bmi", "variance", 5),
     ],
 )
 def test_each_rule(
@@ -218,7 +217,6 @@ def merged_numbers_table():
         [[20, MISSING, 30],    "mean",      25,          True],
         [[20, MISSING, 30],    "min",       20,          True],
         [[20, MISSING, 30],    "max",       30,          True],
-        [[20, MISSING, 30],    "variance",  25,          True],
         [[20, MISSING],        "median",    20,          True],
         [[MISSING, MISSING],   "median",    MISSING,     False],
         # a stay that is alone was not merged, so nothing was left out
@@ -281,6 +279,12 @@ def test_merging_with_missing_values(table, col_type, request):
         assert incomplete in ({}, {"value": 1})
         got.append([values, rule, value, bool(incomplete)])
     assert got == table
+
+
+@pytest.mark.parametrize("rule", ["mean", "median", "min", "max"])
+def test_a_stay_that_is_alone_keeps_its_number(rule):
+    """Every rule gives back a BMI, so the column has only one meaning."""
+    assert _merge_one([25], "numeric", rule) == (25, {})
 
 
 def test_count_incomplete(stays_to_merge, stays_to_merge_semantics):
