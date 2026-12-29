@@ -241,6 +241,45 @@ def test_visits_with_the_default_config(
     }
 
 
+def test_the_report_says_what_is_incomplete(
+    stays_to_merge,
+    stays_to_merge_semantics,
+    visits_to_merge,
+    visits_to_merge_semantics,
+):
+    # stays 0, 2, 3, and 4 are merged, and so are visits 0, 1, and 7
+    stays_to_merge["bmi"]   = stays_to_merge["bmi"].astype(float)
+    visits_to_merge["wait"] = visits_to_merge["wait"].astype(float)
+    stays_to_merge.loc[3, "bmi"]   = None
+    visits_to_merge.loc[1, "wait"] = None
+    stays = EpisodesCleaner(
+        stays_to_merge,
+        stays_to_merge_semantics,
+        EpisodesCleanerConfig(
+            merge_config=MergeConfig(
+                meaningful_gap_days=1, descriptor_cols={"bmi": "max"}
+            )
+        ),
+    )
+    assert stays.clean().data["bmi"].iloc[0] == 26
+    step = stays.get_report().steps[-1]
+    assert step.incomplete_by_column == {"bmi": 1}
+
+    visits = EventsCleaner(
+        visits_to_merge,
+        visits_to_merge_semantics,
+        EventsCleanerConfig(
+            consolidate_config=EventConsolidateConfig(
+                descriptor_cols={"wait": "mean"}
+            )
+        ),
+    )
+    # 30 and 40
+    assert visits.clean().data["wait"].iloc[0] == 35
+    step = visits.get_report().steps[-1]
+    assert step.incomplete_by_column == {"wait": 1}
+
+
 def test_visits_that_are_consolidated(
     visits_to_clean, visits_to_clean_semantics
 ):

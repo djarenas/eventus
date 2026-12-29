@@ -159,6 +159,20 @@ as text becomes a number, and what is not a number becomes a blank, which
 the report counts as `unreadable_bmi`. Nothing is guessed: `1,200` can be
 1200, or 1.2 in many countries, so it is not read.
 
+**What merging can hide**
+
+Merging makes one row from several, so it can lose information without any
+sign of it in the clean data. This is what happens, and where to see it:
+
+- **A missing value.** Joined text says it: `flu | MISSING`. A number
+  cannot: the median of 20, a missing value, and 30 is 25, like the median
+  of 20 and 30. The report counts these: `incomplete: bmi in 1 merged row`.
+- **The days in between.** With `meaningful_gap_days: 3`, a stay that ends
+  on January 6 and one that starts on January 9 become one stay, and
+  January 7 and 8 are now part of it. The report counts them as `adjacent`.
+- **Which rows were merged.** The log has them, and `keep_original_rows`
+  puts them in the clean data.
+
 ---
 
 ### `EpisodesCleanerConfig`

@@ -183,5 +183,6 @@ class IntervalsCleaner(Cleaner):
             "close_in_time",
             combined,
             merged,
-            {"meaningful_gap_days": merge_config.meaningful_gap_days}
+            {"meaningful_gap_days": merge_config.meaningful_gap_days},
+            merge_utils.count_incomplete(data, merged, self.semantics)
         )

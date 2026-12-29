@@ -150,4 +150,11 @@ class EventsCleaner(Cleaner):
             consolidate_config.descriptor_cols,
             consolidate_config.keep_original_rows
         )
-        rows.merge("same_date", combined, merged)
+        rows.merge(
+            "same_date",
+            combined,
+            merged,
+            incomplete_by_column=merge_utils.count_incomplete(
+                rows.data, merged, self.semantics
+            )
+        )

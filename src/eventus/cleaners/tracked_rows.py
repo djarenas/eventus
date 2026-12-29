@@ -150,6 +150,7 @@ class TrackedRows:
         new_data: pd.DataFrame,
         merged:   pd.DataFrame,
         settings: dict[str, Any] | None = None,
+        incomplete_by_column: dict[str, int] | None = None,
     ) -> None:
         """
         Swap in the combined rows, and record which row went into which.
@@ -170,6 +171,9 @@ class TrackedRows:
 
         settings : dict[str, Any] | None
             The settings of the cleaner behind this step.
+
+        incomplete_by_column : dict[str, int] | None
+            The combined rows where a value was missing, for each column.
         """
         self._validate_merged(new_data, merged)
         step = MergeStep(
@@ -177,6 +181,7 @@ class TrackedRows:
             **self._count(self.data, new_data),
             reasons=self._count_values(merged["reason"]),
             reasons_by_column=self._count_by_column(merged),
+            incomplete_by_column=incomplete_by_column or {},
             settings=settings or {},
         )
         merged = merged.sort_index()

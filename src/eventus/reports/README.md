@@ -45,6 +45,10 @@ column, and each of its values, the merged rows per reason. Each column is
 counted on its own. Combinations of columns could be added in a later
 version if there is demand for them.
 
+And it has `incomplete_by_column`: for each column, the merged rows where
+some of the values were missing. A number that was combined without them
+looks like any other, so this is the only place that says it.
+
 ```python
 MergeStep(
     name="close_in_time",

@@ -48,6 +48,12 @@ class MergeStep(CleaningStep):
         as hospital A and the ICU together, could be added in a later
         version if there is demand for them.
 
+    incomplete_by_column : dict[str, int]
+        For each column, the merged rows where some of the values were
+        missing, e.g. {'bmi': 1}. The number that comes out looks like any
+        other, so this is the only place that says it. Empty if there are
+        none.
+
     settings : dict[str, Any]
         The settings of the cleaner behind this step, e.g.
         {'meaningful_gap_days': 1}.
@@ -81,6 +87,7 @@ class MergeStep(CleaningStep):
     reasons_by_column: dict[str, dict[str, dict[str, int]]] = field(
         default_factory=dict
     )
+    incomplete_by_column: dict[str, int] = field(default_factory=dict)
 
     # What happened to the rows
     ACTION = "merged"
@@ -110,7 +117,23 @@ class MergeStep(CleaningStep):
         utils.validate_reasons_by_column(
             self.reasons_by_column, self.reasons, error_prefix
         )
-        # keep my own dictionary with plain integers, as my parent does
+        # each incomplete row has at least one that was merged into it
+        utils.validate_mapping(
+            self.incomplete_by_column, "incomplete_by_column", error_prefix
+        )
+        for column, count in self.incomplete_by_column.items():
+            where = f"incomplete {column}"
+            utils.validate_count(count, where, error_prefix)
+            utils.validate_not_more(
+                count, where, self.n_rows_affected, "n_rows_affected",
+                error_prefix,
+            )
+        # keep my own dictionaries with plain integers, as my parent does
+        object.__setattr__(
+            self,
+            "incomplete_by_column",
+            {k: int(v) for k, v in self.incomplete_by_column.items()},
+        )
         object.__setattr__(
             self,
             "reasons_by_column",
@@ -127,12 +150,16 @@ class MergeStep(CleaningStep):
 
     def _format_details(self) -> list[str]:
         """
-        One line per column, with how many of its values had merges.
+        One line per column with something missing, and one per column with
+        how many of its values had merges.
 
         The values themselves are not printed: there can be hundreds, and
         a value with one merge could point to a person.
         """
         lines = []
+        for column, count in self.incomplete_by_column.items():
+            word = "row" if count == 1 else "rows"
+            lines.append(f"  incomplete: {column} in {count:,} merged {word}")
         for column, values in self.reasons_by_column.items():
             n_values = sum(any(r.values()) for r in values.values())
             word     = "value" if n_values == 1 else "values"

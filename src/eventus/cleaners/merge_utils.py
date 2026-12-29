@@ -1,10 +1,11 @@
 """
 merge_utils.py
-Functions for merging rows, in two parts:
+Functions for merging rows, in three parts:
 
 1) find which rows go together, and why. For intervals,
    find_close_in_time(). For events, find_same_date().
 2) combine_rows() builds the merged rows. It is the same for both.
+3) count_incomplete() says where a missing value was left out.
 """
 from __future__ import annotations
 
@@ -164,7 +165,9 @@ def combine_rows(
     'S1 | S2'. Only the columns that the semantics names are kept.
 
     In joined text, a missing value is written as MISSING, e.g.
-    'flu | MISSING'. If they are all missing, the result is blank.
+    'flu | MISSING'. A number is combined from the values that are there,
+    and count_incomplete() says how often one was missing. If they are all
+    missing, the result is blank.
 
     Parameters
     ----------
@@ -185,9 +188,7 @@ def combine_rows(
         Add the column original_rows, with the index of each row that went
         into this one, e.g. '0 | 1 | 2'.
     """
-    # the row that each row ends up in. If not merged, itself
-    into = data.index.to_series()
-    into.update(merged["merged_into"])
+    into = _find_destinations(data, merged)
 
     date_cols = (
         [semantics.start_time_col, semantics.end_time_col]
@@ -234,6 +235,15 @@ def combine_rows(
             )
         ]
     return combined
+
+
+def _find_destinations(
+    data: pd.DataFrame, merged: pd.DataFrame
+) -> pd.Series:
+    """Find the row that each row ends up in. If not merged, itself."""
+    into = data.index.to_series()
+    into.update(merged["merged_into"])
+    return into
 
 
 def find_label_cols(semantics: Semantics) -> list[str]:
@@ -284,21 +294,49 @@ def _aggregate_numeric(
     values: list[str | None], rule: str
 ) -> float | None:
     """Aggregate a list of numeric string values into a scalar."""
-    # if one is missing, so is the result
-    if None in values:
+    # a missing value does not wipe out the others
+    known = [float(v) for v in values if v is not None]
+    if not known:
         return contracts.MISSING_VALUES["number"]
-    nums = []
-    for v in values:
-        try:
-            nums.append(float(v))
-        except (ValueError, TypeError):
-            pass
-    if not nums:
-        return None
-    arr = np.array(nums)
+    arr = np.array(known)
     if rule == "mean":     return float(np.mean(arr))
     if rule == "median":   return float(np.median(arr))
     if rule == "min":      return float(np.min(arr))
     if rule == "max":      return float(np.max(arr))
     if rule == "variance": return float(np.var(arr))
     return None
+
+
+# ── 3. Say where a missing value was left out ─────────────────────────────
+
+
+def count_incomplete(
+    data: pd.DataFrame, merged: pd.DataFrame, semantics: Semantics
+) -> dict[str, int]:
+    """
+    Count the combined rows where some values were missing, but not all.
+
+    For example, a stay with a BMI of 25 that comes from 20, missing, and
+    30. Its BMI looks like any other, so the report has to say it.
+
+    Parameters
+    ----------
+    data, merged, semantics
+        The same as in combine_rows().
+
+    Returns
+    -------
+    dict[str, int]
+        For each descriptor, ID, or type column, the number of combined
+        rows, e.g. {'bmi': 1}. Columns with none are left out.
+    """
+    into   = _find_destinations(data, merged)
+    counts = {}
+    cols   = [*(semantics.descriptor_cols or {}), *find_label_cols(semantics)]
+    for col in cols:
+        groups = missing_utils.find_missing(data[col]).groupby(into)
+        # a row that was not combined cannot have some, but not all
+        n_rows = int((groups.any() & ~groups.all()).sum())
+        if n_rows:
+            counts[col] = n_rows
+    return counts

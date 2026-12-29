@@ -11,8 +11,10 @@ from dataclasses import replace
 import pandas as pd
 import pytest
 
+from eventus import DescriptorColConfig, EpisodeSemantics
 from eventus.cleaners.merge_utils import (
     combine_rows,
+    count_incomplete,
     find_close_in_time,
     find_same_date,
     sort_by_start
@@ -195,6 +197,104 @@ def test_ids_and_types_are_joined(stays_to_merge, stays_to_merge_semantics):
     # each type once, and blank if none of them has one
     assert got["kind"].dropna().to_dict() == {
         2: "ICU | ward | MISSING", 1: "ward", 5: "ICU"
+    }
+
+
+# ── When some values are missing ──────────────────────────────────────────
+
+MISSING = None
+
+
+@pytest.fixture
+def merged_numbers_table():
+    """
+    The BMI of stays that are merged into one. Incomplete means that some
+    were missing, but not all: the report has to say it.
+    """
+    return [
+        # raw bmi              rule         merged bmi   incomplete
+        [[20, 30],             "median",    25,          False],
+        [[20, MISSING, 30],    "median",    25,          True],
+        [[20, MISSING, 30],    "mean",      25,          True],
+        [[20, MISSING, 30],    "min",       20,          True],
+        [[20, MISSING, 30],    "max",       30,          True],
+        [[20, MISSING, 30],    "variance",  25,          True],
+        [[20, MISSING],        "median",    20,          True],
+        [[MISSING, MISSING],   "median",    MISSING,     False],
+        # a stay that is alone was not merged, so nothing was left out
+        [[20],                 "median",    20,          False],
+        [[MISSING],            "median",    MISSING,     False],
+    ]
+
+
+@pytest.fixture
+def merged_text_table():
+    """The diagnosis of stays that are merged into one."""
+    return [
+        # raw dx                  rule         merged dx               incompl.
+        [["flu", "copd"],         "sequence",  "flu | copd",           False],
+        [["flu", MISSING, "flu"], "sequence",  "flu | MISSING | flu",  True],
+        [["flu", MISSING, "flu"], "unique",    "flu | MISSING",        True],
+        [[MISSING, "flu"],        "unique",    "flu | MISSING",        True],
+        [[MISSING, MISSING],      "unique",    MISSING,                False],
+        [[MISSING],               "unique",    MISSING,                False],
+    ]
+
+
+def _merge_one(values, col_type, rule):
+    """Merge stays with these values, and count what is incomplete."""
+    stays = pd.DataFrame(
+        {
+            "person": 1,
+            "admit": pd.Timestamp("2022-01-01"),
+            "discharge": pd.Timestamp("2022-01-05"),
+            "value": pd.Series(
+                values, dtype=float if col_type == "numeric" else object
+            ),
+        }
+    )
+    semantics = EpisodeSemantics(
+        entity_id_col="person",
+        start_time_col="admit",
+        end_time_col="discharge",
+        descriptor_cols={"value": DescriptorColConfig(type=col_type)},
+    )
+    merged   = find_close_in_time(stays, semantics, 0)
+    combined = combine_rows(stays, merged, semantics, {"value": rule})
+    assert len(combined) == 1
+    value = combined["value"].iloc[0]
+    return (
+        MISSING if pd.isna(value) else value,
+        count_incomplete(stays, merged, semantics),
+    )
+
+
+@pytest.mark.parametrize(
+    "table, col_type",
+    [("merged_numbers_table", "numeric"), ("merged_text_table", "category")],
+)
+def test_merging_with_missing_values(table, col_type, request):
+    table = request.getfixturevalue(table)
+    got   = []
+    for values, rule, *_ in table:
+        value, incomplete = _merge_one(values, col_type, rule)
+        assert incomplete in ({}, {"value": 1})
+        got.append([values, rule, value, bool(incomplete)])
+    assert got == table
+
+
+def test_count_incomplete(stays_to_merge, stays_to_merge_semantics):
+    stays = stays_to_merge.assign(stay_id=None)
+    # one of the four stays in 2, and one of the three in 8
+    stays.loc[[3, 9], "bmi"] = None
+    # all of those in 8, and two that are alone
+    stays.loc[[1, 5, 8, 9, 10], "dx"] = None
+    stays.loc[[0, 2], "stay_id"]      = ["S0", "S2"]
+    semantics = replace(stays_to_merge_semantics, episode_id_col="stay_id")
+    stays  = sort_by_start(stays, semantics)
+    merged = find_close_in_time(stays, semantics, 1)
+    assert count_incomplete(stays, merged, semantics) == {
+        "bmi": 2, "stay_id": 1
     }
 
 

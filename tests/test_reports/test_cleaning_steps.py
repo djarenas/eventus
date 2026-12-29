@@ -672,3 +672,46 @@ def test_one_row_is_not_rows():
     printed = step.format_for_report(2, "patients")
     assert "rejected: 1 row (50.0% of raw data)" in printed
     assert "left: 1 row, 1 patients" in printed
+
+
+# ── Merged rows with something missing ────────────────────────────────────
+
+
+def test_incomplete_by_column(good_merge):
+    assert MergeStep(**good_merge).incomplete_by_column == {}
+    good_merge["incomplete_by_column"] = {"bmi": 1, "dx": 1_200}
+    good_merge.update(n_rows_in=2_080, reasons={"overlapping": 2_000})
+    del good_merge["reasons_by_column"]
+    step = MergeStep(**good_merge)
+    assert step.convert_to_dict()["incomplete_by_column"] == {
+        "bmi": 1, "dx": 1_200
+    }
+    printed = step.format_for_report(2_080, "patients")
+    assert (
+        "    overlapping: 2,000\n"
+        "  incomplete: bmi in 1 merged row\n"
+        "  incomplete: dx in 1,200 merged rows\n"
+        "  left: "
+    ) in printed
+
+
+def test_a_merge_keeps_its_own_copy_of_what_is_incomplete(good_merge):
+    counts = {"bmi": 1}
+    step   = MergeStep(**good_merge, incomplete_by_column=counts)
+    counts["bmi"] = 5
+    assert step.incomplete_by_column == {"bmi": 1}
+
+
+@pytest.mark.parametrize(
+    "bad, error_type",
+    [
+        (["bmi"], TypeError),
+        ({1: 1}, TypeError),
+        ({"bmi": 1.5}, TypeError),
+        ({"bmi": -1}, ValueError),
+        # 15 rows were merged into others
+        ({"bmi": 16}, ValueError),
+    ],
+)
+def test_incomplete_rows_are_counts(good_merge, bad, error_type):
+    _fails(error_type, MergeStep, good_merge, incomplete_by_column=bad)
