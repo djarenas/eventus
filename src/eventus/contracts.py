@@ -48,6 +48,7 @@ order here does not matter).
 """
 CLEANING_STEPS: tuple[str, ...] = (
     "missing_names",
+    "unreadable_numbers",
     "missing_entity_ids",
     "unreadable_dates",
     "finer_than_resolution",

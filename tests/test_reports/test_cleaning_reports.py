@@ -261,6 +261,7 @@ def test_steps_must_be_in_order(good, cls):
 # typed by hand, so a change in contracts.py is noticed here
 ANY_DATA = [
     "missing_names",
+    "unreadable_numbers",
     "missing_entity_ids",
     "unreadable_dates",
     "finer_than_resolution",
@@ -300,7 +301,7 @@ def test_steps_that_do_not_belong(good, good_rejection, cls, kind, name):
     message = _fails(ValueError, cls, good[cls], steps=[step])
     assert f"{name!r} is not a step in cleaning {kind}" in message
     # and it says which ones are
-    assert "The steps are: missing_names, missing_entity_ids, " in message
+    assert "The steps are: missing_names, unreadable_numbers, " in message
 
 
 # ── Totals ────────────────────────────────────────────────────────────────

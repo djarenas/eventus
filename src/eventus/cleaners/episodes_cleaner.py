@@ -107,6 +107,7 @@ class EpisodesCleaner(IntervalsCleaner):
         """List the cleaning steps for episodes, in order."""
         return [
             self._replace_missing_names,
+            self._read_numbers,
             self._reject_missing_entity_ids,
             self._read_dates,
             self._fill_missing_date,

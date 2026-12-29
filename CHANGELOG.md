@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read: `01/02/2022 is January 2, 2022`.
 - `missing_names` on cleaner configs: how the raw data writes a missing
   value, such as `N/A` or `-99`. In the clean data it is a blank.
+- The cleaners check the `numeric` descriptor columns. Text such as `20.5`
+  becomes a number, and what is not a number becomes a blank, which is in
+  the report.
 - `time_resolution` on semantics objects: `day` (default), `hour`, `minute`,
   or `second`. Only `day` is used so far; the others give a warning.
 

@@ -13,6 +13,7 @@ import pandas as pd
 import eventus.contracts as contracts
 import eventus.date_utils as date_utils
 import eventus.missing_utils as missing_utils
+import eventus.number_utils as number_utils
 from eventus.semantics.semantics_base import Semantics
 import eventus.data_objects.data_objects_utils as utils
 import eventus.cleaners.log_utils as log_utils
@@ -278,6 +279,26 @@ class Cleaner(ABC):
             new_data,
             {"missing_names": names} if names else None
         )
+
+    def _read_numbers(self, rows: TrackedRows) -> None:
+        """
+        Turn the numeric descriptor columns into real numbers.
+
+        What is not a number becomes missing, and the row is kept. If the
+        semantics has no numeric columns, I do nothing.
+        """
+        descriptors = self.semantics.descriptor_cols or {}
+        new_data    = rows.data.copy()
+        unreadable  = {}
+        for col, descriptor in descriptors.items():
+            if descriptor.type != "numeric":
+                continue
+            new_data[col] = number_utils.read_numbers(rows.data[col])
+            unreadable[f"unreadable_{col}"] = (
+                new_data[col].isna() & rows.data[col].notna()
+            )
+        if unreadable:
+            rows.change("unreadable_numbers", unreadable, new_data)
 
     def _reject_missing_entity_ids(self, rows: TrackedRows) -> None:
         """Reject rows that do not say whose they are."""

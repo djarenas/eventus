@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from eventus import (
+    DescriptorColConfig,
     EpisodeSemantics,
     Episodes,
     EpisodesCleaner,
@@ -319,6 +320,73 @@ def test_a_name_is_only_missing_if_the_config_says_so(
     cleaner = EpisodesCleaner(raw, stays_to_clean_semantics)
     assert cleaner.clean().data["dx"].tolist() == ["N/A"]
     assert cleaner.get_report().steps[0].settings == {}
+
+
+# ── Reading numbers ───────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def heavy_stays():
+    """Four raw stays with a BMI, and what it is in the clean data."""
+    return pd.DataFrame(
+        {
+            "person": [1, 2, 3, 4],
+            "admit": ["2022-01-01"] * 4,
+            "discharge": ["2022-01-02"] * 4,
+            #       20.5    blank    blank  blank, but it was never given
+            "bmi": ["20.5", "heavy", "1,200", "N/A"],
+            # not numeric, so any text is fine
+            "dx": ["5", "heavy", "flu", "flu"],
+        }
+    )
+
+
+def test_numeric_columns_have_only_numbers(
+    heavy_stays, stays_to_clean_semantics
+):
+    semantics = replace(
+        stays_to_clean_semantics,
+        descriptor_cols={
+            "dx": DescriptorColConfig(type="category"),
+            "bmi": DescriptorColConfig(type="numeric"),
+        },
+    )
+    cleaner = EpisodesCleaner(
+        heavy_stays,
+        semantics,
+        EpisodesCleanerConfig(missing_names=["N/A"]),
+    )
+    clean = cleaner.clean().data
+    # every stay is kept
+    assert clean["person"].tolist() == [1, 2, 3, 4]
+    assert clean["bmi"].dtype == float
+    assert clean["bmi"].dropna().to_dict() == {0: 20.5}
+    assert clean["dx"].tolist() == ["5", "heavy", "flu", "flu"]
+    # with the text as it was
+    changed = cleaner.get_changed_rows()
+    assert _why(changed) == {
+        1: ("unreadable_numbers", "unreadable_bmi"),
+        2: ("unreadable_numbers", "unreadable_bmi"),
+        3: ("missing_names", "missing_in_bmi"),
+    }
+    assert changed["bmi"].to_dict() == {1: "heavy", 2: "1,200", 3: "N/A"}
+
+
+def test_no_step_for_numbers_without_numeric_columns(good):
+    cleaner = EventsCleaner(*good[EventsCleaner])
+    cleaner.clean()
+    assert "unreadable_numbers" not in _rows_left(cleaner)
+
+
+def test_events_have_a_step_for_numbers(
+    visits_to_merge, visits_to_merge_semantics
+):
+    visits  = visits_to_merge.assign(wait=["30"] * 7 + ["long"])
+    cleaner = EventsCleaner(visits, visits_to_merge_semantics)
+    cleaner.clean()
+    assert _why(cleaner.get_changed_rows()) == {
+        7: ("unreadable_numbers", "unreadable_wait")
+    }
 
 
 # ── Reading dates ─────────────────────────────────────────────────────────

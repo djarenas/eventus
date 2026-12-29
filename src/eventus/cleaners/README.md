@@ -77,6 +77,7 @@ The names are the ones in the report.
 | Step | Controlled by | Action |
 |---|---|---|
 | `missing_names` | `missing_names` | A missing value, written in any way → blank |
+| `unreadable_numbers` | `numeric` columns in the semantics | Something that is not a number → blank. The row is kept |
 | `missing_entity_ids` | always | No entity ID → rejected |
 | `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
 | `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed, such as a time when only the day counts → rounded down |
@@ -151,6 +152,13 @@ missing in any type of column (`NaN`, or `NaT` for dates). In text that
 joins several values, a blank cannot be seen, so it is written as
 `MISSING`: `flu | MISSING`.
 
+**Numbers**
+
+The semantics say which descriptor columns are `numeric`. In those, `20.5`
+as text becomes a number, and what is not a number becomes a blank, which
+the report counts as `unreadable_bmi`. Nothing is guessed: `1,200` can be
+1200, or 1.2 in many countries, so it is not read.
+
 ---
 
 ### `EpisodesCleanerConfig`
@@ -224,6 +232,7 @@ cleaner.print_report()
 | Step | Controlled by | Action |
 |---|---|---|
 | `missing_names` | `missing_names` | A missing value, written in any way → blank |
+| `unreadable_numbers` | `numeric` columns in the semantics | Something that is not a number → blank. The row is kept |
 | `missing_entity_ids` | always | No entity ID → rejected |
 | `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
 | `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed → rounded down |
