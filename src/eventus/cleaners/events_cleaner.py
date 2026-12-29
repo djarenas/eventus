@@ -118,6 +118,7 @@ class EventsCleaner(Cleaner):
     def list_steps(self) -> list[Callable[[TrackedRows], None]]:
         """List the cleaning steps for events, in order."""
         return [
+            self._replace_missing_names,
             self._reject_missing_entity_ids,
             self._read_dates,
             self._reject_missing_dates,

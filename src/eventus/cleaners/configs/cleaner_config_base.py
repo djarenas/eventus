@@ -5,6 +5,7 @@ the pipeline.
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import warnings
 from abc import ABC
@@ -41,6 +42,11 @@ class CleanerConfig(ABC):
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
         2010-01-31.
 
+    missing_names : list | None
+        How the raw data writes a missing value, e.g. ['N/A', -99]. They
+        must match exactly, except for spaces around them. Empty text is
+        always missing. None (default): only empty text.
+
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
 
@@ -52,10 +58,11 @@ class CleanerConfig(ABC):
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
-    input_date_format:   str | None = None
-    drop_duplicate_rows: bool       = True
-    date_floor:          str        = "1920-01-01"
-    date_ceiling:        str        = "2100-01-01"
+    input_date_format:   str | None  = None
+    missing_names:       list | None = None
+    drop_duplicate_rows: bool        = True
+    date_floor:          str         = "1920-01-01"
+    date_ceiling:        str         = "2100-01-01"
 
     # Fields that are configs themselves, and their class. None here; a
     # child adds its own. For example, IntervalsCleanerConfig has
@@ -82,6 +89,9 @@ class CleanerConfig(ABC):
 
         # If given, the date format has a year, a month, and a day
         self._validate_input_date_format()
+
+        # If given, the missing names are a list of text or numbers
+        self._validate_missing_names()
 
         # The date limits are in one of the DATE_FORMATS, and in order
         floor   = self._read_date_limit("date_floor")
@@ -187,7 +197,8 @@ class CleanerConfig(ABC):
                 if val is None:
                     continue
                 val = val.convert_to_dict()
-            out[f.name] = val
+            # a copy, so nobody else can change my lists
+            out[f.name] = copy.copy(val)
         return out
 
     def save_to_yaml(self, path) -> None:
@@ -253,6 +264,27 @@ class CleanerConfig(ABC):
                 f"month, and a day, such as '%m/%d/%Y', "
                 f"got {date_format!r}"
             )
+
+    def _validate_missing_names(self) -> None:
+        """Raise if missing_names is not a list of text or numbers."""
+        names = self.missing_names
+        if names is None:
+            return
+        if not isinstance(names, list):
+            raise TypeError(
+                f"{_ERROR_PREFIX}: 'missing_names' must be a list such as "
+                f"['N/A', -99], got {type(names).__name__} {names!r}"
+            )
+        for name in names:
+            # YAML reads an unquoted no as False, and an empty one as None
+            if isinstance(name, bool) or not isinstance(
+                name, (str, int, float)
+            ):
+                raise TypeError(
+                    f"{_ERROR_PREFIX}: 'missing_names' must be text or "
+                    f"numbers, got {type(name).__name__} {name!r}. In a "
+                    f"YAML, put quotes around text such as 'no' or 'null'"
+                )
 
     def _read_date_limit(self, name: str) -> datetime.datetime:
         """

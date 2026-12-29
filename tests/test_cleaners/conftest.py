@@ -179,7 +179,7 @@ def stays_to_clean():
         [1, "2022-01-06", "2022-01-08", "copd"],        # 2: kept
         [None, "2022-01-01", "2022-01-02", "flu"],      # 3: nobody's
         [2, "hello", "2022-01-05", "flu"],              # 4: unreadable
-        [2, None, "", "flu"],                           # 5: no dates
+        [2, None, "", "flu"],                           # 5: no dates, one is ""
         [2, "2022-02-01", None, "flu"],                 # 6: no end
         [2, "2022-03-09", "2022-03-01", "flu"],         # 7: backwards
         [3, "1800-01-01", "2022-01-01", "flu"],         # 8: too early

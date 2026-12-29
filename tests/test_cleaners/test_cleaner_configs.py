@@ -23,6 +23,9 @@ date_limits = pytest.mark.parametrize("name", ["date_floor", "date_ceiling"])
 # Every rule, none of them the default
 EPISODES_YAML = """\
 input_date_format: '%m/%d/%Y'
+missing_names:
+- N/A
+- -99
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
@@ -38,6 +41,9 @@ merge_config:
 
 EVENTS_YAML = """\
 input_date_format: '%m/%d/%Y'
+missing_names:
+- N/A
+- -99
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
@@ -128,6 +134,7 @@ def test_errors_from_the_parent_name_both_classes(cls):
 def test_defaults():
     shared = {
         "input_date_format": None,
+        "missing_names": None,
         "drop_duplicate_rows": True,
         "date_floor": "1920-01-01",
         "date_ceiling": "2100-01-01",
@@ -199,6 +206,42 @@ def test_other_date_formats_cannot_be_read(cls, bad):
 def test_date_format_must_be_text(cls, bad):
     message = _fails(TypeError, cls, input_date_format=bad)
     assert "'input_date_format' must be text such as '%m/%d/%Y'" in message
+
+
+# ── How the raw data writes a missing value ───────────────────────────────
+
+
+@all_classes
+@pytest.mark.parametrize("good", [None, [], ["N/A"], ["N/A", -99, 9.5, ""]])
+def test_missing_names_are_text_or_numbers(cls, good):
+    assert cls(missing_names=good).missing_names == good
+
+
+@all_classes
+@pytest.mark.parametrize("bad", ["N/A", -99, ("N/A",), {"N/A": 1}])
+def test_missing_names_must_be_a_list(cls, bad):
+    message = _fails(TypeError, cls, missing_names=bad)
+    assert "'missing_names' must be a list such as ['N/A', -99]" in message
+
+
+@all_classes
+@pytest.mark.parametrize("text", ["no", "null", "[1]"])
+def test_a_missing_name_that_yaml_reads_as_something_else(
+    cls, text, tmp_path
+):
+    path = tmp_path / "config.yaml"
+    path.write_text(f"missing_names: ['N/A', {text}]\n")
+    with pytest.raises(TypeError) as error:
+        cls.build_from_yaml(path)
+    assert "'missing_names' must be text or numbers" in str(error.value)
+    assert "put quotes around text" in str(error.value)
+
+
+@all_classes
+def test_the_dictionary_has_its_own_list_of_names(cls):
+    config = cls(missing_names=["N/A"])
+    config.convert_to_dict()["missing_names"].append("unknown")
+    assert config.missing_names == ["N/A"]
 
 
 # ── Date limits ───────────────────────────────────────────────────────────
@@ -429,6 +472,7 @@ def test_repr_of_episodes_config():
     assert repr(config) == (
         "EpisodesCleanerConfig(\n"
         "  input_date_format   : None\n"
+        "  missing_names       : None\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
@@ -447,6 +491,7 @@ def test_repr_of_events_config():
     assert repr(EventsCleanerConfig()) == (
         "EventsCleanerConfig(\n"
         "  input_date_format   : None\n"
+        "  missing_names       : None\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"

@@ -76,6 +76,7 @@ The names are the ones in the report.
 
 | Step | Controlled by | Action |
 |---|---|---|
+| `missing_names` | `missing_names` | A missing value, written in any way → blank |
 | `missing_entity_ids` | always | No entity ID → rejected |
 | `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
 | `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed, such as a time when only the day counts → rounded down |
@@ -130,6 +131,16 @@ total: 8 rejected, 1 changed, 0 merged
 The report can be saved: `cleaner.get_report().save_to_yaml("report.yaml")`.
 See the [reports README](../reports/README.md).
 
+**Missing values**
+
+Raw data can write a missing value in many ways, such as `N/A` or `-99`.
+List them in `missing_names`. Empty text is always missing.
+
+In the clean data there is only one way: a blank, which pandas reads as
+missing in any type of column (`NaN`, or `NaT` for dates). In text that
+joins several values, a blank cannot be seen, so it is written as
+`MISSING`: `flu | MISSING`.
+
 ---
 
 ### `EpisodesCleanerConfig`
@@ -150,6 +161,7 @@ config.save_to_yaml("episode_cleaner.yaml")
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. If `None`, dates are written like `2022-01-31`, with or without a time |
+| `missing_names` | list \| None | `None` | How the raw data writes a missing value, e.g. `["N/A", -99]`. They must match exactly, except for spaces around them |
 | `coalesce_dates` | bool | `False` | Fill missing start from end (or vice versa) and record as changed |
 | `causality_errors` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
 | `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
@@ -161,6 +173,7 @@ config.save_to_yaml("episode_cleaner.yaml")
 
 ```yaml
 input_date_format:   "%m/%d/%Y"
+missing_names:       ["N/A", -99]
 coalesce_dates:      false
 causality_errors:    reject
 drop_duplicate_rows: true
@@ -200,6 +213,7 @@ cleaner.print_report()
 
 | Step | Controlled by | Action |
 |---|---|---|
+| `missing_names` | `missing_names` | A missing value, written in any way → blank |
 | `missing_entity_ids` | always | No entity ID → rejected |
 | `unreadable_dates` | `input_date_format` | A date that cannot be read → rejected |
 | `finer_than_resolution` | `time_resolution` of the semantics | More detail than needed → rounded down |
@@ -230,6 +244,7 @@ config.save_to_yaml("evt_cleaner.yaml")
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. If `None`, dates are written like `2022-01-31`, with or without a time |
+| `missing_names` | list \| None | `None` | How the raw data writes a missing value, e.g. `["N/A", -99]`. They must match exactly, except for spaces around them |
 | `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
 | `consolidate_config` | EventConsolidateConfig \| None | `None` | Merge events on the same date using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with date before this value |
@@ -239,6 +254,7 @@ config.save_to_yaml("evt_cleaner.yaml")
 
 ```yaml
 input_date_format:   "%m/%d/%Y"
+missing_names:       ["N/A", -99]
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"

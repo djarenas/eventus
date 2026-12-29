@@ -12,8 +12,10 @@ import pandas as pd
 
 import eventus.contracts as contracts
 import eventus.date_utils as date_utils
+import eventus.missing_utils as missing_utils
 from eventus.semantics.semantics_base import Semantics
 import eventus.data_objects.data_objects_utils as utils
+import eventus.cleaners.merge_utils as merge_utils
 from eventus.data_objects.dated_records_base import DatedRecords
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
 from eventus.cleaners.tracked_rows import TrackedRows
@@ -38,7 +40,7 @@ class Cleaner(ABC):
     My constructor checks for:
       1) a DataFrame,
       2) the semantics and the config of my child,
-      3) the entity, date, defining, and descriptor columns.
+      3) the entity, date, defining, descriptor, ID, and type columns.
 
     Parameters
     ----------
@@ -94,13 +96,7 @@ class Cleaner(ABC):
 
         # every column that the semantics names is in the data
         utils.validate_columns_exist(
-            data,
-            [
-                semantics.entity_id_col,
-                *self.get_date_columns().values(),
-                *semantics.metadata_cols
-            ],
-            _ERROR_PREFIX
+            data, self._list_columns(), _ERROR_PREFIX
         )
 
     # ── Abstract methods: those each child must provide ───────────────────
@@ -240,6 +236,15 @@ class Cleaner(ABC):
                 f"Run .clean() first."
             )
 
+    def _list_columns(self) -> list[str]:
+        """List every column that the semantics names."""
+        return [
+            self.semantics.entity_id_col,
+            *self.get_date_columns().values(),
+            *self.semantics.metadata_cols,
+            *merge_utils.find_label_cols(self.semantics)
+        ]
+
     def _find_raw_rows(self, action: str) -> pd.DataFrame:
         """Find the raw rows with this action in the log, and say why."""
         log   = self.get_log()
@@ -258,10 +263,42 @@ class Cleaner(ABC):
 
     # ── Steps that any kind of data can have ──────────────────────────────
 
+    def _replace_missing_names(self, rows: TrackedRows) -> None:
+        """
+        Write every missing value as in contracts.MISSING_VALUES.
+
+        These are the missing_names of the config, and empty text, in the
+        columns that the semantics names. Rows with no entity ID are for
+        the next step, which rejects them.
+        """
+        names    = self.config.missing_names or []
+        new_data = rows.data.copy()
+        replaced = {}
+        for col in self._list_columns():
+            if col == self.semantics.entity_id_col:
+                continue
+            new_data[col] = missing_utils.replace_missing_names(
+                rows.data[col], names
+            )
+            replaced[f"missing_in_{col}"] = (
+                new_data[col].isna() & rows.data[col].notna()
+            )
+        rows.change(
+            "missing_names",
+            replaced,
+            new_data,
+            {"missing_names": names} if names else None
+        )
+
     def _reject_missing_entity_ids(self, rows: TrackedRows) -> None:
         """Reject rows that do not say whose they are."""
-        missing = rows.data[self.semantics.entity_id_col].isna()
-        rows.reject("missing_entity_ids", {"null_entity_id": missing})
+        entity_ids = missing_utils.replace_missing_names(
+            rows.data[self.semantics.entity_id_col],
+            self.config.missing_names or []
+        )
+        rows.reject(
+            "missing_entity_ids", {"null_entity_id": entity_ids.isna()}
+        )
 
     def _read_dates(self, rows: TrackedRows) -> None:
         """
@@ -276,7 +313,7 @@ class Cleaner(ABC):
         # Use the method from the specific child class
         date_cols   = self.get_date_columns()
 
-        # 1) what cannot be read. Blank is not unreadable: it is missing
+        # 1) what cannot be read. Missing is not unreadable
         raw        = {}
         unreadable = {}
         for name, col in date_cols.items():
@@ -288,9 +325,9 @@ class Cleaner(ABC):
                 hint="Say how they are written with input_date_format in "
                 "the config, e.g. '%Y%m%d'."
             )
-            blank = column.isna() | (column.astype(str).str.strip() == "")
             unreadable[f"unreadable_{name}"] = (
-                raw[name]["dates"].isna() & ~blank
+                raw[name]["dates"].isna()
+                & ~missing_utils.find_missing(column)
             )
         rows.reject(
             "unreadable_dates",
@@ -331,7 +368,7 @@ class Cleaner(ABC):
     def _reject_missing_dates(self, rows: TrackedRows) -> None:
         """Reject rows with any date missing."""
         missing = {
-            f"null_{name}": rows.data[col].isna()
+            f"null_{name}": missing_utils.find_missing(rows.data[col])
             for name, col in self.get_date_columns().items()
         }
         rows.reject("missing_dates", missing)

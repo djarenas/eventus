@@ -11,6 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import eventus.contracts as contracts
+import eventus.missing_utils as missing_utils
 from eventus.semantics.event_semantics import EventSemantics
 from eventus.semantics.interval_semantics import IntervalSemantics
 from eventus.semantics.semantics_base import Semantics
@@ -158,7 +160,11 @@ def combine_rows(
     Combine the rows that go together into one.
 
     A combined row keeps the index and the start of the first row, and has
-    the latest end. Only the columns that the semantics names are kept.
+    the latest end. Its ID and type have every different value, e.g.
+    'S1 | S2'. Only the columns that the semantics names are kept.
+
+    In joined text, a missing value is written as MISSING, e.g.
+    'flu | MISSING'. If they are all missing, the result is blank.
 
     Parameters
     ----------
@@ -213,6 +219,13 @@ def combine_rows(
             for values in _collect(data[col], into, combined.index)
         ]
 
+    for col in find_label_cols(semantics):
+        # each value once, in order
+        combined[col] = [
+            _aggregate_category(list(dict.fromkeys(values)), "sequence")
+            for values in _collect(data[col], into, combined.index)
+        ]
+
     if keep_original_rows:
         combined["original_rows"] = [
             " | ".join(rows)
@@ -223,33 +236,57 @@ def combine_rows(
     return combined
 
 
+def find_label_cols(semantics: Semantics) -> list[str]:
+    """Find the ID and type columns that the semantics names, if any."""
+    names = ("event_id_col", "episode_id_col", "episode_type_col")
+    cols  = [getattr(semantics, name, None) for name in names]
+    return [col for col in cols if col is not None]
+
+
 def _collect(
     column: pd.Series, into: pd.Series, order: pd.Index
-) -> list[list[str]]:
-    """List the values, as text, that go into each row of order."""
-    values = {row: [] for row in order}
-    for row, value in zip(into, column):
-        values[row].append(str(value))
+) -> list[list[str | None]]:
+    """
+    List the values, as text, that go into each row of order. None if
+    missing.
+    """
+    values  = {row: [] for row in order}
+    missing = missing_utils.find_missing(column)
+    for row, value, is_missing in zip(into, column, missing):
+        values[row].append(None if is_missing else str(value))
     return list(values.values())
 
 
-def _aggregate_category(values: list[str], rule: str) -> str:
+def _aggregate_category(
+    values: list[str | None], rule: str
+) -> str | float:
     """
     Aggregate a list of category values into a pipe-delimited string.
 
     "sequence" — all values in order, including duplicates.
-    "unique"   — unique values only, alphabetical order.
+    "unique"   — unique values only, alphabetical order, MISSING last.
+
+    If they are all missing, the result is missing too.
     """
-    clean = [v for v in values if v not in ("nan", "None", "")]
-    if not clean:
-        return ""
+    known = [v for v in values if v is not None]
+    if not known:
+        return contracts.MISSING_VALUES["text"]
+    word = contracts.MISSING_IN_JOINED_TEXT
     if rule == "unique":
-        return " | ".join(sorted(set(clean)))
-    return " | ".join(clean)
+        some_missing = len(known) < len(values)
+        return " | ".join(
+            sorted(set(known)) + ([word] if some_missing else [])
+        )
+    return " | ".join(word if v is None else v for v in values)
 
 
-def _aggregate_numeric(values: list[str], rule: str) -> float | None:
+def _aggregate_numeric(
+    values: list[str | None], rule: str
+) -> float | None:
     """Aggregate a list of numeric string values into a scalar."""
+    # if one is missing, so is the result
+    if None in values:
+        return contracts.MISSING_VALUES["number"]
     nums = []
     for v in values:
         try:

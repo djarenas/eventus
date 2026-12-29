@@ -4,6 +4,9 @@ Relevant to every part of eventus
 """
 from __future__ import annotations
 
+import numpy as np
+import pandas as pd
+
 # --------- TIME ---------------------------------------------------
 """
 Everything in a data object is written with the same date format. It keeps
@@ -18,6 +21,24 @@ DATE_FORMATS: dict[str, str] = {
     "second": "%Y-%m-%d %H:%M:%S",
 }
 
+# --------- MISSING DATA -------------------------------------------
+"""
+What a missing value is in clean data, for each type of column. pandas reads
+all of them as missing: isna() finds them, and averages skip them.
+To ask if something is missing, use find_missing() in missing_utils.py.
+"""
+MISSING_VALUES: dict[str, object] = {
+    "text":   np.nan,
+    "number": np.nan,
+    "date":   pd.NaT,
+}
+
+"""
+Text that joins several values cannot have a blank inside, so it has this
+word. For example, 'flu | MISSING'.
+"""
+MISSING_IN_JOINED_TEXT: str = "MISSING"
+
 # --------- CLEANING PIPELINE --------------------------------------
 
 """
@@ -26,6 +47,7 @@ visualize in pipeline graphs. These lists say which names are allowed (the
 order here does not matter).
 """
 CLEANING_STEPS: tuple[str, ...] = (
+    "missing_names",
     "missing_entity_ids",
     "unreadable_dates",
     "finer_than_resolution",

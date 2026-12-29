@@ -6,6 +6,8 @@ what should happen to each row. Every expected answer is typed by hand.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -95,7 +97,9 @@ def test_stays_with_the_default_config(
         9: ("outside_date_limits", "after_date_ceiling"),
     }
     assert _why(cleaner.get_changed_rows()) == {
-        10: ("finer_than_resolution", "rounded_down")
+        # its discharge is empty text
+        5: ("missing_names", "missing_in_discharge"),
+        10: ("finer_than_resolution", "rounded_down"),
     }
 
 
@@ -104,6 +108,7 @@ def test_the_steps_for_stays(stays_to_clean, stays_to_clean_semantics):
     cleaner.clean()
     left = _rows_left(cleaner)
     assert list(left.items()) == [
+        ("missing_names", 11),
         ("missing_entity_ids", 10),
         ("unreadable_dates", 9),
         ("finer_than_resolution", 9),
@@ -136,12 +141,14 @@ def test_stays_with_every_repair(stays_to_clean, stays_to_clean_semantics):
         [3, "2022-05-01", "2022-05-02", "flu", "10"],
     ]
     assert _why(cleaner.get_changed_rows()) == {
+        5: ("missing_names", "missing_in_discharge"),
         6: ("one_date_missing", "end_coalesced_from_start"),
         7: ("causality", "end_before_start_swapped"),
         10: ("finer_than_resolution", "rounded_down"),
     }
     assert sorted(cleaner.get_rejected_rows().index) == [1, 3, 4, 5, 8, 9]
     assert list(_rows_left(cleaner).items()) == [
+        ("missing_names", 11),
         ("missing_entity_ids", 10),
         ("unreadable_dates", 9),
         ("finer_than_resolution", 9),
@@ -249,6 +256,7 @@ def test_visits_that_are_consolidated(
         [2, "2022-01-07", "minor", "8"],
     ]
     assert list(_rows_left(cleaner).items()) == [
+        ("missing_names", 9),
         ("missing_entity_ids", 8),
         ("unreadable_dates", 7),
         ("finer_than_resolution", 7),
@@ -258,6 +266,59 @@ def test_visits_that_are_consolidated(
         ("duplicates", 3),
         ("same_date", 2),
     ]
+
+
+# ── Missing names ─────────────────────────────────────────────────────────
+
+
+def test_missing_names(stays_to_clean_semantics):
+    raw = pd.DataFrame(
+        {
+            "person": [1, 2, -99, 3],
+            "admit": ["2022-01-01", "unknown", "2022-01-01", "2022-01-01"],
+            "discharge": ["2022-01-02"] * 4,
+            "dx": ["flu", "N/A", "flu", " N/A "],
+            # the semantics does not name this one
+            "note": ["N/A"] * 4,
+        }
+    )
+    names   = ["N/A", "unknown", -99]
+    cleaner = EpisodesCleaner(
+        raw,
+        stays_to_clean_semantics,
+        EpisodesCleanerConfig(missing_names=names),
+    )
+    clean = cleaner.clean().data
+    assert clean["person"].tolist() == [1, 3]
+    assert clean["dx"].isna().tolist() == [False, True]
+    assert clean["note"].tolist() == ["N/A", "N/A"]
+    assert _why(cleaner.get_changed_rows()) == {
+        1: ("missing_names", "missing_in_admit | missing_in_dx"),
+        3: ("missing_names", "missing_in_dx"),
+    }
+    # a missing person is for the next step
+    assert _why(cleaner.get_rejected_rows()) == {
+        1: ("missing_dates", "null_start_date"),
+        2: ("missing_entity_ids", "null_entity_id"),
+    }
+    step = cleaner.get_report().steps[0]
+    assert (step.name, step.settings) == (
+        "missing_names", {"missing_names": names}
+    )
+
+
+def test_a_name_is_only_missing_if_the_config_says_so(
+    stays_to_clean_semantics,
+):
+    raw = pd.DataFrame(
+        {
+            "person": [1], "admit": ["2022-01-01"],
+            "discharge": ["2022-01-02"], "dx": ["N/A"],
+        }
+    )
+    cleaner = EpisodesCleaner(raw, stays_to_clean_semantics)
+    assert cleaner.clean().data["dx"].tolist() == ["N/A"]
+    assert cleaner.get_report().steps[0].settings == {}
 
 
 # ── Reading dates ─────────────────────────────────────────────────────────
@@ -280,10 +341,10 @@ def test_input_date_format(visits_to_clean_semantics, date_format, value):
     assert _as_text(cleaner.clean().data, ["visit_date"]) == [
         [1, "2022-01-31", "minor"]
     ]
-    step = cleaner.get_report().steps[1]
-    assert (step.name, step.settings) == (
-        "unreadable_dates", {"input_date_format": date_format}
-    )
+    steps = {s.name: s for s in cleaner.get_report().steps}
+    assert steps["unreadable_dates"].settings == {
+        "input_date_format": date_format
+    }
 
 
 def test_numbers_need_a_date_format(visits_to_clean_semantics):
@@ -549,6 +610,44 @@ def test_every_column_in_the_semantics_must_be_there(good, cls, col):
         cls(data.drop(columns=col), semantics)
     assert str(error.value).startswith(_error_start(cls))
     assert col in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "cls, name, config",
+    [
+        (
+            EpisodesCleaner,
+            "episode_id_col",
+            EpisodesCleanerConfig(
+                merge_config=MergeConfig(meaningful_gap_days=1)
+            ),
+        ),
+        (
+            EpisodesCleaner,
+            "episode_type_col",
+            EpisodesCleanerConfig(
+                merge_config=MergeConfig(meaningful_gap_days=1)
+            ),
+        ),
+        (
+            EventsCleaner,
+            "event_id_col",
+            EventsCleanerConfig(consolidate_config=EventConsolidateConfig()),
+        ),
+    ],
+)
+def test_ids_and_types_are_not_lost(good, cls, name, config):
+    """In both, rows 0 and 2 are merged. Row 1 repeats row 0."""
+    data, semantics = good[cls]
+    semantics = replace(semantics, **{name: "label"})
+    # the column must be there
+    with pytest.raises(ValueError, match="label"):
+        cls(data, semantics, config)
+    labels = ["x", "x", "y"] + ["z"] * (len(data) - 3)
+    clean  = cls(data.assign(label=labels), semantics, config).clean()
+    assert clean.data["label"].tolist() == ["x | y", "z"]
+    # and the clean data passes every check of its class
+    type(clean)(clean.data, semantics)
 
 
 @pytest.mark.parametrize(

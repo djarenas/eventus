@@ -6,6 +6,8 @@ should happen to each row. Every expected answer here is typed by hand.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -140,6 +142,26 @@ def test_each_rule(
     assert got.loc[2, col] == expected
 
 
+@pytest.mark.parametrize(
+    "rule, joined",
+    [
+        ("sequence", "asthma | MISSING | asthma | copd"),
+        ("unique", "asthma | copd | MISSING"),
+    ],
+)
+def test_a_missing_value_in_joined_text(
+    stays_to_merge, stays_to_merge_semantics, rule, joined
+):
+    # one of the four in 2, all three in 8, and one that is alone
+    stays_to_merge.loc[[0, 5, 8, 9, 10], "dx"] = None
+    got = _merge_stays(
+        stays_to_merge, stays_to_merge_semantics, {"dx": rule}
+    )
+    assert got["dx"].dropna().to_dict() == {
+        2: joined, 1: "asthma", 6: "flu", 11: "copd", 7: "flu"
+    }
+
+
 def test_without_a_rule_it_is_a_sequence(
     stays_to_merge, stays_to_merge_semantics
 ):
@@ -148,6 +170,32 @@ def test_without_a_rule_it_is_a_sequence(
     assert got.loc[2, "bmi"] == "20 | 22 | 24 | 26"
     # and the original rows are only there if asked for
     assert "original_rows" not in got.columns
+
+
+def test_ids_and_types_are_joined(stays_to_merge, stays_to_merge_semantics):
+    stays = stays_to_merge.assign(
+        stay_id=[f"S{row}" for row in stays_to_merge.index],
+        kind=["ward", "ward", "ICU", "ICU", None, "ICU"] + [None] * 6,
+    )
+    semantics = replace(
+        stays_to_merge_semantics,
+        episode_id_col="stay_id",
+        episode_type_col="kind",
+    )
+    got = _merge_stays(stays, semantics)
+    assert got["stay_id"].to_dict() == {
+        2: "S2 | S0 | S3 | S4",
+        1: "S1",
+        5: "S5",
+        6: "S6",
+        8: "S8 | S9 | S10",
+        11: "S11",
+        7: "S7",
+    }
+    # each type once, and blank if none of them has one
+    assert got["kind"].dropna().to_dict() == {
+        2: "ICU | ward | MISSING", 1: "ward", 5: "ICU"
+    }
 
 
 # ── Visits ────────────────────────────────────────────────────────────────
@@ -181,6 +229,16 @@ def test_merged_visits(visits_to_merge, visits_to_merge_semantics):
     want = pd.DataFrame.from_dict(rows, orient="index", columns=columns)
     want["visit_date"] = pd.to_datetime(want["visit_date"])
     pd.testing.assert_frame_equal(got, want, check_dtype=False)
+
+
+def test_visit_ids_are_joined(visits_to_merge, visits_to_merge_semantics):
+    visits = visits_to_merge.assign(visit_id=list("abcdefgh"))
+    got    = _merge_visits(
+        visits, replace(visits_to_merge_semantics, event_id_col="visit_id")
+    )
+    assert got["visit_id"].to_dict() == {
+        0: "a | b | h", 2: "c", 3: "d", 4: "e", 5: "f", 6: "g"
+    }
 
 
 # ── Both ──────────────────────────────────────────────────────────────────

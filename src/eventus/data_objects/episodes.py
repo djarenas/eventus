@@ -26,9 +26,10 @@ class Episodes(Intervals):
     it is structurally sound; each entry has a start and end time, an
     entity ID, and proper start/end relationship.
 
-    The parent constructors check for:
+    The parent (CleanerConfig) constructor checks for:
       1) a DataFrame and an EpisodeSemantics,
       2) the entity, defining, and descriptor columns,
+    The parent (IntervalsConfig) constructor checks for:
       3) the start and end columns,
       4) every start and end in the right format,
       5) no missing entity ID, start, or end,

@@ -106,6 +106,7 @@ class EpisodesCleaner(IntervalsCleaner):
     def list_steps(self) -> list[Callable[[TrackedRows], None]]:
         """List the cleaning steps for episodes, in order."""
         return [
+            self._replace_missing_names,
             self._reject_missing_entity_ids,
             self._read_dates,
             self._fill_missing_date,

@@ -25,9 +25,10 @@ class IntervalsCleanerConfig(CleanerConfig):
 
     The parent constructor checks for:
       1) an input_date_format with a year, a month, and a day, if given,
-      2) a drop_duplicate_rows that is True or False,
-      3) date limits that are dates, with the floor before the ceiling,
-      4) a merge_config of the right class, if given.
+      2) missing_names that are a list of text or numbers, if given,
+      3) a drop_duplicate_rows that is True or False,
+      4) date limits that are dates, with the floor before the ceiling,
+      5) a merge_config of the right class, if given.
     This level's constructor checks for:
       1) a coalesce_dates that is True or False,
       2) a causality_errors that is 'reject' or 'swap'.
@@ -43,6 +44,11 @@ class IntervalsCleanerConfig(CleanerConfig):
         How the raw data writes its dates, e.g. '%m/%d/%Y'. It must have a
         year, a month, and a day. None (default): as in DATE_FORMATS, e.g.
         2010-01-31.
+
+    missing_names : list | None
+        How the raw data writes a missing value, e.g. ['N/A', -99]. They
+        must match exactly, except for spaces around them. Empty text is
+        always missing. None (default): only empty text.
 
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
@@ -69,6 +75,7 @@ class IntervalsCleanerConfig(CleanerConfig):
     # ── Attributes ───────────────────────────────────────────────────────
     # Inherited from CleanerConfig
     input_date_format:   str | None         = None
+    missing_names:       list | None        = None
     drop_duplicate_rows: bool               = True
     date_floor:          str                = "1920-01-01"
     date_ceiling:        str                = "2100-01-01"
@@ -88,8 +95,8 @@ class IntervalsCleanerConfig(CleanerConfig):
                 f"{_ERROR_PREFIX}: IntervalsCleanerConfig is a parent "
                 f"class. Use EpisodesCleanerConfig."
             )
-        # Parent constructor: date format, date limits, duplicates, and
-        # the type of merge_config
+        # Parent constructor: date format, missing names, date limits,
+        # duplicates, and the type of merge_config
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:

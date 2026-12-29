@@ -79,7 +79,7 @@ for data with a start and an end, and is itself a child of
 
 A report only accepts the steps that can happen to its kind of data:
 
-- Any data: `missing_entity_ids`, `unreadable_dates`,
+- Any data: `missing_names`, `missing_entity_ids`, `unreadable_dates`,
   `finer_than_resolution`, `coarser_than_resolution`, `missing_dates`,
   `outside_date_limits`, and `duplicates`.
 - Intervals: also `one_date_missing`, `causality`, and `close_in_time`.
