@@ -86,7 +86,8 @@ The names are the ones in the report.
 | `missing_dates` | always | Start or end still missing → rejected |
 | `causality` | `causality_errors` | End before start. `"reject"`: rejected. `"swap"`: the two dates are swapped |
 | `outside_date_limits` | `date_floor`, `date_ceiling` | A date outside the limits → rejected |
-| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column → rejected |
+| `columns_not_in_semantics` | `drop_columns_not_in_semantics` | Columns that the semantics does not mention → dropped |
+| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column left → rejected |
 | `close_in_time` | `merge_config` | Rows that overlap, or almost touch → merged into one |
 
 **Results**
@@ -159,6 +160,28 @@ as text becomes a number, and what is not a number becomes a blank, which
 the report counts as `unreadable_bmi`. Nothing is guessed: `1,200` can be
 1200, or 1.2 in many countries, so it is not read.
 
+**Columns that the semantics does not mention**
+
+They are dropped, and the report lists them:
+
+```
+columns_not_in_semantics
+  rule: drop_columns_not_in_semantics = True
+  dropped: 2 columns
+    insurer
+    notes
+  left: 95 rows, 19 patients
+```
+
+To keep a column, add it to `descriptor_cols` in the semantics. To keep them
+all, set `drop_columns_not_in_semantics` to `False`. But then the rows cannot
+be merged, since there is no rule for those columns, and the cleaner raises
+an error that lists them.
+
+This is done before looking for duplicates. Two falls on the same day that
+differ only in `notes` are the same row once `notes` is dropped, so the
+second is rejected as a duplicate.
+
 **What merging can hide**
 
 Merging makes one row from several, so it can lose information without any
@@ -199,7 +222,8 @@ config.save_to_yaml("episode_cleaner.yaml")
 | `missing_names` | list \| None | `None` | How the raw data writes a missing value, e.g. `["N/A", -99]`. They must match exactly, except for spaces around them |
 | `coalesce_dates` | bool | `False` | Fill missing start from end (or vice versa) and record as changed |
 | `causality_errors` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
-| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
+| `drop_columns_not_in_semantics` | bool | `True` | Drop the columns that the semantics does not mention. If `False` they are kept, but then the rows cannot be merged |
+| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column left |
 | `merge_config` | MergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with a date before this one |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with a date after this one. Without a time, it includes the whole day |
@@ -211,6 +235,7 @@ input_date_format:   "%m/%d/%Y"
 missing_names:       ["N/A", -99]
 coalesce_dates:      false
 causality_errors:    reject
+drop_columns_not_in_semantics: true
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"
@@ -256,7 +281,8 @@ cleaner.print_report()
 | `coarser_than_resolution` | `time_resolution` of the semantics | No time given when it was needed → midnight |
 | `missing_dates` | always | No date → rejected |
 | `outside_date_limits` | `date_floor`, `date_ceiling` | A date outside the limits → rejected |
-| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column → rejected |
+| `columns_not_in_semantics` | `drop_columns_not_in_semantics` | Columns that the semantics does not mention → dropped |
+| `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column left → rejected |
 | `same_date` | `consolidate_config` | Events on the same date → merged into one |
 
 The results are the same as for `EpisodesCleaner`: `print_report()`,
@@ -281,7 +307,8 @@ config.save_to_yaml("evt_cleaner.yaml")
 |---|---|---|---|
 | `input_date_format` | str \| None | `None` | How the raw data writes its dates, e.g. `%m/%d/%Y`. If `None`, dates are written like `2022-01-31`, with or without a time |
 | `missing_names` | list \| None | `None` | How the raw data writes a missing value, e.g. `["N/A", -99]`. They must match exactly, except for spaces around them |
-| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column |
+| `drop_columns_not_in_semantics` | bool | `True` | Drop the columns that the semantics does not mention. If `False` they are kept, but then the rows cannot be merged |
+| `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column left |
 | `consolidate_config` | EventConsolidateConfig \| None | `None` | Merge events on the same date using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with date before this value |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with date after this value. Without a time, it includes the whole day |
@@ -291,6 +318,7 @@ config.save_to_yaml("evt_cleaner.yaml")
 ```yaml
 input_date_format:   "%m/%d/%Y"
 missing_names:       ["N/A", -99]
+drop_columns_not_in_semantics: true
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"

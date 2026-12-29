@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read: `01/02/2022 is January 2, 2022`.
 - `missing_names` on cleaner configs: how the raw data writes a missing
   value, such as `N/A` or `-99`. In the clean data it is a blank.
+- `drop_columns_not_in_semantics` on cleaner configs: drop the columns that
+  the semantics does not mention, before looking for duplicates. The report
+  lists them, in the new `DropColumnsStep`. If `False` they are kept, and
+  merging raises an error, since there is no rule for them.
 - The cleaners check the `numeric` descriptor columns. Text such as `20.5`
   becomes a number, and what is not a number becomes a blank, which is in
   the report.
@@ -43,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or `second`. Only `day` is used so far; the others give a warning.
 
 ### Changed
+- By default, the cleaners drop the columns that the semantics does not
+  mention. They did it only when merging, and did not say so.
 - Python 3.11 or later and pandas 3.0 or later are required.
 - `EpisodeSemantics` and `EventSemantics` need named arguments.
 - `to_yaml()` on semantics objects and cleaner configs is now

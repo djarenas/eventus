@@ -59,6 +59,20 @@ def good_change():
 
 
 @pytest.fixture
+def good_drop_columns():
+    """2 columns dropped. All 95 rows are still there."""
+    return {
+        "name": "columns_not_in_semantics",
+        "n_rows_in": 95,
+        "n_rows_out": 95,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "columns_dropped": ["insurer", "notes"],
+        "settings": {"drop_columns_not_in_semantics": True},
+    }
+
+
+@pytest.fixture
 def good_events_merge():
     """The same 15 rows as good_merge, for events."""
     return {

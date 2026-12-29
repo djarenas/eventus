@@ -55,6 +55,7 @@ CLEANING_STEPS: tuple[str, ...] = (
     "coarser_than_resolution",
     "missing_dates",
     "outside_date_limits",
+    "columns_not_in_semantics",
     "duplicates",
 )
 

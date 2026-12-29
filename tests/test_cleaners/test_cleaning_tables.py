@@ -195,6 +195,35 @@ def duplicates_table():
     ]
 
 
+@pytest.fixture
+def dropped_column_table():
+    """With the default config. The semantics does not mention insurer"""
+    return [
+        # person, admit, discharge, insurer             clean stay   reason
+        [1, "2022-01-01", "2022-01-05", "A",            "the same",  None],
+        # only the insurer is different, and it is not kept
+        [1, "2022-01-01", "2022-01-05", "B",            REJECTED,
+         "duplicate_row"],
+        # something else is different too
+        [1, "2022-01-01", "2022-01-06", "B",            "the same",  None],
+        [2, "2022-01-01", "2022-01-05", "A",            "the same",  None],
+    ]
+
+
+@pytest.fixture
+def kept_column_table():
+    """With drop_columns_not_in_semantics: false"""
+    return [
+        # person, admit, discharge, insurer             clean stay   reason
+        [1, "2022-01-01", "2022-01-05", "A",            "the same",  None],
+        # only the insurer is different, and it is kept
+        [1, "2022-01-01", "2022-01-05", "B",            "the same",  None],
+        # nothing is different
+        [1, "2022-01-01", "2022-01-05", "B",            REJECTED,
+         "duplicate_row"],
+    ]
+
+
 # ── How they are checked ──────────────────────────────────────────────────
 
 
@@ -344,3 +373,15 @@ def test_date_limits(date_limits_table):
 
 def test_duplicates(duplicates_table):
     _check_stays(duplicates_table, ["person", *DATE_COLS, "dx"])
+
+
+def test_dropped_column(dropped_column_table):
+    _check_stays(dropped_column_table, ["person", *DATE_COLS, "insurer"])
+
+
+def test_kept_column(kept_column_table):
+    _check_stays(
+        kept_column_table,
+        ["person", *DATE_COLS, "insurer"],
+        drop_columns_not_in_semantics=False,
+    )

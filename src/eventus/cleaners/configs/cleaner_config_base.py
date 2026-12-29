@@ -48,6 +48,11 @@ class CleanerConfig(ABC):
         must match exactly, except for spaces around them. Empty text is
         always missing. None (default): only empty text.
 
+    drop_columns_not_in_semantics : bool
+        Drop the columns that the semantics does not mention. Default
+        True. If False they are kept, but then the rows cannot be merged:
+        there are no rules for those columns.
+
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
 
@@ -61,6 +66,7 @@ class CleanerConfig(ABC):
     # ── Attributes ───────────────────────────────────────────────────────
     input_date_format:   str | None  = None
     missing_names:       list | None = None
+    drop_columns_not_in_semantics: bool = True
     drop_duplicate_rows: bool        = True
     date_floor:          str         = "1920-01-01"
     date_ceiling:        str         = "2100-01-01"
@@ -85,7 +91,10 @@ class CleanerConfig(ABC):
                 f"{_ERROR_PREFIX}: CleanerConfig is a parent class. "
                 f"Use EpisodesCleanerConfig or EventsCleanerConfig."
             )
-        # Dropping duplicates is on or off
+        # Dropping columns, and duplicates, is on or off
+        self._validate_true_or_false(
+            "drop_columns_not_in_semantics", _ERROR_PREFIX
+        )
         self._validate_true_or_false("drop_duplicate_rows", _ERROR_PREFIX)
 
         # If given, the date format has a year, a month, and a day

@@ -1,4 +1,4 @@
-"""CleaningStep and its children: rejections, merges, and changes."""
+"""CleaningStep and its children: each thing that a step can do."""
 from __future__ import annotations
 
 import dataclasses
@@ -7,21 +7,33 @@ import numpy as np
 import pytest
 import yaml
 
-from eventus.reports import ChangeStep, MergeStep, RejectionStep
+from eventus.reports import (
+    ChangeStep,
+    DropColumnsStep,
+    MergeStep,
+    RejectionStep
+)
 from eventus.reports.cleaning_step_base import CleaningStep
 
-CHILDREN = [RejectionStep, MergeStep, ChangeStep]
+CHILDREN = [RejectionStep, MergeStep, ChangeStep, DropColumnsStep]
+
+# What each class needs besides the counts, when nothing was found
+NOTHING_FOUND = {
+    ChangeStep: {"n_rows_changed": 0},
+    DropColumnsStep: {"columns_dropped": []},
+}
 
 all_classes = pytest.mark.parametrize("cls", CHILDREN)
 
 
 @pytest.fixture
-def good(good_rejection, good_merge, good_change):
+def good(good_rejection, good_merge, good_change, good_drop_columns):
     """The good arguments of each class."""
     return {
         RejectionStep: good_rejection,
         MergeStep: good_merge,
         ChangeStep: good_change,
+        DropColumnsStep: good_drop_columns,
     }
 
 
@@ -53,6 +65,10 @@ def test_children_repeat_the_inherited_fields_as_they_are(cls):
     }
     for f in dataclasses.fields(CleaningStep):
         assert f.name in cls.__annotations__
+        if cls is DropColumnsStep and f.name == "reasons":
+            # always empty, so there is no need to give them
+            assert restated["reasons"][2] is dict
+            continue
         assert restated[f.name] == (f.type, f.default, f.default_factory)
 
 
@@ -65,7 +81,7 @@ def test_errors_from_the_parent_name_both_classes(good, cls):
     )
 
 
-# ── All three classes ─────────────────────────────────────────────────────
+# ── All the classes ───────────────────────────────────────────────────────
 
 
 @all_classes
@@ -173,7 +189,7 @@ def test_a_reason_cannot_have_more_rows_than_were_affected(good, cls):
     assert "'a_reason' (16) must not be more than 'n_rows_affected'" in message
 
 
-@all_classes
+@pytest.mark.parametrize("cls", [RejectionStep, MergeStep, ChangeStep])
 def test_reasons_must_be_given(good, cls):
     del good[cls]["reasons"]
     with pytest.raises(TypeError, match="reasons"):
@@ -182,7 +198,6 @@ def test_reasons_must_be_given(good, cls):
 
 @all_classes
 def test_a_step_can_have_no_rows(cls):
-    extra = {"n_rows_changed": 0} if cls is ChangeStep else {}
     step = cls(
         name="empty",
         reasons={},
@@ -190,7 +205,7 @@ def test_a_step_can_have_no_rows(cls):
         n_rows_out=0,
         n_entities_in=0,
         n_entities_out=0,
-        **extra,
+        **NOTHING_FOUND.get(cls, {}),
     )
     assert step.n_rows_affected == 0
     assert step.n_entities_lost == 0
@@ -198,7 +213,6 @@ def test_a_step_can_have_no_rows(cls):
 
 @all_classes
 def test_a_step_can_do_nothing(cls):
-    extra = {"n_rows_changed": 0} if cls is ChangeStep else {}
     step = cls(
         name="nothing",
         reasons={},
@@ -206,7 +220,7 @@ def test_a_step_can_do_nothing(cls):
         n_rows_out=10,
         n_entities_in=2,
         n_entities_out=2,
-        **extra,
+        **NOTHING_FOUND.get(cls, {}),
     )
     assert step.n_rows_affected == 0
     assert step.n_entities_lost == 0
@@ -447,6 +461,69 @@ def test_only_changes_have_rows_changed(good_rejection, good_merge):
         MergeStep(**good_merge, n_rows_changed=1)
 
 
+# ── Dropped columns ───────────────────────────────────────────────────────
+
+
+def test_dropped_columns(good_drop_columns):
+    step = DropColumnsStep(**good_drop_columns)
+    assert step.columns_dropped == ["insurer", "notes"]
+    assert step.reasons == {}
+    # it is about columns: nothing happened to any row
+    assert step.n_rows_affected == 0
+    assert step.n_entities_lost == 0
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("n_rows_out", "'n_rows_out' (94) must be the same as 'n_rows_in'"),
+        (
+            "n_entities_out",
+            "'n_entities_out' (18) must be the same as 'n_entities_in'",
+        ),
+    ],
+)
+def test_dropping_columns_loses_nothing(good_drop_columns, name, expected):
+    one_less = good_drop_columns[name] - 1
+    message  = _fails(
+        ValueError, DropColumnsStep, good_drop_columns, **{name: one_less}
+    )
+    assert expected in message
+
+
+def test_dropping_columns_has_no_reasons(good_drop_columns):
+    message = _fails(
+        ValueError, DropColumnsStep, good_drop_columns, reasons={"a": 1}
+    )
+    assert "'reasons' must be empty" in message
+
+
+@pytest.mark.parametrize("bad", ["notes", None, ("notes",), {"notes": 1}])
+def test_dropped_columns_must_be_a_list(good_drop_columns, bad):
+    message = _fails(
+        TypeError, DropColumnsStep, good_drop_columns, columns_dropped=bad
+    )
+    assert "'columns_dropped' must be of type list" in message
+
+
+@pytest.mark.parametrize("bad", [5, None, ["notes"]])
+def test_dropped_columns_are_text(good_drop_columns, bad):
+    message = _fails(
+        TypeError,
+        DropColumnsStep,
+        good_drop_columns,
+        columns_dropped=["insurer", bad],
+    )
+    assert "'columns_dropped' must be a list of text" in message
+
+
+def test_a_step_keeps_its_own_list_of_columns(good_drop_columns):
+    step = DropColumnsStep(**good_drop_columns)
+    good_drop_columns["columns_dropped"].append("other")
+    step.convert_to_dict()["columns_dropped"].append("other")
+    assert step.columns_dropped == ["insurer", "notes"]
+
+
 # ── Saving and printing ───────────────────────────────────────────────────
 
 
@@ -492,6 +569,19 @@ def test_convert_a_change_to_dict(good_change):
         "n_rows_changed": 7,
         "reasons": {"end_before_start_swapped": 7},
         "settings": {"causality_errors": "swap"},
+    }
+
+
+def test_convert_dropped_columns_to_dict(good_drop_columns):
+    assert DropColumnsStep(**good_drop_columns).convert_to_dict() == {
+        "action": "dropped",
+        "name": "columns_not_in_semantics",
+        "n_rows_in": 95,
+        "n_rows_out": 95,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "settings": {"drop_columns_not_in_semantics": True},
+        "columns_dropped": ["insurer", "notes"],
     }
 
 
@@ -565,6 +655,18 @@ def test_repr_says_what_happened(good_merge, good_change):
     assert "  changed  : 7 rows\n" in change
 
 
+def test_repr_of_dropped_columns(good_drop_columns):
+    assert repr(DropColumnsStep(**good_drop_columns)) == (
+        "DropColumnsStep(\n"
+        "  name     : 'columns_not_in_semantics'\n"
+        "  dropped  : ['insurer', 'notes']\n"
+        "  rows     : 95\n"
+        "  entities : 19\n"
+        "  settings : {'drop_columns_not_in_semantics': True}\n"
+        ")"
+    )
+
+
 # ── In a printed report ───────────────────────────────────────────────────
 
 
@@ -602,6 +704,37 @@ def test_print_a_change(good_change):
         "    end_before_start_swapped: 7\n"
         "  left: 80 rows, 19 patients"
     )
+
+
+def test_print_dropped_columns(good_drop_columns):
+    step = DropColumnsStep(**good_drop_columns)
+    assert step.format_for_report(100, "patients") == (
+        "columns_not_in_semantics\n"
+        "  rule: drop_columns_not_in_semantics = True\n"
+        "  dropped: 2 columns\n"
+        "    insurer\n"
+        "    notes\n"
+        "  left: 95 rows, 19 patients"
+    )
+
+
+@pytest.mark.parametrize(
+    "columns, expected",
+    [
+        ([], "  none found"),
+        (["a"], "  dropped: 1 column\n    a\n  left: "),
+        (list("abcde"), "    d\n    e\n  left: "),
+        (
+            list("abcdefg"),
+            "  dropped: 7 columns\n    a\n    b\n    c\n    d\n    e\n"
+            "    and 2 more, see the YAML\n  left: ",
+        ),
+    ],
+)
+def test_only_five_columns_are_printed(good_drop_columns, columns, expected):
+    good_drop_columns["columns_dropped"] = columns
+    step = DropColumnsStep(**good_drop_columns)
+    assert expected in step.format_for_report(100, "patients")
 
 
 def test_a_step_that_found_nothing_still_says_its_rules(good_change):

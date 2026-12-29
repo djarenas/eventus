@@ -117,6 +117,7 @@ def test_the_steps_for_stays(stays_to_clean, stays_to_clean_semantics):
         ("missing_dates", 7),
         ("causality", 6),
         ("outside_date_limits", 4),
+        ("columns_not_in_semantics", 4),
         ("duplicates", 3),
     ]
 
@@ -158,6 +159,7 @@ def test_stays_with_every_repair(stays_to_clean, stays_to_clean_semantics):
         ("missing_dates", 8),
         ("causality", 8),
         ("outside_date_limits", 6),
+        ("columns_not_in_semantics", 6),
         ("duplicates", 5),
         ("close_in_time", 4),
     ]
@@ -303,6 +305,7 @@ def test_visits_that_are_consolidated(
         ("coarser_than_resolution", 7),
         ("missing_dates", 6),
         ("outside_date_limits", 4),
+        ("columns_not_in_semantics", 4),
         ("duplicates", 3),
         ("same_date", 2),
     ]
@@ -326,7 +329,9 @@ def test_missing_names(stays_to_clean_semantics):
     cleaner = EpisodesCleaner(
         raw,
         stays_to_clean_semantics,
-        EpisodesCleanerConfig(missing_names=names),
+        EpisodesCleanerConfig(
+            missing_names=names, drop_columns_not_in_semantics=False
+        ),
     )
     clean = cleaner.clean().data
     assert clean["person"].tolist() == [1, 3]
@@ -555,6 +560,62 @@ def test_date_limits(resolution, floor, ceiling, used, kept):
     assert step.settings == dict(
         zip(("date_floor", "date_ceiling"), used)
     )
+
+
+# ── Columns that the semantics does not mention ───────────────────────────
+
+
+MERGING = {
+    EpisodesCleaner: {"merge_config": MergeConfig(meaningful_gap_days=1)},
+    EventsCleaner: {"consolidate_config": EventConsolidateConfig()},
+}
+
+
+@both_cleaners
+@pytest.mark.parametrize("merge", [False, True])
+def test_columns_not_in_the_semantics_are_dropped(good, cls, merge):
+    data, semantics = good[cls]
+    named   = list(data.columns)
+    data    = data.assign(insurer="a", notes="b")
+    cleaner = cls(
+        data, semantics, cls.CONFIG(**(MERGING[cls] if merge else {}))
+    )
+    assert list(cleaner.clean().data.columns) == named
+    # the report has their names
+    step = next(
+        s for s in cleaner.get_report().steps
+        if s.name == "columns_not_in_semantics"
+    )
+    assert step.columns_dropped == ["insurer", "notes"]
+    assert step.settings == {"drop_columns_not_in_semantics": True}
+    # nothing happened to any row, and the raw rows still have them
+    assert "columns_not_in_semantics" not in set(cleaner.get_log()["step"])
+    assert set(cleaner.get_rejected_rows()["insurer"]) == {"a"}
+
+
+@both_cleaners
+def test_columns_not_in_the_semantics_can_be_kept(good, cls):
+    data, semantics = good[cls]
+    data    = data.assign(insurer="a")
+    cleaner = cls(
+        data, semantics, cls.CONFIG(drop_columns_not_in_semantics=False)
+    )
+    assert set(cleaner.clean().data["insurer"]) == {"a"}
+    assert "columns_not_in_semantics" not in _rows_left(cleaner)
+
+
+@both_cleaners
+def test_every_column_that_is_kept_needs_a_rule_to_merge(good, cls):
+    data, semantics = good[cls]
+    config = cls.CONFIG(drop_columns_not_in_semantics=False, **MERGING[cls])
+    # the semantics mentions every column, so there is no problem
+    cls(data, semantics, config).clean()
+    with pytest.raises(ValueError) as error:
+        cls(data.assign(insurer="a", notes="b"), semantics, config)
+    message = str(error.value)
+    assert message.startswith(_error_start(cls))
+    assert "does not mention: insurer, notes. " in message
+    assert "Add them to descriptor_cols" in message
 
 
 # ── Duplicates ────────────────────────────────────────────────────────────

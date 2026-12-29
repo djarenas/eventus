@@ -29,7 +29,8 @@ class EpisodesCleaner(IntervalsCleaner):
       1) a DataFrame,
       2) an EpisodeSemantics and an EpisodesCleanerConfig,
       3) the entity, start, end, defining, and descriptor columns,
-      4) a merge_config that fits the semantics, if given.
+      4) a merge_config that fits the semantics, if given,
+      5) a rule to merge every column that is kept.
     This level's constructor checks for nothing else.
 
     Parameters
@@ -114,6 +115,7 @@ class EpisodesCleaner(IntervalsCleaner):
             self._reject_missing_dates,
             self._fix_causality_errors,
             self._reject_outside_date_limits,
+            self._drop_columns_not_in_semantics,
             self._reject_duplicates,
             self._merge_close_in_time
         ]

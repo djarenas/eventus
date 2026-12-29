@@ -11,6 +11,7 @@ import pandas as pd
 
 from eventus.reports.change_step import ChangeStep
 from eventus.reports.cleaning_step_base import CleaningStep
+from eventus.reports.drop_columns_step import DropColumnsStep
 from eventus.reports.merge_step import MergeStep
 from eventus.reports.rejection_step import RejectionStep
 from eventus.semantics.semantics_base import Semantics
@@ -30,7 +31,8 @@ class TrackedRows:
     Rows are only rejected, changed, or merged through my methods. Each
     one updates my data, my steps, and my log together, or none of them if
     something is wrong, so they always agree. Turning text into real dates
-    is not a change, and is not recorded.
+    is not a change, and is not recorded. Dropping columns is one of my
+    steps too, but it is not in the log: nothing happened to any one row.
 
     Parameters
     ----------
@@ -193,6 +195,36 @@ class TrackedRows:
             merged["merged_into"].to_numpy(),
         )
         self._record(new_data, step, lines)
+
+    def drop_columns(
+        self,
+        name:     str,
+        columns:  list,
+        settings: dict[str, Any] | None = None,
+    ) -> None:
+        """
+        Take columns out, and record it. Every row stays.
+
+        Parameters
+        ----------
+        name : str
+            The name of the step, e.g. 'columns_not_in_semantics'.
+
+        columns : list
+            The columns to take out. It can be empty.
+
+        settings : dict[str, Any] | None
+            The settings of the cleaner behind this step.
+        """
+        new_data = self.data.drop(columns=columns)
+        step     = DropColumnsStep(
+            name=name,
+            **self._count(self.data, new_data),
+            columns_dropped=[str(col) for col in columns],
+            settings=settings or {},
+        )
+        # no lines for the log: it is about rows
+        self._record(new_data, step, self.log.iloc[:0])
 
     def _record(
         self, new_data: pd.DataFrame, step: CleaningStep, lines: pd.DataFrame

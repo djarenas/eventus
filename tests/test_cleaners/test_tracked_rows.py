@@ -7,7 +7,12 @@ import pandas as pd
 import pytest
 
 from eventus.cleaners.tracked_rows import TrackedRows
-from eventus.reports import ChangeStep, MergeStep, RejectionStep
+from eventus.reports import (
+    ChangeStep,
+    DropColumnsStep,
+    MergeStep,
+    RejectionStep
+)
 
 LOG_COLUMNS = ["original_row", "step", "action", "reason", "merged_into"]
 
@@ -223,6 +228,42 @@ def test_merge_without_defining_columns(good_stays, stay_semantics):
         pd.DataFrame({"merged_into": [0], "reason": ["same_day"]}, index=[1]),
     )
     assert rows.steps[0].reasons_by_column == {}
+
+
+# ── Dropping columns ──────────────────────────────────────────────────────
+
+
+def test_drop_columns(rows):
+    rows.data["insurer"] = "a"
+    # a name can be a number in pandas
+    rows.data[2022] = "b"
+    before = rows.data.copy()
+    rows.drop_columns(
+        "columns_not_in_semantics", ["insurer", 2022], {"a_rule": True}
+    )
+    pd.testing.assert_frame_equal(
+        rows.data, before.drop(columns=["insurer", 2022])
+    )
+    assert rows.steps == [
+        DropColumnsStep(
+            name="columns_not_in_semantics",
+            n_rows_in=5,
+            n_rows_out=5,
+            n_entities_in=3,
+            n_entities_out=3,
+            columns_dropped=["insurer", "2022"],
+            settings={"a_rule": True},
+        )
+    ]
+    # the log is about rows
+    assert rows.log.empty
+    assert list(rows.log.columns) == LOG_COLUMNS
+
+
+def test_drop_no_columns(rows, good_stays):
+    rows.drop_columns("columns_not_in_semantics", [])
+    pd.testing.assert_frame_equal(rows.data, good_stays)
+    assert rows.steps[0].columns_dropped == []
 
 
 # ── Several steps ─────────────────────────────────────────────────────────

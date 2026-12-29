@@ -11,6 +11,7 @@ from eventus import EpisodesCleanerConfig, EventsCleanerConfig
 from eventus.cleaners.configs import MergeConfig
 from eventus.reports import (
     ChangeStep,
+    DropColumnsStep,
     EpisodesCleaningReport,
     EventsCleaningReport,
     MergeStep,
@@ -268,6 +269,7 @@ ANY_DATA = [
     "coarser_than_resolution",
     "missing_dates",
     "outside_date_limits",
+    "columns_not_in_semantics",
     "duplicates",
 ]
 ONLY_INTERVALS = ["one_date_missing", "causality", "close_in_time"]
@@ -334,6 +336,17 @@ def test_totals_add_up_steps_of_the_same_kind(good, cls):
     assert report.n_rows_out == 70
 
 
+@all_classes
+def test_dropped_columns_are_not_in_the_totals(good, good_drop_columns, cls):
+    # after the first step: 95 rows and 19 entities
+    good[cls]["steps"].insert(1, DropColumnsStep(**good_drop_columns))
+    report = cls(**good[cls])
+    assert report.n_rows_rejected == 5
+    assert report.n_rows_merged == 15
+    assert report.n_rows_changed == 7
+    assert "    insurer\n    notes\n" in report._format_report()
+
+
 # ── A report does not change ──────────────────────────────────────────────
 
 
@@ -373,6 +386,7 @@ n_entities_out: 19
 config:
   input_date_format: null
   missing_names: null
+  drop_columns_not_in_semantics: true
   drop_duplicate_rows: true
   date_floor: '1920-01-01'
   date_ceiling: '2100-01-01'

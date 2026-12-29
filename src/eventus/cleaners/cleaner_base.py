@@ -251,6 +251,27 @@ class Cleaner(ABC):
             *merge_utils.find_label_cols(self.semantics)
         ]
 
+    def _find_columns_not_in_semantics(self) -> list:
+        """List the columns of the raw data that the semantics leaves out."""
+        named = self._list_columns()
+        return [col for col in self.data.columns if col not in named]
+
+    def _validate_every_column_can_merge(self) -> None:
+        """
+        Raise if I must keep columns that there is no rule to merge.
+
+        For a child to call if its config says to merge.
+        """
+        no_rule = self._find_columns_not_in_semantics()
+        if no_rule and not self.config.drop_columns_not_in_semantics:
+            raise ValueError(
+                f"{_ERROR_PREFIX}: cannot merge and keep every column. The "
+                f"semantics does not mention: "
+                f"{', '.join(str(col) for col in no_rule)}. So there is no "
+                f"rule to merge them. Add them to descriptor_cols, or set "
+                f"drop_columns_not_in_semantics to True."
+            )
+
     # ── Steps that any kind of data can have ──────────────────────────────
 
     def _replace_missing_names(self, rows: TrackedRows) -> None:
@@ -427,8 +448,23 @@ class Cleaner(ABC):
             ceiling    = ceiling + named_time - one_unit
         return floor, ceiling
 
+    def _drop_columns_not_in_semantics(self, rows: TrackedRows) -> None:
+        """
+        Drop the columns that the semantics does not mention.
+
+        This goes before the duplicates, so that two rows that differ only
+        in one of these columns do not end up as the same row twice.
+        """
+        if not self.config.drop_columns_not_in_semantics:
+            return
+        rows.drop_columns(
+            "columns_not_in_semantics",
+            self._find_columns_not_in_semantics(),
+            {"drop_columns_not_in_semantics": True}
+        )
+
     def _reject_duplicates(self, rows: TrackedRows) -> None:
-        """Reject rows that repeat an earlier one in every column."""
+        """Reject rows that repeat an earlier one in every column left."""
         if not self.config.drop_duplicate_rows:
             return
         rows.reject(

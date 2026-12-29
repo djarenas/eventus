@@ -29,7 +29,8 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     The parent constructors check for:
       1) an input_date_format with a year, a month, and a day, if given,
       2) missing_names that are a list of text or numbers, if given,
-      3) a drop_duplicate_rows that is True or False,
+      3) drop_columns_not_in_semantics and drop_duplicate_rows that are
+         True or False,
       4) date limits that are dates, with the floor before the ceiling,
       5) a merge_config of the right class, if given,
       6) a coalesce_dates that is True or False,
@@ -58,6 +59,11 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
         "reject" (default) — reject the row.
         "swap"             — swap start and end dates and keep the row.
 
+    drop_columns_not_in_semantics : bool
+        Drop the columns that the semantics does not mention. Default
+        True. If False they are kept, but then the rows cannot be merged:
+        there are no rules for those columns.
+
     drop_duplicate_rows : bool
         Remove rows identical across entity_id, start, and end.
         Default True.
@@ -79,6 +85,7 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     missing_names:       ["N/A", -99]
     coalesce_dates:      false
     causality_errors:    reject
+    drop_columns_not_in_semantics: true
     drop_duplicate_rows: true
     date_floor:          "1920-01-01"
     date_ceiling:        "2100-01-01"
@@ -94,6 +101,7 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     # Inherited from CleanerConfig
     input_date_format:   str | None         = None
     missing_names:       list | None        = None
+    drop_columns_not_in_semantics: bool = True
     drop_duplicate_rows: bool               = True
     date_floor:          str                = "1920-01-01"
     date_ceiling:        str                = "2100-01-01"

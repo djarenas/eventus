@@ -26,7 +26,8 @@ class IntervalsCleanerConfig(CleanerConfig):
     The parent constructor checks for:
       1) an input_date_format with a year, a month, and a day, if given,
       2) missing_names that are a list of text or numbers, if given,
-      3) a drop_duplicate_rows that is True or False,
+      3) drop_columns_not_in_semantics and drop_duplicate_rows that are
+         True or False,
       4) date limits that are dates, with the floor before the ceiling,
       5) a merge_config of the right class, if given.
     This level's constructor checks for:
@@ -49,6 +50,11 @@ class IntervalsCleanerConfig(CleanerConfig):
         How the raw data writes a missing value, e.g. ['N/A', -99]. They
         must match exactly, except for spaces around them. Empty text is
         always missing. None (default): only empty text.
+
+    drop_columns_not_in_semantics : bool
+        Drop the columns that the semantics does not mention. Default
+        True. If False they are kept, but then the rows cannot be merged:
+        there are no rules for those columns.
 
     drop_duplicate_rows : bool
         Reject repeated rows. Default True.
@@ -76,6 +82,7 @@ class IntervalsCleanerConfig(CleanerConfig):
     # Inherited from CleanerConfig
     input_date_format:   str | None         = None
     missing_names:       list | None        = None
+    drop_columns_not_in_semantics: bool = True
     drop_duplicate_rows: bool               = True
     date_floor:          str                = "1920-01-01"
     date_ceiling:        str                = "2100-01-01"

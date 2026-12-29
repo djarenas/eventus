@@ -26,6 +26,7 @@ input_date_format: '%m/%d/%Y'
 missing_names:
 - N/A
 - -99
+drop_columns_not_in_semantics: false
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
@@ -44,6 +45,7 @@ input_date_format: '%m/%d/%Y'
 missing_names:
 - N/A
 - -99
+drop_columns_not_in_semantics: false
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
@@ -135,6 +137,7 @@ def test_defaults():
     shared = {
         "input_date_format": None,
         "missing_names": None,
+        "drop_columns_not_in_semantics": True,
         "drop_duplicate_rows": True,
         "date_floor": "1920-01-01",
         "date_ceiling": "2100-01-01",
@@ -161,7 +164,9 @@ def test_arguments_must_be_named(cls):
         *[
             (cls, name)
             for cls in CHILDREN
-            for name in ("drop_duplicate_rows",)
+            for name in (
+                "drop_columns_not_in_semantics", "drop_duplicate_rows"
+            )
         ],
         (EpisodesCleanerConfig, "coalesce_dates"),
     ],
@@ -489,6 +494,7 @@ def test_repr_of_episodes_config():
         "EpisodesCleanerConfig(\n"
         "  input_date_format   : None\n"
         "  missing_names       : None\n"
+        "  drop_columns_not_in_semantics: True\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
@@ -508,6 +514,7 @@ def test_repr_of_events_config():
         "EventsCleanerConfig(\n"
         "  input_date_format   : None\n"
         "  missing_names       : None\n"
+        "  drop_columns_not_in_semantics: True\n"
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"

@@ -26,15 +26,15 @@ cannot be created.
 
 ### Cleaning steps
 
-There is one class for each thing that can happen to the rows. All three
-are children of `CleaningStep`, which is never created directly.
+There is one class for each thing that a step can do. All four are children
+of `CleaningStep`, which is never created directly.
 
-| | `RejectionStep` | `MergeStep` | `ChangeStep` |
-|---|---|---|---|
-| What it did | removed rows | combined rows into others | changed values |
-| Can lose rows | yes | yes | no |
-| Can lose entities | yes | no | no |
-| Reasons per row | one or more | exactly one | one or more |
+| | `RejectionStep` | `MergeStep` | `ChangeStep` | `DropColumnsStep` |
+|---|---|---|---|---|
+| What it did | removed rows | combined rows into others | changed values | dropped columns |
+| Can lose rows | yes | yes | no | no |
+| Can lose entities | yes | no | no | no |
+| Reasons per row | one or more | exactly one | one or more | none |
 
 A name that starts with `n_` is a number, such as `n_rows_out`. The
 `reasons` are a dictionary with the number of rows for each reason. When a
@@ -48,6 +48,8 @@ version if there is demand for them.
 And it has `incomplete_by_column`: for each column, the merged rows where
 some of the values were missing. A number that was combined without them
 looks like any other, so this is the only place that says it.
+
+`DropColumnsStep` has `columns_dropped`: the names of the columns.
 
 ```python
 MergeStep(
@@ -85,7 +87,8 @@ A report only accepts the steps that can happen to its kind of data:
 
 - Any data: `missing_names`, `unreadable_numbers`, `missing_entity_ids`,
   `unreadable_dates`, `finer_than_resolution`, `coarser_than_resolution`,
-  `missing_dates`, `outside_date_limits`, and `duplicates`.
+  `missing_dates`, `outside_date_limits`, `columns_not_in_semantics`, and
+  `duplicates`.
 - Intervals: also `one_date_missing`, `causality`, and `close_in_time`.
 - Events: also `same_date`.
 
