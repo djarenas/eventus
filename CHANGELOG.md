@@ -89,6 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A cleaner config with `merge` rules can be saved to YAML.
 - Date limits given as numbers, or left empty, raise an error. They were
   read as 1970, or ignored.
+- A misspelled name inside `merge_config` or `consolidate_config` raises an
+  error. Its rules were ignored.
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.

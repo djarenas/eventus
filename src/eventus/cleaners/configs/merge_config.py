@@ -1,16 +1,17 @@
 """
 merge_config.py
 MergeConfig — configuration for merging overlapping or adjacent
-episode intervals within EpisodesCleaner.
-
-If merge_config is None in EpisodesCleanerConfig, no merging is performed.
-If merge_config is a MergeConfig, merging is performed with the declared rules.
+episode intervals within EpisodesCleaner and AnalysisPeriodsCleaner (coming
+soon).
 
 merge_mandates (which columns must match to allow merging) are declared
-in EpisodeSemantics.also_defined_by — not here. What defines the data
+in EpisodeSemantics.also_defined_by (not here). What defines the data
 (episode, ...) is a property of that data and is therefore stored in its
 semantics. MergeConfig only declares the gap threshold and how to aggregate
 descriptor columns; i.e. it tells the cleaner how to do things.
+
+If merge_config is None in EpisodesCleanerConfig, no merging is performed.
+If merge_config is a MergeConfig, merging is performed with the declared rules.
 
 Example YAML (nested inside EpisodesCleanerConfig):
 
@@ -22,7 +23,7 @@ Example YAML (nested inside EpisodesCleanerConfig):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Any
 
 import eventus.contracts as contracts
@@ -181,6 +182,15 @@ class MergeConfig:
         if not isinstance(data, dict):
             raise ValueError(
                 f"{_ERROR}: expected a dict, got {type(data).__name__}"
+            )
+        # a misspelled name would be ignored without a word
+        valid   = {f.name for f in fields(cls)}
+        unknown = set(data.keys()) - valid
+        if unknown:
+            raise ValueError(
+                f"{_ERROR}: unrecognized fields: "
+                f"{sorted(unknown, key=str)}. "
+                f"Valid fields: {sorted(valid)}"
             )
         if "meaningful_gap_days" not in data:
             raise ValueError(

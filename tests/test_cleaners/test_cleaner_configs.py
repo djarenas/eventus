@@ -435,6 +435,30 @@ def test_unrecognized_fields(cls):
     assert "'drop_duplicate_rows'" in message
 
 
+@pytest.mark.parametrize(
+    "cls, name, start",
+    [
+        (EpisodesCleanerConfig, "merge_config", "[MergeConfig] Error: "),
+        (
+            EventsCleanerConfig,
+            "consolidate_config",
+            "[EventConsolidateConfig] Error: ",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "typo", ["descriptor_col", "keep_orignal_rows", "meaningful_gap_day", 5]
+)
+def test_unrecognized_fields_in_the_rules_for_merging(cls, name, start, typo):
+    """If they were ignored, a BMI of 20 and 30 would be '20 | 30'."""
+    with pytest.raises(ValueError) as error:
+        cls.build_from_dict({name: {typo: {"bmi": "median"}}})
+    message = str(error.value)
+    assert message.startswith(f"[{cls.__name__}] Error: {start}")
+    assert f"unrecognized fields: [{typo!r}]. " in message
+    assert "'descriptor_cols', 'keep_original_rows'" in message
+
+
 @all_classes
 @pytest.mark.parametrize("bad", [None, [], "a"])
 def test_build_from_dict_needs_a_dictionary(cls, bad):
