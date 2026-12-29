@@ -83,6 +83,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.
+- A missing number no longer wipes out the others when rows are merged: the
+  median of 20, a missing value, and 30 is 25. The report counts the merged
+  rows where a value was missing.
 - Merging and consolidating no longer hide a missing value: joined text has
   the word `MISSING`, such as `flu | MISSING`.
 - Merging and consolidating no longer lose the ID and type columns. The
