@@ -356,6 +356,25 @@ def test_yaml_descriptors_must_be_a_mapping(write_yaml):
         EventSemantics.build_from_yaml(write_yaml(text))
 
 
+@all_classes
+@pytest.mark.parametrize("name", ["also_defined_by", "descriptor_cols"])
+def test_yaml_with_a_column_field_left_empty(cls, write_yaml, name):
+    """Without its hospitals, stays in two of them could be merged."""
+    path = write_yaml(_as_yaml(cls) + f"{name}:\n  # hospital_id\n")
+    with pytest.raises(ValueError) as error:
+        cls.build_from_yaml(path)
+    assert str(error.value) == (
+        f"In '{path}': [{cls.__name__}] Error: {name!r} is empty. "
+        f"Write its columns. If there are none, leave it out."
+    )
+
+
+@episodes_and_events
+def test_yaml_can_say_that_there_are_no_columns(cls, write_yaml):
+    text = _as_yaml(cls) + "also_defined_by: []\ndescriptor_cols: {}\n"
+    assert cls.build_from_yaml(write_yaml(text)).metadata_cols == []
+
+
 # ── Printing ──────────────────────────────────────────────────────────────
 
 

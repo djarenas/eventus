@@ -151,11 +151,19 @@ class Semantics(ABC):
                 f"{sorted(unknown)}"
             )
 
+        # were these columns forgotten, or are there none? Do not guess
+        for name in ("also_defined_by", "descriptor_cols"):
+            if name in data_dict and data_dict[name] is None:
+                raise ValueError(
+                    f"{error_prefix}: {name!r} is empty. Write its columns. "
+                    f"If there are none, leave it out."
+                )
+
         # a copy, so the dictionary passed in is not changed
         cfg = dict(data_dict)
 
         # Parse descriptor_cols from raw dicts
-        if "descriptor_cols" in cfg and cfg["descriptor_cols"] is not None:
+        if "descriptor_cols" in cfg:
             raw = cfg["descriptor_cols"]
             if not isinstance(raw, dict):
                 raise TypeError(

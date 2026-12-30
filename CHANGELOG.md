@@ -97,6 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ignored.
 - An empty `merge_config` in a YAML raises an error. Nothing was merged, and
   nothing said so.
+- An empty `also_defined_by` or `descriptor_cols` in the YAML of a semantics
+  raises an error. Without the first, stays in two hospitals could be merged.
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.
