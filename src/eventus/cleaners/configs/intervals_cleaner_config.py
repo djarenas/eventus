@@ -7,7 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
-from eventus.cleaners.configs.merge_config import MergeConfig
+from eventus.cleaners.configs.intervals_merge_config import (
+    IntervalsMergeConfig
+)
 
 _ERROR_PREFIX = "[IntervalsCleanerConfig] Error"
 
@@ -19,7 +21,7 @@ _CAUSALITY_ERRORS = ("reject", "swap")
 class IntervalsCleanerConfig(CleanerConfig):
     """
     I am what the cleaner configs of everything with a start and an end
-    have in common: the rules about the two dates, and about merging.
+    have in common: the rules about the two dates.
 
     I hold no data and clean nothing; I tell the cleaner class how to do it.
 
@@ -73,7 +75,7 @@ class IntervalsCleanerConfig(CleanerConfig):
         What to do when the end is before the start. 'reject' (default):
         reject the row. 'swap': swap the two dates and keep the row.
 
-    merge_config : MergeConfig | None
+    merge_config : IntervalsMergeConfig | None
         How to merge intervals that overlap or almost touch, after all
         other cleaning. None (default): do not merge.
     """
@@ -86,14 +88,14 @@ class IntervalsCleanerConfig(CleanerConfig):
     drop_duplicate_rows: bool               = True
     date_floor:          str                = "1920-01-01"
     date_ceiling:        str                = "2100-01-01"
+    merge_config:        IntervalsMergeConfig | None = None
 
     # Populated at this level
     coalesce_dates:      bool               = False
     causality_errors:    str                = "reject"
-    merge_config:        MergeConfig | None = None
 
     # The field that is a config itself
-    NESTED_CONFIGS = {"merge_config": MergeConfig}
+    NESTED_CONFIGS = {"merge_config": IntervalsMergeConfig}
 
     def __post_init__(self) -> None:
         # Check no one built an object from this abstract class

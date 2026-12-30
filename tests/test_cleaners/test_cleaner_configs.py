@@ -7,12 +7,18 @@ from dataclasses import fields
 import pytest
 import yaml
 
-from eventus import EpisodesCleanerConfig, EventsCleanerConfig
-from eventus.cleaners.configs import EventConsolidateConfig, MergeConfig
+from eventus import (
+    DescriptorColConfig,
+    EpisodesCleanerConfig,
+    EventsCleanerConfig,
+    EventSemantics
+)
+from eventus.cleaners.configs import EventsMergeConfig, IntervalsMergeConfig
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
 from eventus.cleaners.configs.intervals_cleaner_config import (
-    IntervalsCleanerConfig,
+    IntervalsCleanerConfig
 )
+from eventus.cleaners.configs.merge_config_base import MergeConfig
 
 CHILDREN = [EpisodesCleanerConfig, EventsCleanerConfig]
 
@@ -30,14 +36,14 @@ drop_columns_not_in_semantics: false
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
-coalesce_dates: true
-causality_errors: swap
 merge_config:
-  meaningful_gap_days: 1
   descriptor_cols:
     icd10_condition: unique
     bmi_at_admission: median
   keep_original_rows: true
+  meaningful_gap_days: 1
+coalesce_dates: true
+causality_errors: swap
 """
 
 EVENTS_YAML = """\
@@ -49,7 +55,7 @@ drop_columns_not_in_semantics: false
 drop_duplicate_rows: false
 date_floor: '2010-01-01'
 date_ceiling: '2020-12-31'
-consolidate_config:
+merge_config:
   descriptor_cols:
     triage_level: unique
   keep_original_rows: true
@@ -107,14 +113,22 @@ def test_children_repeat_the_inherited_fields_as_they_are(parent, cls):
     restated = {f.name: (f.type, f.default) for f in fields(cls)}
     for f in fields(parent):
         assert f.name in cls.__annotations__
+        if f.name == "merge_config" and parent is CleanerConfig:
+            # each child has its own class for it
+            assert restated[f.name][1] is None
+            continue
         assert restated[f.name] == (f.type, f.default)
 
 
 def test_events_have_no_rules_about_a_start_and_an_end():
     assert not issubclass(EventsCleanerConfig, IntervalsCleanerConfig)
-    for name in ("coalesce_dates", "causality_errors", "merge_config"):
+    for name in ("coalesce_dates", "causality_errors"):
         with pytest.raises(TypeError, match=name):
             EventsCleanerConfig(**{name: "reject"})
+    # nor about the gap between them
+    merge = IntervalsMergeConfig(meaningful_gap_days=1)
+    with pytest.raises(TypeError, match="must be of type EventsMergeConfig"):
+        EventsCleanerConfig(merge_config=merge)
 
 
 @all_classes
@@ -148,7 +162,7 @@ def test_defaults():
         "coalesce_dates": False,
         "causality_errors": "reject",
     }
-    assert EventsCleanerConfig().consolidate_config is None
+    assert EventsCleanerConfig().merge_config is None
     assert EpisodesCleanerConfig().merge_config is None
 
 
@@ -334,8 +348,8 @@ def test_nothing_else_can_be_done_with_causality_errors(bad):
 @pytest.mark.parametrize(
     "cls, name, expected",
     [
-        (EpisodesCleanerConfig, "merge_config", "MergeConfig"),
-        (EventsCleanerConfig, "consolidate_config", "EventConsolidateConfig"),
+        (EpisodesCleanerConfig, "merge_config", "IntervalsMergeConfig"),
+        (EventsCleanerConfig, "merge_config", "EventsMergeConfig"),
     ],
 )
 @pytest.mark.parametrize("bad", [{"descriptor_cols": {}}, 1, True])
@@ -344,38 +358,167 @@ def test_nested_configs_must_be_of_their_class(cls, name, expected, bad):
     assert f"'{name}' must be of type {expected} or None" in message
 
 
+# ── The rules for merging ─────────────────────────────────────────────────
+
+
+# How to build each class with only what it needs
+MERGE_CONFIGS = {
+    IntervalsMergeConfig: {"meaningful_gap_days": 1},
+    EventsMergeConfig: {},
+}
+
+both_merges = pytest.mark.parametrize("cls", list(MERGE_CONFIGS))
+
+
+def _fails_to_merge(error_type, cls, **changes) -> str:
+    """As _fails(), but starting from what the class needs."""
+    return _fails(error_type, cls, **{**MERGE_CONFIGS[cls], **changes})
+
+
+def test_merge_parent_cannot_be_created():
+    with pytest.raises(TypeError) as error:
+        MergeConfig()
+    message = str(error.value)
+    assert message.startswith("[MergeConfig] Error: ")
+    assert "Use IntervalsMergeConfig or EventsMergeConfig" in message
+
+
+@both_merges
+def test_merge_children_repeat_the_inherited_fields_as_they_are(cls):
+    restated = {
+        f.name: (f.type, f.default, f.default_factory) for f in fields(cls)
+    }
+    for f in fields(MergeConfig):
+        assert f.name in cls.__annotations__
+        assert restated[f.name] == (f.type, f.default, f.default_factory)
+
+
+def test_defaults_for_merging():
+    assert EventsMergeConfig().convert_to_dict() == {
+        "descriptor_cols": {}, "keep_original_rows": False
+    }
+    assert IntervalsMergeConfig(meaningful_gap_days=1).convert_to_dict() == {
+        "descriptor_cols": {},
+        "keep_original_rows": False,
+        "meaningful_gap_days": 1,
+    }
+
+
+@both_merges
+def test_merge_arguments_must_be_named(cls):
+    with pytest.raises(TypeError, match="positional"):
+        cls({"dx": "unique"}, **MERGE_CONFIGS[cls])
+
+
+@both_merges
 @pytest.mark.parametrize("bad", ["yes", 1, None])
-def test_keep_original_rows_is_true_or_false(bad):
-    assert MergeConfig(meaningful_gap_days=1).keep_original_rows is False
-    assert EventConsolidateConfig().keep_original_rows is False
-    with pytest.raises(ValueError) as error:
-        MergeConfig(meaningful_gap_days=1, keep_original_rows=bad)
-    assert str(error.value) == (
-        f"[MergeConfig] Error: keep_original_rows must be True or False, "
-        f"got {bad!r}"
-    )
-    with pytest.raises(ValueError) as error:
-        EventConsolidateConfig(keep_original_rows=bad)
-    assert str(error.value) == (
-        f"[EventConsolidateConfig] Error: keep_original_rows must be True "
-        f"or False, got {bad!r}"
+def test_keep_original_rows_is_true_or_false(cls, bad):
+    message = _fails_to_merge(TypeError, cls, keep_original_rows=bad)
+    assert message == (
+        f"[{cls.__name__}] Error: [MergeConfig] Error: "
+        f"'keep_original_rows' must be True or False, "
+        f"got {type(bad).__name__} {bad!r}"
     )
 
 
-@pytest.mark.parametrize("rule", ["variance", "sum", "Median", ""])
-def test_only_these_rules_for_merging(rule):
+@both_merges
+@pytest.mark.parametrize("bad", [None, ["dx"], "dx"])
+def test_the_rules_are_a_dictionary(cls, bad):
+    message = _fails_to_merge(TypeError, cls, descriptor_cols=bad)
+    assert "'descriptor_cols' must be a dictionary" in message
+
+
+@both_merges
+@pytest.mark.parametrize("rule", ["variance", "sum", "Median", "", ["max"]])
+def test_only_these_rules_for_merging(cls, rule):
     """The variance of a BMI is not a BMI, so it is not a way to merge."""
-    rules  = {"bmi": rule}
-    valid  = "['max', 'mean', 'median', 'min', 'sequence', 'unique']"
-    makers = [
-        lambda: MergeConfig(meaningful_gap_days=1, descriptor_cols=rules),
-        lambda: EventConsolidateConfig(descriptor_cols=rules),
-    ]
-    for make in makers:
-        with pytest.raises(ValueError) as error:
-            make()
-        assert f"invalid aggregation rule {rule!r}" in str(error.value)
-        assert str(error.value).endswith(f"Valid rules: {valid}")
+    message = _fails_to_merge(ValueError, cls, descriptor_cols={"bmi": rule})
+    assert f"there is no rule {rule!r}, for column 'bmi'" in message
+    assert message.endswith(
+        "Valid rules: "
+        "['sequence', 'unique', 'mean', 'median', 'min', 'max']"
+    )
+
+
+@pytest.mark.parametrize("good", [0, 1, 30])
+def test_a_gap_is_zero_or_more_days(good):
+    config = IntervalsMergeConfig(meaningful_gap_days=good)
+    assert config.meaningful_gap_days == good
+
+
+@pytest.mark.parametrize(
+    "bad, error_type, expected",
+    [
+        (1.5, TypeError, "must be a whole number, got float 1.5"),
+        ("1", TypeError, "must be a whole number, got str '1'"),
+        (True, TypeError, "must be a whole number, got bool True"),
+        (None, TypeError, "must be a whole number, got NoneType None"),
+        (-1, ValueError, "must not be negative, got -1"),
+    ],
+)
+def test_other_gaps_are_not_accepted(bad, error_type, expected):
+    message = _fails(
+        error_type, IntervalsMergeConfig, meaningful_gap_days=bad
+    )
+    assert message.endswith(f"'meaningful_gap_days' {expected}")
+    # and not rounded when they come from a YAML
+    with pytest.raises(error_type):
+        IntervalsMergeConfig.build_from_dict({"meaningful_gap_days": bad})
+
+
+def test_the_gap_must_be_given():
+    with pytest.raises(ValueError) as error:
+        IntervalsMergeConfig.build_from_dict({"descriptor_cols": {}})
+    assert str(error.value) == (
+        "[IntervalsMergeConfig] Error: missing required fields: "
+        "['meaningful_gap_days']"
+    )
+
+
+@both_merges
+@pytest.mark.parametrize("bad", [None, [], "a"])
+def test_the_rules_for_merging_are_built_from_a_dictionary(cls, bad):
+    with pytest.raises(ValueError, match="must be a mapping") as error:
+        cls.build_from_dict(bad)
+    assert str(error.value).startswith(f"[{cls.__name__}] Error: ")
+
+
+@both_merges
+@pytest.mark.parametrize(
+    "rules, expected",
+    [
+        ({"hospital": "unique"}, "in also_defined_by: ['hospital']"),
+        ({"weight": "mean"}, "not in the descriptor_cols"),
+        ({"bmi": "unique"}, "'unique' is not for column 'bmi', which is num"),
+        ({"dx": "median"}, "'median' is not for column 'dx', which is cat"),
+    ],
+)
+def test_rules_that_do_not_fit_the_semantics(cls, rules, expected):
+    config = cls(**MERGE_CONFIGS[cls], descriptor_cols=rules)
+    with pytest.raises(ValueError) as error:
+        config.validate_against_semantics(_visits())
+    assert str(error.value).startswith(f"[{cls.__name__}] Error: ")
+    assert expected in str(error.value)
+
+
+@both_merges
+@pytest.mark.parametrize("rules", [{}, {"bmi": "max", "dx": "unique"}])
+def test_rules_that_fit_the_semantics(cls, rules):
+    config = cls(**MERGE_CONFIGS[cls], descriptor_cols=rules)
+    config.validate_against_semantics(_visits())
+
+
+def _visits():
+    """Visits defined by hospital, with a number and a category."""
+    return EventSemantics(
+        entity_id_col="person",
+        date_col="visit_date",
+        also_defined_by=["hospital"],
+        descriptor_cols={
+            "bmi": DescriptorColConfig(type="numeric"),
+            "dx": DescriptorColConfig(type="category"),
+        },
+    )
 
 
 # ── From a dictionary ─────────────────────────────────────────────────────
@@ -393,7 +536,7 @@ def test_build_episodes_config_from_dict():
     )
     assert config == EpisodesCleanerConfig(
         causality_errors="swap",
-        merge_config=MergeConfig(
+        merge_config=IntervalsMergeConfig(
             meaningful_gap_days=1,
             descriptor_cols={"icd10_condition": "unique"},
         ),
@@ -402,10 +545,10 @@ def test_build_episodes_config_from_dict():
 
 def test_build_events_config_from_dict():
     config = EventsCleanerConfig.build_from_dict(
-        {"consolidate_config": {"descriptor_cols": {"triage_level": "unique"}}}
+        {"merge_config": {"descriptor_cols": {"triage_level": "unique"}}}
     )
     assert config == EventsCleanerConfig(
-        consolidate_config=EventConsolidateConfig(
+        merge_config=EventsMergeConfig(
             descriptor_cols={"triage_level": "unique"}
         )
     )
@@ -415,8 +558,8 @@ def test_build_events_config_from_dict():
 def test_an_empty_nested_config_means_none(empty):
     config = EpisodesCleanerConfig.build_from_dict({"merge_config": empty})
     assert config.merge_config is None
-    config = EventsCleanerConfig.build_from_dict({"consolidate_config": empty})
-    assert config.consolidate_config is None
+    config = EventsCleanerConfig.build_from_dict({"merge_config": empty})
+    assert config.merge_config is None
 
 
 def test_build_from_dict_does_not_change_the_dictionary():
@@ -436,23 +579,19 @@ def test_unrecognized_fields(cls):
 
 
 @pytest.mark.parametrize(
-    "cls, name, start",
+    "cls, start",
     [
-        (EpisodesCleanerConfig, "merge_config", "[MergeConfig] Error: "),
-        (
-            EventsCleanerConfig,
-            "consolidate_config",
-            "[EventConsolidateConfig] Error: ",
-        ),
+        (EpisodesCleanerConfig, "[IntervalsMergeConfig] Error: "),
+        (EventsCleanerConfig, "[EventsMergeConfig] Error: "),
     ],
 )
 @pytest.mark.parametrize(
     "typo", ["descriptor_col", "keep_orignal_rows", "meaningful_gap_day", 5]
 )
-def test_unrecognized_fields_in_the_rules_for_merging(cls, name, start, typo):
+def test_unrecognized_fields_in_the_rules_for_merging(cls, start, typo):
     """If they were ignored, a BMI of 20 and 30 would be '20 | 30'."""
     with pytest.raises(ValueError) as error:
-        cls.build_from_dict({name: {typo: {"bmi": "median"}}})
+        cls.build_from_dict({"merge_config": {typo: {"bmi": "median"}}})
     message = str(error.value)
     assert message.startswith(f"[{cls.__name__}] Error: {start}")
     assert f"unrecognized fields: [{typo!r}]. " in message
@@ -489,12 +628,13 @@ def test_errors_name_the_file_and_every_class(tmp_path):
         EpisodesCleanerConfig.build_from_yaml(path)
     message = str(error.value)
     assert message.startswith(
-        f"In '{path}': [EpisodesCleanerConfig] Error: [MergeConfig] Error: "
+        f"In '{path}': [EpisodesCleanerConfig] Error: "
+        f"[IntervalsMergeConfig] Error: "
     )
 
 
 def test_a_config_keeps_its_own_dictionary():
-    merge = MergeConfig(
+    merge = IntervalsMergeConfig(
         meaningful_gap_days=1, descriptor_cols={"dx": "unique"}
     )
     config = EpisodesCleanerConfig(merge_config=merge)
@@ -502,9 +642,11 @@ def test_a_config_keeps_its_own_dictionary():
     as_dict["merge_config"]["descriptor_cols"]["dx"] = "sequence"
     assert config.merge_config.descriptor_cols == {"dx": "unique"}
 
-    consolidate = EventConsolidateConfig(descriptor_cols={"dx": "unique"})
-    consolidate.convert_to_dict()["descriptor_cols"]["dx"] = "sequence"
-    assert consolidate.descriptor_cols == {"dx": "unique"}
+    # nor is it the one in the dictionary it was built from
+    as_dict = {"descriptor_cols": {"dx": "unique"}}
+    merge   = EventsMergeConfig.build_from_dict(as_dict)
+    as_dict["descriptor_cols"]["dx"] = "sequence"
+    assert merge.descriptor_cols == {"dx": "unique"}
 
 
 # ── Printing ──────────────────────────────────────────────────────────────
@@ -512,7 +654,7 @@ def test_a_config_keeps_its_own_dictionary():
 
 def test_repr_of_episodes_config():
     config = EpisodesCleanerConfig(
-        merge_config=MergeConfig(meaningful_gap_days=1)
+        merge_config=IntervalsMergeConfig(meaningful_gap_days=1)
     )
     assert repr(config) == (
         "EpisodesCleanerConfig(\n"
@@ -522,13 +664,13 @@ def test_repr_of_episodes_config():
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
-        "  coalesce_dates      : False\n"
-        "  causality_errors    : 'reject'\n"
-        "  merge_config        : MergeConfig(\n"
-        "    meaningful_gap_days : 1\n"
+        "  merge_config        : IntervalsMergeConfig(\n"
         "    descriptor_cols     : {}\n"
         "    keep_original_rows  : False\n"
+        "    meaningful_gap_days : 1\n"
         "  )\n"
+        "  coalesce_dates      : False\n"
+        "  causality_errors    : 'reject'\n"
         ")"
     )
 
@@ -542,7 +684,7 @@ def test_repr_of_events_config():
         "  drop_duplicate_rows : True\n"
         "  date_floor          : '1920-01-01'\n"
         "  date_ceiling        : '2100-01-01'\n"
-        "  consolidate_config  : None\n"
+        "  merge_config        : None\n"
         ")"
     )
 

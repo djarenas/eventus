@@ -8,9 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from eventus.cleaners.configs.cleaner_config_base import CleanerConfig
-from eventus.cleaners.configs.event_consolidate_config import (
-    EventConsolidateConfig
-)
+from eventus.cleaners.configs.events_merge_config import EventsMergeConfig
 
 _ERROR_PREFIX = "[EventsCleanerConfig] Error"
 
@@ -28,7 +26,7 @@ class EventsCleanerConfig(CleanerConfig):
       3) drop_columns_not_in_semantics and drop_duplicate_rows that are
          True or False,
       4) date limits that are dates, with the floor before the ceiling,
-      5) a consolidate_config of the right class, if given.
+      5) a merge_config of the right class, if given.
     This level's constructor checks for nothing else.
 
     Parameters
@@ -52,11 +50,11 @@ class EventsCleanerConfig(CleanerConfig):
         Remove rows identical across entity_id, date, and
         also_defined_by columns. Default True.
 
-    consolidate_config : EventConsolidateConfig | None
-        Consolidate same-date records sharing the same entity and
+    merge_config : EventsMergeConfig | None
+        Merge same-date records sharing the same entity and
         also_defined_by values into one event, aggregating
         descriptor columns according to declared rules.
-        None (default) — no consolidation beyond deduplication.
+        None (default) — no merging beyond deduplication.
 
     date_floor : str
         Reject rows with date before this value. Default "1920-01-01".
@@ -73,7 +71,7 @@ class EventsCleanerConfig(CleanerConfig):
     date_floor:          "1920-01-01"
     date_ceiling:        "2030-01-01"
 
-    consolidate_config:
+    merge_config:
       descriptor_cols:
         triage_level:   unique
         wait_time_mins: median
@@ -87,16 +85,16 @@ class EventsCleanerConfig(CleanerConfig):
     drop_duplicate_rows: bool                          = True
     date_floor:          str                           = "1920-01-01"
     date_ceiling:        str                           = "2100-01-01"
+    merge_config:        EventsMergeConfig | None      = None
 
-    # Populated at this level
-    consolidate_config:  EventConsolidateConfig | None = None
+    # Populated at this level: none
 
     # The field that is a config itself
-    NESTED_CONFIGS = {"consolidate_config": EventConsolidateConfig}
+    NESTED_CONFIGS = {"merge_config": EventsMergeConfig}
 
     def __post_init__(self) -> None:
         # Parent constructor: date format, missing names, date limits,
-        # duplicates, and the type of consolidate_config
+        # duplicates, and the type of merge_config
         try:
             super().__post_init__()
         except (TypeError, ValueError) as e:

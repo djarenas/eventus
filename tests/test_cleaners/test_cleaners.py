@@ -23,7 +23,7 @@ from eventus import (
     EventSemantics
 )
 from eventus.cleaners.cleaner_base import Cleaner
-from eventus.cleaners.configs import EventConsolidateConfig, MergeConfig
+from eventus.cleaners.configs import EventsMergeConfig, IntervalsMergeConfig
 from eventus.cleaners.intervals_cleaner import IntervalsCleaner
 from eventus.reports import EpisodesCleaningReport, EventsCleaningReport
 
@@ -126,7 +126,7 @@ def test_stays_with_every_repair(stays_to_clean, stays_to_clean_semantics):
     config = EpisodesCleanerConfig(
         coalesce_dates=True,
         causality_errors="swap",
-        merge_config=MergeConfig(
+        merge_config=IntervalsMergeConfig(
             meaningful_gap_days=1,
             descriptor_cols={"dx": "unique"},
             keep_original_rows=True,
@@ -258,7 +258,7 @@ def test_the_report_says_what_is_incomplete(
         stays_to_merge,
         stays_to_merge_semantics,
         EpisodesCleanerConfig(
-            merge_config=MergeConfig(
+            merge_config=IntervalsMergeConfig(
                 meaningful_gap_days=1, descriptor_cols={"bmi": "max"}
             )
         ),
@@ -271,7 +271,7 @@ def test_the_report_says_what_is_incomplete(
         visits_to_merge,
         visits_to_merge_semantics,
         EventsCleanerConfig(
-            consolidate_config=EventConsolidateConfig(
+            merge_config=EventsMergeConfig(
                 descriptor_cols={"wait": "mean"}
             )
         ),
@@ -286,7 +286,7 @@ def test_visits_that_are_consolidated(
     visits_to_clean, visits_to_clean_semantics
 ):
     config = EventsCleanerConfig(
-        consolidate_config=EventConsolidateConfig(
+        merge_config=EventsMergeConfig(
             descriptor_cols={"triage": "unique"}, keep_original_rows=True
         )
     )
@@ -566,8 +566,10 @@ def test_date_limits(resolution, floor, ceiling, used, kept):
 
 
 MERGING = {
-    EpisodesCleaner: {"merge_config": MergeConfig(meaningful_gap_days=1)},
-    EventsCleaner: {"consolidate_config": EventConsolidateConfig()},
+    EpisodesCleaner: {
+        "merge_config": IntervalsMergeConfig(meaningful_gap_days=1)
+    },
+    EventsCleaner: {"merge_config": EventsMergeConfig()},
 }
 
 
@@ -795,20 +797,20 @@ def test_every_column_in_the_semantics_must_be_there(good, cls, col):
             EpisodesCleaner,
             "episode_id_col",
             EpisodesCleanerConfig(
-                merge_config=MergeConfig(meaningful_gap_days=1)
+                merge_config=IntervalsMergeConfig(meaningful_gap_days=1)
             ),
         ),
         (
             EpisodesCleaner,
             "episode_type_col",
             EpisodesCleanerConfig(
-                merge_config=MergeConfig(meaningful_gap_days=1)
+                merge_config=IntervalsMergeConfig(meaningful_gap_days=1)
             ),
         ),
         (
             EventsCleaner,
             "event_id_col",
-            EventsCleanerConfig(consolidate_config=EventConsolidateConfig()),
+            EventsCleanerConfig(merge_config=EventsMergeConfig()),
         ),
     ],
 )
@@ -832,21 +834,22 @@ def test_ids_and_types_are_not_lost(good, cls, name, config):
         (
             EpisodesCleaner,
             EpisodesCleanerConfig(
-                merge_config=MergeConfig(
+                merge_config=IntervalsMergeConfig(
                     meaningful_gap_days=1, descriptor_cols={"x": "unique"}
                 )
             ),
             "[EpisodesCleaner] Error: [IntervalsCleaner] Error: "
-            "[MergeConfig] Error: ",
+            "[Cleaner] Error: [IntervalsMergeConfig] Error: ",
         ),
         (
             EventsCleaner,
             EventsCleanerConfig(
-                consolidate_config=EventConsolidateConfig(
+                merge_config=EventsMergeConfig(
                     descriptor_cols={"x": "unique"}
                 )
             ),
-            "[EventsCleaner] Error: [EventConsolidateConfig] Error: ",
+            "[EventsCleaner] Error: [Cleaner] Error: "
+            "[EventsMergeConfig] Error: ",
         ),
     ],
 )

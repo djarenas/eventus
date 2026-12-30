@@ -27,8 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `get_report()`, `get_log()`, `get_rejected_rows()`, and
   `get_changed_rows()` on the cleaners: what each step did, and what
   happened to each row. The report also says why rows were merged.
-- `keep_original_rows` in `MergeConfig` and `EventConsolidateConfig`: a
-  column with the raw rows that went into each merged one.
+- `keep_original_rows` in the rules for merging: a column with the raw rows
+  that went into each merged one.
 - `build_from_dict()` on semantics objects and cleaner configs.
 - `convert_to_dict()` on cleaner configs.
 - `input_date_format` on cleaner configs: how the raw data writes its dates,
@@ -58,7 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time, and what is on or off must be `True` or `False`.
 - The cleaner configs are now in `eventus.cleaners.configs`.
 - In the cleaner configs, `causality_check` is now `causality_errors`,
-  `merge` is `merge_config`, and `consolidate` is `consolidate_config`.
+  and both `merge` and `consolidate` are `merge_config`.
+- `MergeConfig` is now `IntervalsMergeConfig`, and `EventConsolidateConfig`
+  is `EventsMergeConfig`. They need named arguments, and `from_dict()` is
+  `build_from_dict()`. `meaningful_gap_days` must be a whole number: 1.5 was
+  read as 1.
 - The printed report of the cleaners goes step by step.
 - The cleaners raise an error if a column in the semantics is not in the
   data, or if dates are numbers and there is no `input_date_format`.
@@ -89,8 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A cleaner config with `merge` rules can be saved to YAML.
 - Date limits given as numbers, or left empty, raise an error. They were
   read as 1970, or ignored.
-- A misspelled name inside `merge_config` or `consolidate_config` raises an
-  error. Its rules were ignored.
+- A misspelled name inside `merge_config` raises an error. Its rules were
+  ignored.
 - Birth dates given as numbers no longer give periods counted from 1970.
 - Merging and consolidating no longer drop rows with a blank
   `also_defined_by` column. These rows are now kept and never merged.

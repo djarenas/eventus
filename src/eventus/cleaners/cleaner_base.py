@@ -42,7 +42,9 @@ class Cleaner(ABC):
     My constructor checks for:
       1) a DataFrame,
       2) the semantics and the config of my child,
-      3) the entity, date, defining, descriptor, ID, and type columns.
+      3) the entity, date, defining, descriptor, ID, and type columns,
+      4) a merge_config that fits the semantics, if given,
+      5) a rule to merge every column that is kept.
 
     Parameters
     ----------
@@ -100,6 +102,15 @@ class Cleaner(ABC):
         utils.validate_columns_exist(
             data, self._list_columns(), _ERROR_PREFIX
         )
+
+        # the rules for merging are about columns in the semantics, and no
+        # column is left without one
+        if config.merge_config is not None:
+            try:
+                config.merge_config.validate_against_semantics(semantics)
+            except ValueError as e:
+                raise ValueError(f"{_ERROR_PREFIX}: {e}") from e
+            self._validate_every_column_can_merge()
 
     # ── Abstract methods: those each child must provide ───────────────────
 
@@ -260,7 +271,7 @@ class Cleaner(ABC):
         """
         Raise if I must keep columns that there is no rule to merge.
 
-        For a child to call if its config says to merge.
+        For when the config says to merge.
         """
         no_rule = self._find_columns_not_in_semantics()
         if no_rule and not self.config.drop_columns_not_in_semantics:

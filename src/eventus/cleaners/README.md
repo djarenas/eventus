@@ -224,7 +224,7 @@ config.save_to_yaml("episode_cleaner.yaml")
 | `causality_errors` | str | `"reject"` | `"reject"` or `"swap"` when end < start |
 | `drop_columns_not_in_semantics` | bool | `True` | Drop the columns that the semantics does not mention. If `False` they are kept, but then the rows cannot be merged |
 | `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column left |
-| `merge_config` | MergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
+| `merge_config` | IntervalsMergeConfig \| None | `None` | Merge overlapping or adjacent intervals using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with a date before this one |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with a date after this one. Without a time, it includes the whole day |
 
@@ -283,7 +283,7 @@ cleaner.print_report()
 | `outside_date_limits` | `date_floor`, `date_ceiling` | A date outside the limits → rejected |
 | `columns_not_in_semantics` | `drop_columns_not_in_semantics` | Columns that the semantics does not mention → dropped |
 | `duplicates` | `drop_duplicate_rows` | The same as an earlier row in every column left → rejected |
-| `same_date` | `consolidate_config` | Events on the same date → merged into one |
+| `same_date` | `merge_config` | Events on the same date → merged into one |
 
 The results are the same as for `EpisodesCleaner`: `print_report()`,
 `get_report()`, `get_log()`, `get_rejected_rows()`, and
@@ -309,7 +309,7 @@ config.save_to_yaml("evt_cleaner.yaml")
 | `missing_names` | list \| None | `None` | How the raw data writes a missing value, e.g. `["N/A", -99]`. They must match exactly, except for spaces around them |
 | `drop_columns_not_in_semantics` | bool | `True` | Drop the columns that the semantics does not mention. If `False` they are kept, but then the rows cannot be merged |
 | `drop_duplicate_rows` | bool | `True` | Reject rows that repeat an earlier one in every column left |
-| `consolidate_config` | EventConsolidateConfig \| None | `None` | Merge events on the same date using declared rules |
+| `merge_config` | EventsMergeConfig \| None | `None` | Merge events on the same date using declared rules |
 | `date_floor` | str | `"1920-01-01"` | Reject rows with date before this value |
 | `date_ceiling` | str | `"2100-01-01"` | Reject rows with date after this value. Without a time, it includes the whole day |
 
@@ -323,8 +323,8 @@ drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2100-01-01"
 
-# Optional consolidate config:
-# consolidate_config:
+# Optional merge config:
+# merge_config:
 #   descriptor_cols:
 #     triage_level: unique
 #   keep_original_rows: true

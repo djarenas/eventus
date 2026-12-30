@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from eventus.cleaners.configs.intervals_cleaner_config import (
     IntervalsCleanerConfig
 )
-from eventus.cleaners.configs.merge_config import MergeConfig
+from eventus.cleaners.configs.intervals_merge_config import (
+    IntervalsMergeConfig
+)
 
 _ERROR_PREFIX = "[EpisodesCleanerConfig] Error"
 
@@ -68,10 +70,10 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
         Remove rows identical across entity_id, start, and end.
         Default True.
 
-    merge_config : MergeConfig | None
+    merge_config : IntervalsMergeConfig | None
         Merge overlapping or adjacent intervals after all other cleaning.
-        None (default) — no merging.
-        MergeConfig    — merge with the declared rules.
+        None (default)       — no merging.
+        IntervalsMergeConfig — merge with the declared rules.
 
     date_floor : str
         Reject rows with start date before this date. Default "1920-01-01".
@@ -105,11 +107,11 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
     drop_duplicate_rows: bool               = True
     date_floor:          str                = "1920-01-01"
     date_ceiling:        str                = "2100-01-01"
+    merge_config:        IntervalsMergeConfig | None = None
 
     # Inherited from IntervalsCleanerConfig
     coalesce_dates:      bool               = False
     causality_errors:    str                = "reject"
-    merge_config:        MergeConfig | None = None
 
     # Populated at this level: none
 

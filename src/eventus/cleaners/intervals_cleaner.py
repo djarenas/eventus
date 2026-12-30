@@ -36,10 +36,10 @@ class IntervalsCleaner(Cleaner):
     The parent constructor checks for:
       1) a DataFrame,
       2) the semantics and the config of my child,
-      3) the entity, start, end, defining, and descriptor columns.
-    This level's constructor checks for:
-      1) a merge_config that fits the semantics, if given,
-      2) a rule to merge every column that is kept.
+      3) the entity, start, end, defining, and descriptor columns,
+      4) a merge_config that fits the semantics, if given,
+      5) a rule to merge every column that is kept.
+    This level's constructor checks for nothing else.
 
     Parameters
     ----------
@@ -76,24 +76,13 @@ class IntervalsCleaner(Cleaner):
         semantics: IntervalSemantics,
         config:    IntervalsCleanerConfig | None = None
     ) -> None:
-        # Parent constructor: DataFrame, semantics, config, and columns
+        # Parent constructor: DataFrame, semantics, config, columns, and the
+        # rules for merging
         try:
             super().__init__(data, semantics, config)
         except (TypeError, ValueError) as e:
             # name this class too, and keep the original error
             raise type(e)(f"{_ERROR_PREFIX}: {e}") from e
-
-        # the rules for merging are about columns in the semantics, and no
-        # column is left without one
-        if self.config.merge_config is not None:
-            try:
-                self.config.merge_config.validate_against_semantics(
-                    also_defined_by=semantics.also_defined_by or [],
-                    descriptor_cols=semantics.descriptor_cols or {}
-                )
-                self._validate_every_column_can_merge()
-            except ValueError as e:
-                raise ValueError(f"{_ERROR_PREFIX}: {e}") from e
 
     # ── One abstract method the parent asked for ──────────────────────────
 

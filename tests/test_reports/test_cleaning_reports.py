@@ -8,7 +8,7 @@ import yaml
 
 import eventus
 from eventus import EpisodesCleanerConfig, EventsCleanerConfig
-from eventus.cleaners.configs import MergeConfig
+from eventus.cleaners.configs import IntervalsMergeConfig
 from eventus.reports import (
     ChangeStep,
     DropColumnsStep,
@@ -47,7 +47,7 @@ def good(
             "semantics": episode_semantics,
             "config": EpisodesCleanerConfig(
                 causality_errors="swap",
-                merge_config=MergeConfig(meaningful_gap_days=1),
+                merge_config=IntervalsMergeConfig(meaningful_gap_days=1),
             ),
             "steps": [
                 RejectionStep(**good_rejection),
@@ -390,12 +390,12 @@ config:
   drop_duplicate_rows: true
   date_floor: '1920-01-01'
   date_ceiling: '2100-01-01'
-  coalesce_dates: false
-  causality_errors: swap
   merge_config:
-    meaningful_gap_days: 1
     descriptor_cols: {{}}
     keep_original_rows: false
+    meaningful_gap_days: 1
+  coalesce_dates: false
+  causality_errors: swap
 steps:
 - action: rejected
   name: missing_dates

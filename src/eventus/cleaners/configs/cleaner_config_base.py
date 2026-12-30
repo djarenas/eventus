@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 import eventus.date_utils as date_utils
+from eventus.cleaners.configs.merge_config_base import MergeConfig
 from eventus.contracts import DATE_FORMATS
 
 _ERROR_PREFIX = "[CleanerConfig] Error"
@@ -61,6 +62,10 @@ class CleanerConfig(ABC):
 
     date_ceiling : str
         Reject rows after this date. Default '2100-01-01'.
+
+    merge_config : MergeConfig | None
+        How to merge rows into one, after all other cleaning. Each child
+        has its own class for it. None (default): do not merge.
     """
 
     # ── Attributes ───────────────────────────────────────────────────────
@@ -70,19 +75,20 @@ class CleanerConfig(ABC):
     drop_duplicate_rows: bool        = True
     date_floor:          str         = "1920-01-01"
     date_ceiling:        str         = "2100-01-01"
+    merge_config:        MergeConfig | None = None
 
-    # Fields that are configs themselves, and their class. None here; a
-    # child adds its own. For example, IntervalsCleanerConfig has
+    # Fields that are configs themselves, and their class. Each child says
+    # which class. For example, IntervalsCleanerConfig has
     #
-    #     NESTED_CONFIGS = {"merge_config": MergeConfig}
+    #     NESTED_CONFIGS = {"merge_config": IntervalsMergeConfig}
     #
-    # so this part of its YAML becomes a MergeConfig:
+    # so this part of its YAML becomes an IntervalsMergeConfig:
     #
     #     merge_config:
     #       meaningful_gap_days: 1
     #       descriptor_cols:
     #         icd10_condition: unique
-    NESTED_CONFIGS = {}
+    NESTED_CONFIGS = {"merge_config": MergeConfig}
 
     def __post_init__(self) -> None:
         # Check no one built an object from this abstract class
@@ -164,7 +170,8 @@ class CleanerConfig(ABC):
         for name, nested in cls.NESTED_CONFIGS.items():
             try:
                 cfg[name] = (
-                    nested.from_dict(cfg[name]) if cfg.get(name) else None
+                    nested.build_from_dict(cfg[name])
+                    if cfg.get(name) else None
                 )
             except (TypeError, ValueError) as e:
                 # name this class too, and keep the original error

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 import eventus
-from eventus.cleaners.configs import EventConsolidateConfig, MergeConfig
+from eventus.cleaners.configs import EventsMergeConfig, IntervalsMergeConfig
 
 # (hospital, unit) of each row; at least one value is blank in every pair
 BLANK_PAIRS = [
@@ -18,7 +18,7 @@ BLANK_PAIRS = [
 
 def _clean_stays(raw, semantics):
     config = eventus.EpisodesCleanerConfig(
-        merge_config=MergeConfig(meaningful_gap_days=1)
+        merge_config=IntervalsMergeConfig(meaningful_gap_days=1)
     )
     cleaner = eventus.EpisodesCleaner(raw, semantics, config)
     return cleaner, cleaner.clean().data
@@ -26,7 +26,7 @@ def _clean_stays(raw, semantics):
 
 def _clean_visits(raw, semantics):
     config = eventus.EventsCleanerConfig(
-        consolidate_config=EventConsolidateConfig()
+        merge_config=EventsMergeConfig()
     )
     cleaner = eventus.EventsCleaner(raw, semantics, config)
     return cleaner, cleaner.clean().data
