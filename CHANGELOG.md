@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as a discharge.
 - `RejectionStep`, `MergeStep`, and `ChangeStep`: what one cleaning step did
   to the rows and entities, and why.
+- `AnalysisPeriodsCleaner`, with its config and report, for periods that are
+  already in the data. `several_periods` says what to do with an entity that
+  has more than one: reject them, keep one, or make them one.
 - `EpisodesCleaningReport` and `EventsCleaningReport`: the cleaning steps in
   order, with the config and the totals. They can be printed, and saved to
   YAML.
