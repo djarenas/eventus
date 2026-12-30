@@ -39,8 +39,8 @@ class EventsMergeConfig(MergeConfig):
         {'wait_time_mins': 'median'}. Default: no rules.
             For category columns: 'sequence' or 'unique'
             For numeric columns:  'mean', 'median', 'min', or 'max'
-        A column with no rule here is a 'sequence', even if it is numeric:
-        waits of 20 and 30 minutes become the text '20 | 30'.
+        Every numeric column needs a rule. A category with none is a
+        'sequence'.
 
     keep_original_rows : bool
         Add the column original_rows to the clean data. It lists the rows

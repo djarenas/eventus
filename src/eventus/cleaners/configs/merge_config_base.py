@@ -51,8 +51,8 @@ class MergeConfig(ABC):
         {'bmi': 'median'}. Default: no rules.
             For category columns: 'sequence' or 'unique'
             For numeric columns:  'mean', 'median', 'min', or 'max'
-        A column with no rule here is a 'sequence', even if it is numeric:
-        a BMI of 20 and one of 30 become the text '20 | 30'.
+        Every numeric column needs a rule. A category with none is a
+        'sequence'.
 
     keep_original_rows : bool
         Add the column original_rows to the clean data. It lists the rows
@@ -162,7 +162,7 @@ class MergeConfig(ABC):
 
         For the cleaner to call, since I do not know the semantics. Each
         column must be one of its descriptor columns, and have a rule for
-        its type.
+        its type. No numeric column can be left without one.
 
         Parameters
         ----------
@@ -200,6 +200,17 @@ class MergeConfig(ABC):
                     f"{col!r}, which is {col_type}. Valid rules: "
                     f"{list(_RULES[col_type])}"
                 )
+        # joined as text, a BMI of 20 and one of 30 would be '20 | 30'
+        no_rule = [
+            col for col, config in descriptors.items()
+            if config.type == "numeric" and col not in self.descriptor_cols
+        ]
+        if no_rule:
+            raise ValueError(
+                f"{error_prefix}: these numeric columns have no rule to "
+                f"merge them: {no_rule}. Add them to the descriptor_cols of "
+                f"merge_config, with one of {list(_RULES['numeric'])}."
+            )
 
     # ── Printing ──────────────────────────────────────────────────────────
 

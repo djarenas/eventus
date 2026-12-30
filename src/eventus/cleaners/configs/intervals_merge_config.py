@@ -41,8 +41,8 @@ class IntervalsMergeConfig(MergeConfig):
         {'bmi': 'median'}. Default: no rules.
             For category columns: 'sequence' or 'unique'
             For numeric columns:  'mean', 'median', 'min', or 'max'
-        A column with no rule here is a 'sequence', even if it is numeric:
-        a BMI of 20 and one of 30 become the text '20 | 30'.
+        Every numeric column needs a rule. A category with none is a
+        'sequence'.
 
     keep_original_rows : bool
         Add the column original_rows to the clean data. It lists the rows

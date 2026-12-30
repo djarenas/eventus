@@ -502,10 +502,31 @@ def test_rules_that_do_not_fit_the_semantics(cls, rules, expected):
 
 
 @both_merges
-@pytest.mark.parametrize("rules", [{}, {"bmi": "max", "dx": "unique"}])
+@pytest.mark.parametrize(
+    "rules",
+    [
+        {"bmi": "max", "dx": "unique"},
+        # a category with no rule is a sequence
+        {"bmi": "max"},
+    ],
+)
 def test_rules_that_fit_the_semantics(cls, rules):
     config = cls(**MERGE_CONFIGS[cls], descriptor_cols=rules)
     config.validate_against_semantics(_visits())
+
+
+@both_merges
+@pytest.mark.parametrize("rules", [{}, {"dx": "unique"}])
+def test_every_numeric_column_needs_a_rule(cls, rules):
+    """Joined as text, a BMI of 20 and one of 30 would be '20 | 30'."""
+    config = cls(**MERGE_CONFIGS[cls], descriptor_cols=rules)
+    with pytest.raises(ValueError) as error:
+        config.validate_against_semantics(_visits())
+    assert str(error.value) == (
+        f"[{cls.__name__}] Error: these numeric columns have no rule to "
+        f"merge them: ['bmi']. Add them to the descriptor_cols of "
+        f"merge_config, with one of ['mean', 'median', 'min', 'max']."
+    )
 
 
 def _visits():

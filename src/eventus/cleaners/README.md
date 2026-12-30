@@ -19,10 +19,12 @@ design — a data object that exists is guaranteed to be structurally
 sound. The cleaners are the required path from a raw DataFrame to that
 guarantee.
 
-Real data is messy. Dates are stored as strings. Start dates appear
-after end dates. Entity IDs are missing. The cleaner's job is to handle
-that messiness explicitly, record every decision it makes, and hand off
-only what is structurally sound to the data object constructor.
+Real data may be messy: dates stored as strings; start dates appearing
+after end dates; entity IDs that are missing; multiple descriptors for the
+same real event (e.g. multiple BMIs in the same hospitalization); etc. The
+cleaner's job is to handle that messiness explicitly, record every decision
+it makes, make its process easily reportable, and hand off what is
+structurally sound to the data object constructor.
 
 The distinction between a cleaner and a data object is a distinction
 between process and product. The cleaner is the process — configurable,
@@ -181,6 +183,15 @@ an error that lists them.
 This is done before looking for duplicates. Two falls on the same day that
 differ only in `notes` are the same row once `notes` is dropped, so the
 second is rejected as a duplicate.
+
+**Numeric columns need a rule to be merged**
+
+If the config says to merge, each `numeric` descriptor column needs a rule:
+`mean`, `median`, `min`, or `max`. There is no default, since the right one
+depends on the column: perhaps the mean of a BMI, but the maximum of a pain
+score. The cleaner raises an error that lists the columns with no rule.
+
+A category with no rule is a `sequence`, e.g. `flu | asthma`.
 
 **What merging can hide**
 
