@@ -86,6 +86,20 @@ def good_events_merge():
 
 
 @pytest.fixture
+def good_periods_merge():
+    """The same 15 rows as good_merge, for analysis periods."""
+    return {
+        "name": "one_period_per_entity",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 19,
+        "reasons": {"first_start_to_last_end": 15},
+        "settings": {"several_periods": "first_to_last"},
+    }
+
+
+@pytest.fixture
 def good_events_change():
     """The same 7 rows as good_change, for events."""
     return {
@@ -118,4 +132,15 @@ def event_semantics():
         entity_id_col="patient_id",
         entity_name="patients",
         date_col="visit_date",
+    )
+
+
+@pytest.fixture
+def analysis_period_semantics():
+    return eventus.AnalysisPeriodSemantics(
+        identity="medicaid_2022",
+        entity_id_col="patient_id",
+        entity_name="patients",
+        start_time_col="enrolled",
+        end_time_col="left",
     )

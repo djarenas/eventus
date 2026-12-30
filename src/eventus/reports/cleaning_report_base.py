@@ -77,7 +77,8 @@ class CleaningReport(ABC):
         if type(self) is CleaningReport:
             raise TypeError(
                 f"{_ERROR_PREFIX}: CleaningReport is a parent class. "
-                f"Use EpisodesCleaningReport or EventsCleaningReport."
+                f"Use EpisodesCleaningReport, EventsCleaningReport, or "
+                f"AnalysisPeriodsCleaningReport."
             )
         # the semantics is a Semantics object
         utils.validate_type(

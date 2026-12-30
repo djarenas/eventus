@@ -186,7 +186,8 @@ def combine_rows(
 
     keep_original_rows : bool
         Add the column original_rows, with the index of each row that went
-        into this one, e.g. '0 | 1 | 2'.
+        into this one, e.g. '0 | 1 | 2'. If data already has it, from an
+        earlier step, those rows are joined.
     """
     into = _find_destinations(data, merged)
 
@@ -228,11 +229,14 @@ def combine_rows(
         ]
 
     if keep_original_rows:
+        rows_so_far = (
+            data["original_rows"]
+            if "original_rows" in data
+            else data.index.to_series()
+        )
         combined["original_rows"] = [
             " | ".join(rows)
-            for rows in _collect(
-                data.index.to_series(), into, combined.index
-            )
+            for rows in _collect(rows_so_far, into, combined.index)
         ]
     return combined
 

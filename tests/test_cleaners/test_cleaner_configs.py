@@ -1,4 +1,4 @@
-"""CleanerConfig and its children: the rules for episodes and events."""
+"""CleanerConfig and its children: the rules for each kind of data."""
 from __future__ import annotations
 
 import datetime
@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from eventus import (
+    AnalysisPeriodsCleanerConfig,
     DescriptorColConfig,
     EpisodesCleanerConfig,
     EventsCleanerConfig,
@@ -20,7 +21,9 @@ from eventus.cleaners.configs.intervals_cleaner_config import (
 )
 from eventus.cleaners.configs.merge_config_base import MergeConfig
 
-CHILDREN = [EpisodesCleanerConfig, EventsCleanerConfig]
+CHILDREN = [
+    EpisodesCleanerConfig, EventsCleanerConfig, AnalysisPeriodsCleanerConfig
+]
 
 all_classes = pytest.mark.parametrize("cls", CHILDREN)
 
@@ -61,11 +64,30 @@ merge_config:
   keep_original_rows: true
 """
 
-both_yamls = pytest.mark.parametrize(
+ANALYSIS_PERIODS_YAML = """\
+input_date_format: '%m/%d/%Y'
+missing_names:
+- N/A
+- -99
+drop_columns_not_in_semantics: false
+drop_duplicate_rows: false
+date_floor: '2010-01-01'
+date_ceiling: '2020-12-31'
+merge_config:
+  descriptor_cols: {}
+  keep_original_rows: true
+  meaningful_gap_days: 1
+coalesce_dates: true
+causality_errors: swap
+several_periods: longest
+"""
+
+all_yamls = pytest.mark.parametrize(
     "cls, text",
     [
         (EpisodesCleanerConfig, EPISODES_YAML),
         (EventsCleanerConfig, EVENTS_YAML),
+        (AnalysisPeriodsCleanerConfig, ANALYSIS_PERIODS_YAML),
     ],
 )
 
@@ -95,6 +117,7 @@ def test_interval_parent_cannot_be_created():
     message = str(error.value)
     assert message.startswith("[IntervalsCleanerConfig] Error: ")
     assert "EpisodesCleanerConfig" in message
+    assert "AnalysisPeriodsCleanerConfig" in message
     assert "EventsCleanerConfig" not in message
 
 
@@ -104,7 +127,9 @@ def test_interval_parent_cannot_be_created():
         (CleanerConfig, IntervalsCleanerConfig),
         (CleanerConfig, EpisodesCleanerConfig),
         (CleanerConfig, EventsCleanerConfig),
+        (CleanerConfig, AnalysisPeriodsCleanerConfig),
         (IntervalsCleanerConfig, EpisodesCleanerConfig),
+        (IntervalsCleanerConfig, AnalysisPeriodsCleanerConfig),
     ],
 )
 def test_children_repeat_the_inherited_fields_as_they_are(parent, cls):
@@ -346,9 +371,36 @@ def test_nothing_else_can_be_done_with_causality_errors(bad):
 
 
 @pytest.mark.parametrize(
+    "good", ["reject", "first", "last", "longest", "first_to_last"]
+)
+def test_valid_several_periods(good):
+    config = AnalysisPeriodsCleanerConfig(several_periods=good)
+    assert config.several_periods == good
+
+
+@pytest.mark.parametrize("bad", ["First", "shortest", "", None, ["first"]])
+def test_nothing_else_can_be_done_with_several_periods(bad):
+    message = _fails(
+        ValueError, AnalysisPeriodsCleanerConfig, several_periods=bad
+    )
+    assert (
+        "must be one of "
+        "['reject', 'first', 'last', 'longest', 'first_to_last']"
+    ) in message
+
+
+def test_only_analysis_periods_have_several_periods():
+    assert AnalysisPeriodsCleanerConfig().several_periods == "reject"
+    for cls in (EpisodesCleanerConfig, EventsCleanerConfig):
+        with pytest.raises(TypeError, match="several_periods"):
+            cls(several_periods="reject")
+
+
+@pytest.mark.parametrize(
     "cls, name, expected",
     [
         (EpisodesCleanerConfig, "merge_config", "IntervalsMergeConfig"),
+        (AnalysisPeriodsCleanerConfig, "merge_config", "IntervalsMergeConfig"),
         (EventsCleanerConfig, "merge_config", "EventsMergeConfig"),
     ],
 )
@@ -650,7 +702,7 @@ def test_build_from_dict_needs_a_dictionary(cls, bad):
 # ── YAML ──────────────────────────────────────────────────────────────────
 
 
-@both_yamls
+@all_yamls
 def test_yaml_round_trip(cls, text, tmp_path):
     original = tmp_path / "original.yaml"
     original.write_text(text)

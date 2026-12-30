@@ -279,8 +279,9 @@ class Cleaner(ABC):
                 f"{_ERROR_PREFIX}: cannot merge and keep every column. The "
                 f"semantics does not mention: "
                 f"{', '.join(str(col) for col in no_rule)}. So there is no "
-                f"rule to merge them. Add them to descriptor_cols, or set "
-                f"drop_columns_not_in_semantics to True."
+                f"rule to merge them. Set drop_columns_not_in_semantics to "
+                f"True. For episodes and events, you can also add them to "
+                f"descriptor_cols."
             )
 
     # ── Steps that any kind of data can have ──────────────────────────────

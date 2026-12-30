@@ -1,3 +1,6 @@
+from eventus.cleaners.configs.analysis_periods_cleaner_config import (
+    AnalysisPeriodsCleanerConfig
+)
 from eventus.cleaners.configs.episodes_cleaner_config import (
     EpisodesCleanerConfig
 )
@@ -8,6 +11,7 @@ from eventus.cleaners.configs.intervals_merge_config import (
 )
 
 __all__ = [
+    "AnalysisPeriodsCleanerConfig",
     "EpisodesCleanerConfig",
     "EventsCleanerConfig",
     "EventsMergeConfig",

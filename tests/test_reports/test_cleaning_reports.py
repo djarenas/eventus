@@ -7,9 +7,14 @@ import pytest
 import yaml
 
 import eventus
-from eventus import EpisodesCleanerConfig, EventsCleanerConfig
+from eventus import (
+    AnalysisPeriodsCleanerConfig,
+    EpisodesCleanerConfig,
+    EventsCleanerConfig
+)
 from eventus.cleaners.configs import IntervalsMergeConfig
 from eventus.reports import (
+    AnalysisPeriodsCleaningReport,
     ChangeStep,
     DropColumnsStep,
     EpisodesCleaningReport,
@@ -23,7 +28,11 @@ from eventus.reports.intervals_cleaning_report import (
 )
 from eventus.reports.reports_utils import format_percent
 
-CHILDREN = [EpisodesCleaningReport, EventsCleaningReport]
+CHILDREN = [
+    EpisodesCleaningReport,
+    EventsCleaningReport,
+    AnalysisPeriodsCleaningReport,
+]
 
 all_classes = pytest.mark.parametrize("cls", CHILDREN)
 
@@ -32,14 +41,16 @@ all_classes = pytest.mark.parametrize("cls", CHILDREN)
 def good(
     episode_semantics,
     event_semantics,
+    analysis_period_semantics,
     good_rejection,
     good_merge,
     good_change,
     good_events_merge,
     good_events_change,
+    good_periods_merge,
 ):
     """
-    The good arguments of each class. In both, the steps have
+    The good arguments of each class. In all, the steps have
     rows: 100, 95, 80, 80, and entities: 20, 19, 19, 19.
     """
     return {
@@ -62,6 +73,17 @@ def good(
                 RejectionStep(**good_rejection),
                 MergeStep(**good_events_merge),
                 ChangeStep(**good_events_change),
+            ],
+        },
+        AnalysisPeriodsCleaningReport: {
+            "semantics": analysis_period_semantics,
+            "config": AnalysisPeriodsCleanerConfig(
+                causality_errors="swap", several_periods="first_to_last"
+            ),
+            "steps": [
+                RejectionStep(**good_rejection),
+                MergeStep(**good_periods_merge),
+                ChangeStep(**good_change),
             ],
         },
     }
@@ -103,11 +125,14 @@ def test_interval_parent_cannot_be_created(good):
         IntervalsCleaningReport(**good[EpisodesCleaningReport])
     message = str(error.value)
     assert message.startswith("[IntervalsCleaningReport] Error: ")
-    assert "Use EpisodesCleaningReport." in message
+    assert (
+        "Use EpisodesCleaningReport or AnalysisPeriodsCleaningReport."
+    ) in message
 
 
-def test_only_episodes_are_intervals():
+def test_events_are_not_intervals():
     assert issubclass(EpisodesCleaningReport, IntervalsCleaningReport)
+    assert issubclass(AnalysisPeriodsCleaningReport, IntervalsCleaningReport)
     assert not issubclass(EventsCleaningReport, IntervalsCleaningReport)
 
 
@@ -177,6 +202,31 @@ def test_episodes_need_their_own_semantics_and_config(good, event_semantics):
         "must be of type IntervalsCleanerConfig, got EventsCleanerConfig"
         in message
     )
+
+
+def test_periods_need_their_own_semantics_and_config(good, episode_semantics):
+    """Episodes are intervals too, so only the last class notices."""
+    arguments = good[AnalysisPeriodsCleaningReport]
+    message = _fails(
+        TypeError,
+        AnalysisPeriodsCleaningReport,
+        arguments,
+        semantics=episode_semantics,
+    )
+    assert (
+        "must be of type AnalysisPeriodSemantics, got EpisodeSemantics"
+        in message
+    )
+    message = _fails(
+        TypeError,
+        AnalysisPeriodsCleaningReport,
+        arguments,
+        config=EpisodesCleanerConfig(),
+    )
+    assert (
+        "must be of type AnalysisPeriodsCleanerConfig, "
+        "got EpisodesCleanerConfig"
+    ) in message
 
 
 def test_events_need_their_own_semantics_and_config(good, episode_semantics):
@@ -274,6 +324,7 @@ ANY_DATA = [
 ]
 ONLY_INTERVALS = ["one_date_missing", "causality", "close_in_time"]
 ONLY_EVENTS = ["same_date"]
+ONLY_PERIODS = ["one_period_per_entity"]
 
 
 @pytest.mark.parametrize(
@@ -283,6 +334,10 @@ ONLY_EVENTS = ["same_date"]
         (IntervalsCleaningReport, ANY_DATA + ONLY_INTERVALS),
         (EpisodesCleaningReport, ANY_DATA + ONLY_INTERVALS),
         (EventsCleaningReport, ANY_DATA + ONLY_EVENTS),
+        (
+            AnalysisPeriodsCleaningReport,
+            ANY_DATA + ONLY_INTERVALS + ONLY_PERIODS,
+        ),
     ],
 )
 def test_the_steps_of_each_class(cls, names):
@@ -294,6 +349,8 @@ def test_the_steps_of_each_class(cls, names):
     [
         *[(EventsCleaningReport, "events", n) for n in ONLY_INTERVALS],
         *[(EpisodesCleaningReport, "episodes", n) for n in ONLY_EVENTS],
+        *[(EpisodesCleaningReport, "episodes", n) for n in ONLY_PERIODS],
+        (AnalysisPeriodsCleaningReport, "analysis periods", "same_date"),
         (EventsCleaningReport, "events", "Duplicates"),
         (EpisodesCleaningReport, "episodes", "merge"),
     ],
@@ -364,7 +421,9 @@ def test_a_report_keeps_its_own_copies(good, cls):
     arguments["semantics"].identity = "something_else"
     arguments["config"].date_floor = "2010-01-01"
     arguments["steps"].clear()
-    assert report.semantics.identity in ("hospital_stay", "ed_visit")
+    assert report.semantics.identity in (
+        "hospital_stay", "ed_visit", "medicaid_2022"
+    )
     assert report.config.date_floor == "1920-01-01"
     assert len(report.steps) == 3
 

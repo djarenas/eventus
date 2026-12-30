@@ -617,7 +617,7 @@ def test_every_column_that_is_kept_needs_a_rule_to_merge(good, cls):
     message = str(error.value)
     assert message.startswith(_error_start(cls))
     assert "does not mention: insurer, notes. " in message
-    assert "Add them to descriptor_cols" in message
+    assert "add them to descriptor_cols" in message
 
 
 # ── Duplicates ────────────────────────────────────────────────────────────

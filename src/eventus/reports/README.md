@@ -72,16 +72,17 @@ MergeStep(
 ### Cleaning reports
 
 `EventsCleaningReport` is a child of `CleaningReport`.
-`EpisodesCleaningReport` is a child of `IntervalsCleaningReport`, which is
-for data with a start and an end, and is itself a child of
-`CleaningReport`. The two parents are never created directly.
+`EpisodesCleaningReport` and `AnalysisPeriodsCleaningReport` are children of
+`IntervalsCleaningReport`, which is for data with a start and an end, and is
+itself a child of `CleaningReport`. The two parents are never created
+directly.
 
-| | `EpisodesCleaningReport` | `EventsCleaningReport` |
-|---|---|---|
-| `semantics` | `EpisodeSemantics` | `EventSemantics` |
-| `config` | `EpisodesCleanerConfig` | `EventsCleanerConfig` |
-| `steps` | those of any data, and those of intervals | those of any data, and `same_date` |
-| `eventus_version` | this one, by default | this one, by default |
+| | `EpisodesCleaningReport` | `EventsCleaningReport` | `AnalysisPeriodsCleaningReport` |
+|---|---|---|---|
+| `semantics` | `EpisodeSemantics` | `EventSemantics` | `AnalysisPeriodSemantics` |
+| `config` | `EpisodesCleanerConfig` | `EventsCleanerConfig` | `AnalysisPeriodsCleanerConfig` |
+| `steps` | those of any data, and those of intervals | those of any data, and `same_date` | those of any data, those of intervals, and `one_period_per_entity` |
+| `eventus_version` | this one, by default | this one, by default | this one, by default |
 
 A report only accepts the steps that can happen to its kind of data:
 
@@ -91,6 +92,7 @@ A report only accepts the steps that can happen to its kind of data:
   `duplicates`.
 - Intervals: also `one_date_missing`, `causality`, and `close_in_time`.
 - Events: also `same_date`.
+- Analysis periods: those of intervals, and `one_period_per_entity`.
 
 ```python
 from eventus.reports import EpisodesCleaningReport, MergeStep, RejectionStep

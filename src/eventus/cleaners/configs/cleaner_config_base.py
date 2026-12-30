@@ -95,7 +95,8 @@ class CleanerConfig(ABC):
         if type(self) is CleanerConfig:
             raise TypeError(
                 f"{_ERROR_PREFIX}: CleanerConfig is a parent class. "
-                f"Use EpisodesCleanerConfig or EventsCleanerConfig."
+                f"Use EpisodesCleanerConfig, EventsCleanerConfig, or "
+                f"AnalysisPeriodsCleanerConfig."
             )
         # Dropping columns, and duplicates, is on or off
         self._validate_true_or_false(

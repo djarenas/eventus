@@ -38,10 +38,11 @@ complete, ready for analysis.
 ```
 Raw DataFrame
     ↓
-EpisodesCleaner / EventsCleaner    — configured cleaning pipeline
-    ↓                                    records every rejected, changed,
+EpisodesCleaner / EventsCleaner /  — configured cleaning pipeline
+AnalysisPeriodsCleaner                   records every rejected, changed,
     ↓                                    and merged row
-Episodes / Events                  — validated, complete, ready
+Episodes / Events /                — validated, complete, ready
+AnalysisPeriods
     ↓
 EpisodesFilter / EventsFilter /    — optional subsetting
 AnalysisPeriodFilter
@@ -53,9 +54,10 @@ CohortTimeline / Analyzers
 
 ## Cleaners
 
-`EventsCleaner` is a child of `Cleaner`. `EpisodesCleaner` is a child of
-`IntervalsCleaner`, which is for data with a start and an end, and is
-itself a child of `Cleaner`. The two parents are never created directly.
+`EventsCleaner` is a child of `Cleaner`. `EpisodesCleaner` and
+`AnalysisPeriodsCleaner` are children of `IntervalsCleaner`, which is for
+data with a start and an end, and is itself a child of `Cleaner`. The two
+parents are never created directly.
 
 ### `EpisodesCleaner`
 
@@ -340,6 +342,63 @@ date_ceiling:        "2100-01-01"
 #     triage_level: unique
 #   keep_original_rows: true
 ```
+
+---
+
+### `AnalysisPeriodsCleaner`
+
+Cleans raw analysis periods and produces a validated `AnalysisPeriods`
+object, with one period per entity. It is for periods that are already in
+the data, such as the dates of insurance coverage. To build them from
+dates, ages, events, or episodes, use the `construct_from_` methods of
+`AnalysisPeriods`.
+
+```python
+from eventus.cleaners import (
+    AnalysisPeriodsCleaner, AnalysisPeriodsCleanerConfig
+)
+
+config  = AnalysisPeriodsCleanerConfig(several_periods="longest")
+cleaner = AnalysisPeriodsCleaner(raw_df, sem, config)
+periods = cleaner.clean()
+cleaner.print_report()
+```
+
+The steps are those of `EpisodesCleaner`, without `unreadable_numbers`, and
+one more at the end:
+
+| Step | Controlled by | Action |
+|---|---|---|
+| `one_period_per_entity` | `several_periods` | An entity still has more than one period → rejected, or merged into one |
+
+The results are the same as for `EpisodesCleaner`. However, if no periods
+are left, `clean()` raises an error, since there are no `AnalysisPeriods`
+without at least one entity. The report is there to see why.
+
+---
+
+### `AnalysisPeriodsCleanerConfig`
+
+It has the parameters of `EpisodesCleanerConfig`, and one more:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `several_periods` | str | `"reject"` | What to do with an entity that, after all the other steps, still has more than one period |
+
+For example, a patient was covered from January to March, and from June to
+December:
+
+| `several_periods` | What is left |
+|---|---|
+| `"reject"` | Nothing. The patient is lost |
+| `"first"` | January to March |
+| `"last"` | June to December |
+| `"longest"` | June to December. If two are as long, the first of them |
+| `"first_to_last"` | January to December |
+
+**Be careful with `"first_to_last"`.** April and May now count, even if there
+is no data for them. An ED visit in May would not be there, and it looks as
+if there was none.
 
 ---
 

@@ -11,6 +11,7 @@ Quick start
 ...     Episodes, Events, AnalysisPeriods,
 ...     EpisodesCleaner, EpisodesCleanerConfig,
 ...     EventsCleaner, EventsCleanerConfig,
+...     AnalysisPeriodsCleaner, AnalysisPeriodsCleanerConfig,
 ...     EpisodesFilter, EventsFilter, AnalysisPeriodFilter,
 ...     CohortTimeline,
 ...     CohortTimelineEpisodeAnalyzer,
@@ -50,6 +51,8 @@ from eventus.cleaners.episodes_filter import EpisodesFilter
 from eventus.cleaners.events_cleaner import EventsCleaner
 from eventus.cleaners.configs import EventsCleanerConfig
 from eventus.cleaners.events_filter import EventsFilter
+from eventus.cleaners.analysis_periods_cleaner import AnalysisPeriodsCleaner
+from eventus.cleaners.configs import AnalysisPeriodsCleanerConfig
 from eventus.cleaners.analysis_period_filter import AnalysisPeriodFilter
 
 # ── Analyzers ─────────────────────────────────────────────────────────────────
@@ -132,6 +135,8 @@ __all__ = [
     "EventsCleaner",
     "EventsCleanerConfig",
     "EventsFilter",
+    "AnalysisPeriodsCleaner",
+    "AnalysisPeriodsCleanerConfig",
     "AnalysisPeriodFilter",
 
     # Analyzers

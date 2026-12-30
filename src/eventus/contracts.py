@@ -71,6 +71,14 @@ INTERVALS_CLEANING_STEPS: tuple[str, ...] = (
 )
 
 """
+cleaning steps that are specific to AnalysisPeriods
+"""
+ANALYSIS_PERIODS_CLEANING_STEPS: tuple[str, ...] = (
+    *INTERVALS_CLEANING_STEPS,
+    "one_period_per_entity",
+)
+
+"""
 cleaning steps that are specific to Events
 """
 EVENTS_CLEANING_STEPS: tuple[str, ...] = (*CLEANING_STEPS, "same_date")

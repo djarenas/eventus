@@ -65,7 +65,8 @@ class IntervalsCleaningReport(CleaningReport):
         if type(self) is IntervalsCleaningReport:
             raise TypeError(
                 f"{_ERROR_PREFIX}: IntervalsCleaningReport is a parent "
-                f"class. Use EpisodesCleaningReport."
+                f"class. Use EpisodesCleaningReport or "
+                f"AnalysisPeriodsCleaningReport."
             )
         # Parent constructor: semantics, config, steps, and version
         try:

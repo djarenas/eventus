@@ -1,6 +1,7 @@
 """
 intervals_cleaner_config.py
-IntervalsCleanerConfig — the parent of EpisodesCleanerConfig.
+IntervalsCleanerConfig — the parent of EpisodesCleanerConfig and
+AnalysisPeriodsCleanerConfig.
 """
 from __future__ import annotations
 
@@ -102,7 +103,8 @@ class IntervalsCleanerConfig(CleanerConfig):
         if type(self) is IntervalsCleanerConfig:
             raise TypeError(
                 f"{_ERROR_PREFIX}: IntervalsCleanerConfig is a parent "
-                f"class. Use EpisodesCleanerConfig."
+                f"class. Use EpisodesCleanerConfig or "
+                f"AnalysisPeriodsCleanerConfig."
             )
         # Parent constructor: date format, missing names, date limits,
         # duplicates, and the type of merge_config
