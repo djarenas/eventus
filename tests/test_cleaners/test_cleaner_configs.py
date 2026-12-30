@@ -554,12 +554,32 @@ def test_build_events_config_from_dict():
     )
 
 
+@all_classes
 @pytest.mark.parametrize("empty", [None, {}])
-def test_an_empty_nested_config_means_none(empty):
-    config = EpisodesCleanerConfig.build_from_dict({"merge_config": empty})
-    assert config.merge_config is None
-    config = EventsCleanerConfig.build_from_dict({"merge_config": empty})
-    assert config.merge_config is None
+def test_an_empty_merge_config_is_not_accepted(cls, empty):
+    """Nobody would know that the rows were not merged."""
+    with pytest.raises(ValueError) as error:
+        cls.build_from_dict({"merge_config": empty})
+    assert str(error.value) == (
+        f"[{cls.__name__}] Error: 'merge_config' is empty. Write its rules, "
+        f"or leave it out if you do not want to merge."
+    )
+    # leaving it out is how to say no
+    assert cls.build_from_dict({}).merge_config is None
+
+
+@all_classes
+@pytest.mark.parametrize("bad", [False, [], "", "no"])
+def test_a_merge_config_must_be_a_section(cls, bad):
+    with pytest.raises(ValueError, match="must be a mapping"):
+        cls.build_from_dict({"merge_config": bad})
+
+
+def test_visits_can_be_merged_with_no_rules_for_any_column():
+    config = EventsCleanerConfig.build_from_dict(
+        {"merge_config": {"descriptor_cols": {}}}
+    )
+    assert config.merge_config == EventsMergeConfig()
 
 
 def test_build_from_dict_does_not_change_the_dictionary():

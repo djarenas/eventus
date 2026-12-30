@@ -166,13 +166,18 @@ class CleanerConfig(ABC):
         # a copy, so the dictionary passed in is not changed
         cfg = dict(data_dict)
 
-        # Build the nested configs from raw dicts. Empty means none
+        # Build the nested configs from raw dicts
         for name, nested in cls.NESTED_CONFIGS.items():
-            try:
-                cfg[name] = (
-                    nested.build_from_dict(cfg[name])
-                    if cfg.get(name) else None
+            if name not in cfg:
+                continue
+            # did they want it or not? Do not guess
+            if cfg[name] in (None, {}):
+                raise ValueError(
+                    f"{error_prefix}: {name!r} is empty. Write its rules, or "
+                    f"leave it out if you do not want to merge."
                 )
+            try:
+                cfg[name] = nested.build_from_dict(cfg[name])
             except (TypeError, ValueError) as e:
                 # name this class too, and keep the original error
                 raise type(e)(f"{error_prefix}: {e}") from e
