@@ -10,7 +10,7 @@ department visits. Two questions:
 
 The first question asks about events. The second asks about the
 relationship between events and episodes. Both questions live in the
-same `CohortTimeline` — but they require different analyzers.
+same `CohortTimeline`; however, they require different analyzers.
 
 ---
 
@@ -29,7 +29,7 @@ rule belongs in a config file, not a groupby lambda.
 
 **Problem 3 — Coverage episodes define the cohort, not the filter.**
 The observation period is built from the coverage cohort. ED visits are
-filtered to that window — not to coverage periods specifically. A member
+filtered to that window, and not to coverage periods specifically. A member
 with a gap in coverage who visits the ED during that gap is still in
 the analysis. The coverage episodes tell you the window. The events
 tell you what happened inside it.
@@ -78,19 +78,42 @@ cleaner.print_report()
 ```
 
 ```
-Cleaning report — events
-────────────────────────────────────────────────────────
-Total input rows:                                5,459
-────────────────────────────────────────────────────────
-  Rejected:
-    duplicate_row:                            1,907   (34.9%)
-    null_date:                                  108   (2.0%)
-    null_entity_id:                              54   (1.0%)
-────────────────────────────────────────────────────────
-Total rejected:                               2,069   (37.9%)
-Consolidated into other events:                  35   (0.6%)
-Clean rows:                                   3,355   (61.5%)
-  (clean rows are consolidated events)
+Events cleaning report: ed_visit
+
+raw data: 5,459 rows, 724 unique patient_id
+
+...
+
+missing_entity_ids
+  rejected: 54 rows (1.0% of raw data)
+    null_entity_id: 54
+  left: 5,405 rows, 724 unique patient_id
+
+...
+
+missing_dates
+  rejected: 108 rows (2.0% of raw data)
+    null_date: 108
+  left: 5,297 rows, 723 unique patient_id
+
+...
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 1,907 rows (34.9% of raw data)
+    duplicate_row: 1,907
+  left: 3,390 rows, 723 unique patient_id
+
+same_date
+  merged: 35 rows (0.6% of raw data)
+    same_date: 35
+  incomplete: icd10_condition in 2 merged rows
+  incomplete: systolic_bp in 3 merged rows
+  by hospital_id: 3 values, see the YAML
+  left: 3,355 rows, 723 unique patient_id
+
+clean data: 3,355 rows (61.5% of raw data), 723 unique patient_id
+total: 2,069 rejected, 0 changed, 35 merged
 ```
 
 ### Step 2 — Build the observation period from the coverage cohort
@@ -105,7 +128,7 @@ obs = eventus.AnalysisPeriods.construct_from_calendar(
 )
 ```
 
-The observation period is defined by the coverage cohort — 793 members
+The observation period is defined by the coverage cohort: 793 members
 with at least one coverage record. This is the denominator for all
 downstream statistics.
 

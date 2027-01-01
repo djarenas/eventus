@@ -5,7 +5,7 @@
 You are a clinical researcher studying the relationship between
 hospitalizations and subsequent emergency department visits in a
 Medicaid population. Your institution's data warehouse gives you a
-hospitalization file — one row per claim, not one row per
+hospitalization file; but it has one row per claim, not one row per
 hospitalization.
 
 Before you can ask any scientific question, you need to answer a more
@@ -116,15 +116,13 @@ Every cleaning decision lives in a versioned YAML file.
 ```yaml
 # configs/hospitalization_cleaner.yaml
 
-normalize_dates:     true
 coalesce_dates:      false
-causality_check:     reject
-parse_dates:         true
+causality_errors:    reject
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2030-01-01"
 
-merge:
+merge_config:
   meaningful_gap_days: 1
   descriptor_cols:
     icd10_condition: unique
@@ -144,28 +142,64 @@ cleaner.print_report()
 ```
 
 ```
-Cleaning report
-────────────────────────────────────────────────────────
-Total input rows:                            11,500
-────────────────────────────────────────────────────────
-  Rejected:
-    duplicate_row:                            8,624   (75.0%)
-    null_start_date:                            341   (3.0%)
-    null_entity_id:                             115   (1.0%)
-    end_before_start_rejected:                   54   (0.5%)
-    before_date_floor:                            1   (0.0%)
-    after_date_ceiling:                           1   (0.0%)
-────────────────────────────────────────────────────────
-Total rejected:                               9,136   (79.4%)
-Merged into other episodes:                      67   (0.6%)
-Clean rows:                                   2,297   (20.0%)
+Episodes cleaning report: inpatient_hospitalization
+
+raw data: 11,500 rows, 795 unique patient_id
+
+...
+
+missing_entity_ids
+  rejected: 115 rows (1.0% of raw data)
+    null_entity_id: 115
+  left: 11,385 rows, 795 unique patient_id
+
+...
+
+missing_dates
+  rejected: 341 rows (3.0% of raw data)
+    null_start_date: 341
+  left: 11,044 rows, 793 unique patient_id
+
+causality
+  rule: causality_errors = reject
+  rejected: 54 rows (0.5% of raw data)
+    end_before_start_rejected: 54
+  left: 10,990 rows, 793 unique patient_id
+
+outside_date_limits
+  rule: date_floor = 1920-01-01
+  rule: date_ceiling = 2030-01-01
+  rejected: 2 rows (<0.1% of raw data)
+    before_date_floor: 1
+    after_date_ceiling: 1
+  left: 10,988 rows, 793 unique patient_id
+
+...
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 8,624 rows (75.0% of raw data)
+    duplicate_row: 8,624
+  left: 2,364 rows, 793 unique patient_id
+
+close_in_time
+  rule: meaningful_gap_days = 1
+  merged: 67 rows (0.6% of raw data)
+    overlapping: 65
+    same_day: 2
+  incomplete: icd10_condition in 4 merged rows
+  by hospital_id: 3 values, see the YAML
+  left: 2,297 rows, 793 unique patient_id
+
+clean data: 2,297 rows (20.0% of raw data), 793 unique patient_id
+total: 9,136 rejected, 0 changed, 67 merged
 ```
 
 Every rejected row is accounted for with an explicit reason.
 To inspect them directly:
 
 ```python
-cleaner.rejected   # → pd.DataFrame, one row per rejected input row
+cleaner.get_rejected_rows()   # → pd.DataFrame, one row per rejected input row
 ```
 
 ### Step 4 — Inspect the result
@@ -265,17 +299,34 @@ print(ed_visits)
 ```
 
 ```
-Cleaning report — events
-────────────────────────────────────────────────────────
-Total input rows:                             5,459
-────────────────────────────────────────────────────────
-  Rejected:
-    duplicate_row:                            1,907   (34.9%)
-    null_date:                                  108   (2.0%)
-    null_entity_id:                              54   (1.0%)
-────────────────────────────────────────────────────────
-Total rejected:                               2,069   (37.9%)
-Clean rows:                                   3,390   (62.1%)
+Events cleaning report: ed_visit
+
+raw data: 5,459 rows, 724 unique patient_id
+
+...
+
+missing_entity_ids
+  rejected: 54 rows (1.0% of raw data)
+    null_entity_id: 54
+  left: 5,405 rows, 724 unique patient_id
+
+...
+
+missing_dates
+  rejected: 108 rows (2.0% of raw data)
+    null_date: 108
+  left: 5,297 rows, 723 unique patient_id
+
+...
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 1,907 rows (34.9% of raw data)
+    duplicate_row: 1,907
+  left: 3,390 rows, 723 unique patient_id
+
+clean data: 3,390 rows (62.1% of raw data), 723 unique patient_id
+total: 2,069 rejected, 0 changed, 0 merged
 ```
 
 ```

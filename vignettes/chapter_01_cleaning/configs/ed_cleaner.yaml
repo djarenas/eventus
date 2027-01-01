@@ -4,8 +4,6 @@
 # No consolidation — demonstrates basic event cleaning only.
 # See ed_cleaner_with_consolidation.yaml for Chapter 6.
 
-normalize_dates:     true
-parse_dates:         true
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2030-01-01"

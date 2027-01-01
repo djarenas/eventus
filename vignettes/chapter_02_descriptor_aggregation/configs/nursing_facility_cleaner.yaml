@@ -1,15 +1,13 @@
 # nursing_facility_cleaner.yaml
-# EpisodesCleanerConfig for nursing facility assessment data.
+# EpisodesCleanerConfig example: nursing facility assessment data in vignettes Chapter 2
 
-normalize_dates:     true
 coalesce_dates:      false
-causality_check:     reject
-parse_dates:         true
+causality_errors:    reject
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2030-01-01"
 
-merge:
+merge_config:
   meaningful_gap_days: 0
   descriptor_cols:
     systolic_bp:     mean

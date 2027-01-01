@@ -2,8 +2,8 @@
 
 ## Vignette: Cleaning Nursing Facility Assessment Data
 
-You are analyzing residents of a long-term nursing facility. Each
-resident has monthly clinical assessments — blood pressure, BMI, and
+You are analyzing data aboug residents of a long-term nursing facility. Each
+resident has monthly clinical assessments, such as blood pressure, BMI, and
 mobility status recorded by nursing staff. Your data warehouse gives
 you one row per assessment, not one row per stay.
 
@@ -23,7 +23,7 @@ buries each decision in a different line of a groupby block.
 **Problem 2 — Category and numeric columns are fundamentally
 different.** Nothing in a pandas script stops you from accidentally
 applying `mean` to `mobility_status`. The error won't surface until
-the output looks wrong — if you notice at all.
+the output looks wrong (if one notices at all).
 
 **Problem 3 — "Sequence" and "unique" are different scientific
 claims.** A sequence of `independent | assisted | dependent` tells a
@@ -100,15 +100,13 @@ behavior.
 ```yaml
 # configs/nursing_facility_cleaner.yaml
 
-normalize_dates:     true
 coalesce_dates:      false
-causality_check:     reject
-parse_dates:         true
+causality_errors:    reject
 drop_duplicate_rows: true
 date_floor:          "1920-01-01"
 date_ceiling:        "2030-01-01"
 
-merge:
+merge_config:
   meaningful_gap_days: 0
   descriptor_cols:
     systolic_bp:     mean
@@ -140,15 +138,36 @@ cleaner.print_report()
 ```
 
 ```
-Cleaning report
-────────────────────────────────────────────────────────
-Total input rows:                                1,016
-────────────────────────────────────────────────────────
-  Rejected:
-    duplicate_row:                                  48   (4.7%)
-────────────────────────────────────────────────────────
-Total rejected:                                     48   (4.7%)
-Clean rows:                                        227   (22.3%)
+Episodes cleaning report: nursing_facility_stay
+
+raw data: 1,016 rows, 200 unique resident_id
+
+...
+
+columns_not_in_semantics
+  rule: drop_columns_not_in_semantics = True
+  dropped: 1 column
+    assessment_date
+  left: 1,016 rows, 200 unique resident_id
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 48 rows (4.7% of raw data)
+    duplicate_row: 48
+  left: 968 rows, 200 unique resident_id
+
+close_in_time
+  rule: meaningful_gap_days = 0
+  merged: 741 rows (72.9% of raw data)
+    overlapping: 741
+  incomplete: systolic_bp in 44 merged rows
+  incomplete: bmi in 42 merged rows
+  incomplete: mobility_status in 40 merged rows
+  by facility_id: 2 values, see the YAML
+  left: 227 rows, 200 unique resident_id
+
+clean data: 227 rows (22.3% of raw data), 200 unique resident_id
+total: 48 rejected, 0 changed, 741 merged
 ```
 
 ### Step 4 — Inspect the result
@@ -172,7 +191,7 @@ Episodes(
 0      NF0154  Facility_A       164.70  20.8  dependent | dependent | dependent | dependent | ...
 1      NF0105  Facility_A       129.98  22.4  assisted | assisted | assisted | assisted | as...
 2      NF0043  Facility_A       103.92  24.9  dependent | dependent | assisted | dependent | ...
-3      NF0043  Facility_A       108.33  24.6                               dependent | dependent
+3      NF0043  Facility_A       108.33  24.6                     dependent | dependent | MISSING
 ```
 
 Note that NF0043 appears twice — two separate stays at the same

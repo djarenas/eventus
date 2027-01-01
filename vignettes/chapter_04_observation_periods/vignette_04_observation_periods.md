@@ -3,8 +3,8 @@
 ## Vignette: Medicaid Coverage Analysis
 
 You have coverage records for 800 Medicaid members. Before you can
-ask any scientific question — who was covered, for how long, were
-there gaps — you need to answer a structural one: *"What is each
+ask any scientific question (e.g. who was covered, for how long, were
+there gaps) you need to answer a structural one: *"What is each
 member's observation window, and what happened inside it?"*
 
 This question has two versions. The first is simple: everyone shares

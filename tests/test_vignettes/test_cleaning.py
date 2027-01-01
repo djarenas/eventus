@@ -23,21 +23,22 @@ def test_ch01_hospitalization_cleaning(asset, data_dir):
 
     cleaner = eventus.EpisodesCleaner(raw, sem, config)
     episodes = cleaner.clean()
-    report = cleaner.calc_report()
+    report = cleaner.get_report()
 
-    assert report["total_input_rows"] == 11_500
+    assert report.n_rows_in == 11_500
     assert len(episodes.data) == 2_297
     assert episodes.data[sem.entity_id_col].nunique() == 793
-    assert len(cleaner.rejected) == 9_136
+    n_rejected = len(cleaner.get_rejected_rows())
+    assert n_rejected == 9_136
     # Row accounting: clean + rejected + merged-away == input. Interval
     # merging collapses some surviving rows into others, so clean + rejected
     # falls short of the input by exactly the number merged away (67 here).
-    merged_away = report["total_input_rows"] - len(episodes.data) - len(cleaner.rejected)
+    merged_away = report.n_rows_in - len(episodes.data) - n_rejected
     assert merged_away == 67
-    assert len(episodes.data) + len(cleaner.rejected) + merged_away == report["total_input_rows"]
+    assert len(episodes.data) + n_rejected + merged_away == report.n_rows_in
     # The report must expose merged-away explicitly (combined, not discarded),
     # not leave it as a silent gap the reader has to infer by subtraction.
-    assert report["totals"]["merged_away"]["count"] == 67
+    assert report.n_rows_merged == 67
 
 
 def test_ch01_event_consolidation_accounting(asset, data_dir):
@@ -56,16 +57,16 @@ def test_ch01_event_consolidation_accounting(asset, data_dir):
 
     n_input = 5_459
     n_clean = len(events.data)
-    n_rejected = len(cleaner.rejected)
+    n_rejected = len(cleaner.get_rejected_rows())
     consolidated_away = n_input - n_clean - n_rejected
 
     assert n_rejected == 2_069
     assert consolidated_away == 35           # combined, not rejected
     assert n_clean + n_rejected + consolidated_away == n_input
-    # The DataFrame report surfaces consolidation as its own "merged" action.
-    qr = cleaner.quality_report_df()
-    merged_rows = qr[qr["action"] == "merged"]
-    assert int(merged_rows["n"].sum()) == 35
+    # The report has merged rows on their own, apart from the rejected ones.
+    report = cleaner.get_report()
+    assert report.n_rows_merged == 35
+    assert report.n_rows_rejected == 2_069
 
 
 def test_ch02_nursing_facility_aggregation(asset, data_dir):

@@ -1,5 +1,5 @@
 # hospitalization_semantics.yaml
-# EpisodeSemantics for inpatient hospitalization claims.
+# EpisodeSemantics example: inpatient hospitalization claims in vignette Chapter 1.
 
 identity:        inpatient_hospitalization
 entity_id_col:   patient_id

@@ -102,23 +102,43 @@ ed_cleaner.print_report()
 ```
 
 ```
-Cleaning report — cirrhosis diagnoses
-────────────────────────────────────────────────────────
-Total input rows:                               345
-  Rejected:
-    duplicate_row:                               16   (4.6%)
-    null_date:                                    3   (0.9%)
-────────────────────────────────────────────────────────
-Clean rows:                                     326   (94.5%)
+Events cleaning report: cirrhosis_diagnosis
 
-Cleaning report — ED visits
-────────────────────────────────────────────────────────
-Total input rows:                             2,678
-  Rejected:
-    duplicate_row:                              126   (4.7%)
-    null_date:                                   26   (1.0%)
-────────────────────────────────────────────────────────
-Clean rows:                                   2,526   (94.3%)
+raw data: 91 rows, 91 unique patient_id
+
+...
+
+missing_dates
+  rejected: 1 row (1.1% of raw data)
+    null_date: 1
+  left: 90 rows, 90 unique patient_id
+
+...
+
+clean data: 90 rows (98.9% of raw data), 90 unique patient_id
+total: 1 rejected, 0 changed, 0 merged
+
+Events cleaning report: ed_visit
+
+raw data: 2,618 rows, 1,864 unique patient_id
+
+...
+
+missing_dates
+  rejected: 26 rows (1.0% of raw data)
+    null_date: 26
+  left: 2,592 rows, 1,847 unique patient_id
+
+...
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 125 rows (4.8% of raw data)
+    duplicate_row: 125
+  left: 2,467 rows, 1,847 unique patient_id
+
+clean data: 2,467 rows (94.2% of raw data), 1,847 unique patient_id
+total: 151 rejected, 0 changed, 0 merged
 ```
 
 Two separate reports. Two separate audit trails. Nothing silent.

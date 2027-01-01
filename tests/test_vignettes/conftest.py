@@ -14,10 +14,6 @@ import pathlib
 
 import pytest
 
-# *** Off until the cleaners are done: the vignettes still use the old names
-# of the cleaner configs. Then remove this line.
-collect_ignore_glob = ["test_*.py"]
-
 # ---------------------------------------------------------------------------
 # Locate the vignette assets relative to the repo root.
 # This file is in <repo>/tests/test_vignettes, vignettes at <repo>/vignettes.
