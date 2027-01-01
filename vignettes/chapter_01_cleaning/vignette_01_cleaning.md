@@ -12,7 +12,7 @@ Before you can ask any scientific question, you need to answer a more
 mundane one: *"Do I know how many times each patient was hospitalized?"*
 This sounds simple. It is not.
 
-Your file has 11,500 rows and 800 unique patients.
+Your file has 11,500 rows and 795 unique patient IDs.
 
 ---
 
@@ -224,9 +224,10 @@ merged. Same-hospital overlaps within a 1-day gap were merged into
 single episodes. `icd10_condition` values were aggregated as unique
 pipe-delimited strings across merged rows.
 
-7 of the 800 patients had all their records rejected — null patient IDs
-account for the difference between 800 input patients and 793 in the
-clean result.
+Of the 795 patients in the raw data, 793 are in the clean result. The
+other 2 had only one row each, with no admit date. The 115 rows with no
+patient ID were also rejected, and we cannot know which patients they
+belong to.
 
 ---
 
@@ -339,9 +340,8 @@ Events(
 )
 ```
 
-77 of the 800 patients had all their ED visit records rejected —
-primarily null patient IDs and null dates — accounting for the
-difference between 800 input patients and 723 in the clean result.
+Of the 724 patients in the raw data, 723 are in the clean result. The
+other one had only one row, with no visit date.
 
 The without-eventus equivalent is at
 `vignettes/without_eventus/without_eventus_clean_ed_visits.py`.
