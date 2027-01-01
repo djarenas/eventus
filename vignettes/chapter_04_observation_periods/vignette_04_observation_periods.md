@@ -66,7 +66,7 @@ must recompute them every time they are needed.
 > | Feb 29 birthday handling | ✓ | ✓ | Explicit try/except vs handled automatically |
 > | Out-of-window members handled | ✓ | ✓ | Explicit logic vs automatic |
 > | Bad input validation | ✗ | ✓ | No pre-analysis checks vs cleaner as required gate |
-> | Per-row audit trail | ✗ | ✓ | Aggregate counts only vs `cleaner.rejected` |
+> | Per-row audit trail | ✗ | ✓ | Aggregate counts only vs `cleaner.get_rejected_rows()` |
 > | Specific errors raised | ✗ | ✓ | `AttributeError` on `numpy.timedelta64.days` vs raises with actionable message |
 > | Structured result object | ✗ | ✓ | Printout only vs `EpisodeCoverageSummary` |
 > | Enriched columns carry forward | ✗ | ✓ | Recompute every time vs `ct_enriched` |
@@ -96,16 +96,29 @@ cleaner.print_report()
 ```
 
 ```
-Cleaning report
-────────────────────────────────────────────────────────
-Total input rows:                               982
-────────────────────────────────────────────────────────
-  Rejected:
-    duplicate_row:                               28   (2.9%)
-    null_start_date:                              9   (0.9%)
-────────────────────────────────────────────────────────
-Total rejected:                                  37   (3.8%)
-Clean rows:                                     945   (96.2%)
+Episodes cleaning report: medicaid_coverage
+
+raw data: 982 rows, 800 unique patient_id
+
+...
+
+missing_dates
+  rejected: 9 rows (0.9% of raw data)
+    null_start_date: 9
+  left: 973 rows, 793 unique patient_id
+
+...
+
+duplicates
+  rule: drop_duplicate_rows = True
+  rejected: 28 rows (2.9% of raw data)
+    duplicate_row: 28
+  left: 945 rows, 793 unique patient_id
+
+...
+
+clean data: 945 rows (96.2% of raw data), 793 unique patient_id
+total: 37 rejected, 0 changed, 0 merged
 ```
 
 ### Step 2 — Define the observation period

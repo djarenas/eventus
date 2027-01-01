@@ -1,5 +1,5 @@
 # cirrhosis_ch08_semantics.yaml
-# Chapter 8 cirrhosis diagnosis event' semantics example
+# Chapter 8 cirrhosis diagnosis event semantics example
 
 identity:       cirrhosis_diagnosis
 entity_id_col:  patient_id

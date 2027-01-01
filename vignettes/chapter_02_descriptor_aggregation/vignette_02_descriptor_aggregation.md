@@ -2,7 +2,7 @@
 
 ## Vignette: Cleaning Nursing Facility Assessment Data
 
-You are analyzing data aboug residents of a long-term nursing facility. Each
+You are analyzing data about residents of a long-term nursing facility. Each
 resident has monthly clinical assessments, such as blood pressure, BMI, and
 mobility status recorded by nursing staff. Your data warehouse gives
 you one row per assessment, not one row per stay.
