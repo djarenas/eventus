@@ -38,13 +38,15 @@ class AnalysisPeriods(Intervals):
 
     If it exists, it is complete.
 
-    The parent constructors check for:
-      1) a DataFrame and an AnalysisPeriodSemantics,
-      2) the entity column,
-      3) the start and end columns,
-      4) every start and end in the right format,
-      5) no missing entity ID, start, or end,
-      6) no start after its end.
+    The constructor of DatedRecords checks for:
+      1) a DataFrame and a semantics object,
+      2) the entity column.
+    The constructor of Intervals checks for:
+      1) an AnalysisPeriodSemantics,
+      2) the start and end columns,
+      3) every start and end in the right format,
+      4) no missing entity ID, start, or end,
+      5) no start after its end.
     This level's constructor checks for:
       1) one row per entity,
       2) at least one entity.

@@ -28,15 +28,16 @@ class EpisodesCleanerConfig(IntervalsCleanerConfig):
 
     Every argument must be named.
 
-    The parent constructors check for:
+    The constructor of CleanerConfig checks for:
       1) an input_date_format with a year, a month, and a day, if given,
       2) missing_names that are a list of text or numbers, if given,
       3) drop_columns_not_in_semantics and drop_duplicate_rows that are
          True or False,
       4) date limits that are dates, with the floor before the ceiling,
-      5) a merge_config of the right class, if given,
-      6) a coalesce_dates that is True or False,
-      7) a causality_errors that is 'reject' or 'swap'.
+      5) a merge_config of the right class, if given.
+    The constructor of IntervalsCleanerConfig checks for:
+      1) a coalesce_dates that is True or False,
+      2) a causality_errors that is 'reject' or 'swap'.
     This level's constructor checks for nothing else.
 
     Parameters

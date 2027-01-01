@@ -25,12 +25,13 @@ class EpisodesCleaner(IntervalsCleaner):
     I am a transparent, auditable pipeline that cleans raw episode data
     and records every decision I make.
 
-    The parent constructors check for:
+    The constructor of Cleaner checks for:
       1) a DataFrame,
       2) an EpisodeSemantics and an EpisodesCleanerConfig,
       3) the entity, start, end, defining, and descriptor columns,
       4) a merge_config that fits the semantics, if given,
       5) a rule to merge every column that is kept.
+    The constructor of IntervalsCleaner checks for nothing else.
     This level's constructor checks for nothing else.
 
     Parameters
