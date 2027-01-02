@@ -102,6 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A cleaner config with `merge` rules can be saved to YAML.
 - Date limits given as numbers, or left empty, raise an error. They were
   read as 1970, or ignored.
+- `keep_dates()` in the filters needs dates written like `2022-01-31`. The
+  number 2022 was read as 1970, and `01/02/2022` as January 2.
 - A misspelled name inside `merge_config` raises an error. Its rules were
   ignored.
 - An empty `merge_config` in a YAML raises an error. Nothing was merged, and
