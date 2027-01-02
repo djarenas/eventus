@@ -152,7 +152,7 @@ attribute records how this object was built — part of the audit trail.
 ### Step 3 — Filter and assemble
 
 ```python
-episodes = eventus.EpisodesFilter(episodes).to_obs_period(obs, clip=True).result
+episodes = eventus.EpisodesFilter(episodes).keep_inside_periods(obs, clip=True)
 
 ct = eventus.CohortTimeline.build_from_components(
     obs_period = obs,

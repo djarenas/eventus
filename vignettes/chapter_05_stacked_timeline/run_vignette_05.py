@@ -39,7 +39,7 @@ obs = eventus.AnalysisPeriods.construct_from_age_window(
     identity   = "age_18_to_21",
 )
 
-episodes = eventus.EpisodesFilter(episodes).to_obs_period(obs, clip=True).result
+episodes = eventus.EpisodesFilter(episodes).keep_inside_periods(obs, clip=True)
 
 ct = eventus.CohortTimeline.build_from_components(
     obs_period = obs,

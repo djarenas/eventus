@@ -72,8 +72,8 @@ def run_presence_analysis(
     clean_b = eventus.EventsCleaner(raw_b, sem_b, cfg_b).clean()
 
     # Filter to obs period
-    clean_a = eventus.EventsFilter(clean_a).to_obs_period(obs).result
-    clean_b = eventus.EventsFilter(clean_b).to_obs_period(obs).result
+    clean_a = eventus.EventsFilter(clean_a).keep_inside_periods(obs)
+    clean_b = eventus.EventsFilter(clean_b).keep_inside_periods(obs)
 
     # Assemble CohortTimeline
     ct = eventus.CohortTimeline.build_from_components(

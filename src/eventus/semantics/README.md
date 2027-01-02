@@ -416,7 +416,7 @@ result  = EpisodeDurationAnalyzer(episodes).calc()
 The semantics object is preserved through filtering and copying:
 
 ```python
-filtered = EpisodesFilter(episodes).by_entities(some_ids).result
+filtered = EpisodesFilter(episodes).keep_entities(some_ids)
 filtered.semantics   # same EpisodeSemantics, unchanged
 ```
 

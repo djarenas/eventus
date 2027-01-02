@@ -168,8 +168,8 @@ populate the "neither" cell of the 2×2 table.
 ### Step 3 — Assemble the CohortTimeline
 
 ```python
-cirrhosis = eventus.EventsFilter(cirrhosis).to_obs_period(obs).result
-ed_visits = eventus.EventsFilter(ed_visits).to_obs_period(obs).result
+cirrhosis = eventus.EventsFilter(cirrhosis).keep_inside_periods(obs)
+ed_visits = eventus.EventsFilter(ed_visits).keep_inside_periods(obs)
 
 ct = eventus.CohortTimeline.build_from_components(
     obs_period = obs,

@@ -48,7 +48,7 @@ def run_analysis(data_file: str, label: str) -> None:
 
     raw_df    = pd.read_csv(HERE.parent / "data" / data_file)
     ed_visits = eventus.EventsCleaner(raw_df, sem, config).clean()
-    ed_visits = eventus.EventsFilter(ed_visits).to_obs_period(obs).result
+    ed_visits = eventus.EventsFilter(ed_visits).keep_inside_periods(obs)
 
     ct = eventus.CohortTimeline.build_from_components(
         obs_period  = obs,

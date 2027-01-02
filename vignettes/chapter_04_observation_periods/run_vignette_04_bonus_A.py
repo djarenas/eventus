@@ -50,7 +50,7 @@ print(obs)
 
 # ── Step 4 — Filter episodes to obs period ────────────────────────────────────
 
-episodes = eventus.EpisodesFilter(episodes).to_obs_period(obs, clip=True).result
+episodes = eventus.EpisodesFilter(episodes).keep_inside_periods(obs, clip=True)
 print(f"\nCoverage periods after filtering to age 18-21 window: {len(episodes):,}")
 
 # ── Step 5 — Assemble CohortTimeline ─────────────────────────────────────────

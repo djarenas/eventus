@@ -12,12 +12,11 @@ Quick start
 ...     EpisodesCleaner, EpisodesCleanerConfig,
 ...     EventsCleaner, EventsCleanerConfig,
 ...     AnalysisPeriodsCleaner, AnalysisPeriodsCleanerConfig,
-...     EpisodesFilter, EventsFilter, AnalysisPeriodFilter,
+...     EpisodesFilter, EventsFilter, AnalysisPeriodsFilter,
 ...     CohortTimeline,
 ...     CohortTimelineEpisodeAnalyzer,
 ...     CohortTimelineEventAnalyzer,
 ...     EpisodeDurationAnalyzer,
-...     DateBoundary,
 ...     EpisodeCoverageMetric,
 ...     EventCoOccurrenceAnalyzer,
 ... )
@@ -30,7 +29,6 @@ Submodule imports also work:
 """
 
 # ── Types ─────────────────────────────────────────────────────────────────────
-from eventus.types import DateBoundary
 from eventus.types import EpisodeCoverageMetric
 
 # ── Semantics ─────────────────────────────────────────────────────────────────
@@ -47,13 +45,15 @@ from eventus.data_objects.events import Events
 # ── Cleaners ──────────────────────────────────────────────────────────────────
 from eventus.cleaners.episodes_cleaner import EpisodesCleaner
 from eventus.cleaners.configs import EpisodesCleanerConfig
-from eventus.cleaners.episodes_filter import EpisodesFilter
 from eventus.cleaners.events_cleaner import EventsCleaner
 from eventus.cleaners.configs import EventsCleanerConfig
-from eventus.cleaners.events_filter import EventsFilter
 from eventus.cleaners.analysis_periods_cleaner import AnalysisPeriodsCleaner
 from eventus.cleaners.configs import AnalysisPeriodsCleanerConfig
-from eventus.cleaners.analysis_period_filter import AnalysisPeriodFilter
+
+# ── Filters ───────────────────────────────────────────────────────────────────
+from eventus.filters.episodes_filter import EpisodesFilter
+from eventus.filters.events_filter import EventsFilter
+from eventus.filters.analysis_periods_filter import AnalysisPeriodsFilter
 
 # ── Analyzers ─────────────────────────────────────────────────────────────────
 from eventus.analyzers.cohort_timeline_episode_analyzer import CohortTimelineEpisodeAnalyzer
@@ -114,7 +114,6 @@ from eventus.__about__ import __version__
 
 __all__ = [
     # Types
-    "DateBoundary",
     "EpisodeCoverageMetric",
 
     # Semantics
@@ -131,13 +130,15 @@ __all__ = [
     # Cleaners
     "EpisodesCleaner",
     "EpisodesCleanerConfig",
-    "EpisodesFilter",
     "EventsCleaner",
     "EventsCleanerConfig",
-    "EventsFilter",
     "AnalysisPeriodsCleaner",
     "AnalysisPeriodsCleanerConfig",
-    "AnalysisPeriodFilter",
+
+    # Filters
+    "EpisodesFilter",
+    "EventsFilter",
+    "AnalysisPeriodsFilter",
 
     # Analyzers
     "CohortTimelineEpisodeAnalyzer",

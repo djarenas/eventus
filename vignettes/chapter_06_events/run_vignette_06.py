@@ -46,8 +46,10 @@ obs = eventus.AnalysisPeriods.construct_from_calendar(
 
 # ── Step 4 — Filter both to obs period ───────────────────────────────────────
 
-cov_episodes = eventus.EpisodesFilter(cov_episodes).to_obs_period(obs, clip=True).result
-ed_visits  = eventus.EventsFilter(ed_visits).to_obs_period(obs).result
+cov_episodes = eventus.EpisodesFilter(cov_episodes).keep_inside_periods(
+    obs, clip=True
+)
+ed_visits  = eventus.EventsFilter(ed_visits).keep_inside_periods(obs)
 
 print(f"\nCoverage periods in 2022 : {len(cov_episodes):,}")
 print(f"ED visits in 2022        : {len(ed_visits):,}")
@@ -135,7 +137,9 @@ obs_age = eventus.AnalysisPeriods.construct_from_age_window(
 print(obs_age)
 
 # Filter ED visits to the age window
-ed_age_visits = eventus.EventsFilter(ed_age_visits).to_obs_period(obs_age).result
+ed_age_visits = eventus.EventsFilter(ed_age_visits).keep_inside_periods(
+    obs_age
+)
 print(f"\nED visits within age 18-21 window: {len(ed_age_visits):,}")
 
 # Assemble and analyze

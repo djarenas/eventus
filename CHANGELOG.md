@@ -72,7 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The cleaners check causality before the date limits. A row can be rejected
   for more than one reason.
 - A `date_ceiling` without a time includes the whole day.
-- `ObsPeriodFilter` is now `AnalysisPeriodFilter`.
+- `ObsPeriodFilter` is now `AnalysisPeriodsFilter`.
+- The filters are in `eventus.filters`. Each method returns the new data
+  object, so there is no `.result`. `by_entities()` is now
+  `keep_entities()`, `by_dates()` is `keep_dates()`, and `to_obs_period()`
+  is `keep_inside_periods()`.
 - Semantics errors name the class and, when built from YAML, the file.
 - `Episodes` and `Events` read text dates only when written like
   `2022-01-31`, with or without a time. Other formats, numbers, and time
@@ -89,6 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rejected`, `modified`, `calc_report()`, and `quality_report_df()` on the
   cleaners. Use `get_rejected_rows()`, `get_changed_rows()`, and
   `get_report()`.
+- `DateBoundary`, `start_bound`, and `end_bound` in the filters. The first
+  and the last day are always kept.
 - `ObsPeriodPerEntity`, replaced by `AnalysisPeriods`.
 - `EpisodesPerEntity` and `EventsPerEntity`.
 

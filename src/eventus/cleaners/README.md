@@ -1,14 +1,9 @@
 # eventus.cleaners
 
-Transparent, auditable pipelines for preparing raw data and subsetting
-validated data objects. The cleaners module contains two distinct
-families of classes with different responsibilities:
+Transparent, auditable pipelines for preparing raw data.
 
 **Cleaners** — transform raw DataFrames into validated data objects.
 Every decision is recorded. Nothing is silent.
-
-**Filters** — subset validated data objects by entity or date.
-Chainable. The original object is never mutated.
 
 ---
 
@@ -45,7 +40,7 @@ Episodes / Events /                — validated, complete, ready
 AnalysisPeriods
     ↓
 EpisodesFilter / EventsFilter /    — optional subsetting
-AnalysisPeriodFilter
+AnalysisPeriodsFilter                    (see eventus.filters)
     ↓
 CohortTimeline / Analyzers
 ```
@@ -402,106 +397,6 @@ if there was none.
 
 ---
 
-## Filters
-
-Filters subset validated data objects. They are chainable — each method
-returns a new filter wrapping the result, so calls compose naturally.
-The original object is never mutated. Call `.result` to retrieve the
-final filtered object.
-
-```python
-from eventus.cleaners import EpisodesFilter
-from eventus.types import DateBoundary
-
-filtered = (
-    EpisodesFilter(episodes)
-    .by_entities(my_entity_ids)
-    .by_dates(start="2022-01-01", end="2022-12-31")
-    .result
-)
-```
-
-### `DateBoundary`
-
-Controls whether a date boundary is inclusive or exclusive. Imported
-from `eventus.types`.
-
-```python
-from eventus.types import DateBoundary
-
-DateBoundary.INCLUSIVE   # >= or <=
-DateBoundary.EXCLUSIVE   # >  or <
-```
-
-All filter `by_dates()` and `to_obs_period()` methods accept
-`start_bound` and `end_bound` parameters of type `DateBoundary`.
-Default is `DateBoundary.INCLUSIVE` for both.
-
----
-
-### `EpisodesFilter`
-
-```python
-from eventus.cleaners import EpisodesFilter
-
-EpisodesFilter(episodes).by_entities(entity_ids).result         # → Episodes
-EpisodesFilter(episodes).by_dates(start, end).result            # → Episodes
-EpisodesFilter(episodes).to_obs_period(obs, clip=True).result   # → Episodes
-```
-
-**Methods**
-
-`by_entities(entity_ids)` — keep only episodes belonging to the
-specified entities.
-
-`by_dates(start, end, start_bound, end_bound)` — keep only episodes
-whose start is within the start bound and end is within the end bound.
-At least one of `start` or `end` must be provided.
-
-`to_obs_period(obs_period, clip, start_bound, end_bound)` — filter
-episodes to each entity's observation window. Only entities present in
-`obs_period` are kept. The `clip` parameter controls what happens to
-episodes that partially overlap the window:
-- `clip=True` (default) — episodes are clipped to the obs boundary
-- `clip=False` — episodes that partially overlap are dropped entirely
-
----
-
-### `EventsFilter`
-
-```python
-from eventus.cleaners import EventsFilter
-
-EventsFilter(occs).by_entities(entity_ids).result          # → Events
-EventsFilter(occs).by_dates(start, end).result             # → Events
-EventsFilter(occs).to_obs_period(obs).result               # → Events
-```
-
-Events are point-in-time — there is no clipping. An event
-either falls inside the observation window or it does not.
-
----
-
-### `AnalysisPeriodFilter`
-
-```python
-from eventus.cleaners import AnalysisPeriodFilter
-
-AnalysisPeriodFilter(obs).by_entities(entity_ids).result        # → AnalysisPeriods
-AnalysisPeriodFilter(obs).by_dates(start, end).result           # → AnalysisPeriods
-```
-
-`AnalysisPeriods` defines one observation window per entity — it
-*is* the time window. Filtering by date keeps only entities whose
-entire observation window falls within the given range. It does not
-clip the windows themselves. To clip episodes to obs windows, use
-`EpisodesFilter.to_obs_period()`.
-
-The `how_built` property on the filtered result is updated to
-record that a filter was applied.
-
----
-
 ## Design notes
 
 **Config is the methods section.** Every analytical and cleaning
@@ -515,11 +410,6 @@ tells you how many rows it dropped is not auditable. The cleaners record
 every row that was rejected, changed, or merged, with an explicit reason.
 These are accessible as DataFrames and can be inspected, saved, or
 reported on.
-
-**Filters are chainable and non-mutating.** Each filter call returns a
-new filter wrapping the result. The original object is never changed.
-This makes filter pipelines explicit and composable without side
-effects.
 
 **The cleaner and the data object enforce the same rules, at different
 stages.** The cleaner handles the messy reality of raw data — it

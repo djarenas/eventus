@@ -42,7 +42,7 @@ def simul1_analyzer(asset, data_dir):
         sem = eventus.EventSemantics.build_from_yaml(configs / sem_yaml)
         cfg = eventus.EventsCleanerConfig.build_from_yaml(configs / cfg_yaml)
         cleaned = eventus.EventsCleaner(raw, sem, cfg).clean()
-        return eventus.EventsFilter(cleaned).to_obs_period(obs).result
+        return eventus.EventsFilter(cleaned).keep_inside_periods(obs)
 
     stream_a = clean_stream(
         "ch08_11_simul1_cirrhosis_dx.csv",

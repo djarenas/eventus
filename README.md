@@ -182,7 +182,7 @@ timing against a permutation null.
 ```
 EventSemantics + EventsCleaner(...).clean()      →  Events A   (e.g. diagnoses)
 EventSemantics + EventsCleaner(...).clean()      →  Events B   (e.g. ED visits)
-        ↓  EventsFilter(...).to_obs_period(obs).result   (clip both to the period)
+        ↓  EventsFilter(...).keep_inside_periods(obs)    (for both event types)
         ↓
 CohortTimeline.build_from_components(
         obs_period=obs, events=[A, B])           →  aligned, validated streams
@@ -307,11 +307,12 @@ print(dir_test)
 |---|---|
 | `eventus.semantics` | `EpisodeSemantics`, `EventSemantics`, `DescriptorColConfig` |
 | `eventus.data_objects` | `Episodes`, `Events`, `AnalysisPeriods` |
-| `eventus.cleaners` | `EpisodesCleaner`, `EventsCleaner`, filter classes, cleaner configs |
+| `eventus.cleaners` | `EpisodesCleaner`, `EventsCleaner`, cleaner configs |
+| `eventus.filters` | `EpisodesFilter`, `EventsFilter`, `AnalysisPeriodsFilter` |
 | `eventus.intermediates` | All typed result objects — `CohortTimeline`, `EventResultVolume`, `EventCoOccurrencePresenceResult`, `EventCoOccurrenceGapSummary`, `EventCoOccurrenceGapTest`, `EventCoOccurrenceDirectionalitySummary`, `EventCoOccurrenceDirectionalityTest`, etc. |
 | `eventus.analyzers` | First-level analyzers (`CohortTimelineEpisodeAnalyzer`, `CohortTimelineEventAnalyzer`, `EventCoOccurrenceAnalyzer`) and second-level statistical analyzers (`EventCoOccurrenceGapAnalyzer`, `EventCoOccurrenceDirectionalityAnalyzer`) |
 | `eventus.visualizers` | All plotters and their configs — episode, event, and co-occurrence |
-| `eventus.types` | `DateBoundary`, `EpisodeCoverageMetric` |
+| `eventus.types` | `EpisodeCoverageMetric` |
 
 ---
 
