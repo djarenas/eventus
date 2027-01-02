@@ -7,6 +7,8 @@ after the filter.
 """
 from __future__ import annotations
 
+import datetime
+
 import pandas as pd
 import pytest
 
@@ -261,6 +263,24 @@ def test_keep_dates_with_only_one_limit(visits, stays):
     assert kept.data["row"].tolist() == [0, 1]
 
 
+@pytest.mark.parametrize(
+    "start",
+    ["2022-02-01", pd.Timestamp("2022-02-01"), datetime.date(2022, 2, 1)],
+    ids=["text", "pandas", "Python"]
+)
+def test_keep_dates_reads_a_date(visits, start):
+    kept = EventsFilter(visits).keep_dates(start=start)
+    assert kept.data["row"].tolist() == [1, 2, 3]
+
+
+def test_keep_dates_rounds_a_time_down_to_the_day(visits):
+    my_filter = EventsFilter(visits)
+    with pytest.warns(UserWarning, match="'start' .* rounded down"):
+        kept = my_filter.keep_dates(start="2022-02-01 10:45")
+    # the visit on February 1 is kept
+    assert kept.data["row"].tolist() == [1, 2, 3]
+
+
 def test_keep_dates_of_analysis_periods(periods):
     # only the second person is completely in the second half of the year
     kept = AnalysisPeriodsFilter(periods).keep_dates(start="2022-07-01")
@@ -392,8 +412,7 @@ def test_the_parents_are_never_created_directly(stays, parent):
     "start, end, message",
     [
         (None,         None,         "at least one of start or end"),
-        ("hello",      None,         "start='hello' could not be read"),
-        (None,         "2022-13-01", "end='2022-13-01' could not be read"),
+        (None,         "2022-13-01", "'end' has 1 date.* '2022-13-01'"),
         ("2022-12-31", "2022-01-01", "must not be after end"),
     ]
 )
@@ -401,6 +420,27 @@ def test_keep_dates_needs_dates(visits, start, end, message):
     with pytest.raises(ValueError, match=message) as error:
         EventsFilter(visits).keep_dates(start, end)
     assert "[EventsFilter] Error in keep_dates()" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "value, error_type, message",
+    [
+        # these were read as a date, and nothing said so
+        (2022,         TypeError,  "got int 2022. Write them like"),  # 1970
+        ("2022",       ValueError, "not written like '2022-01-31'"),
+        ("01/02/2022", ValueError, "not written like '2022-01-31'"),
+        ("January",    ValueError, "not written like '2022-01-31'"),
+        # this one left everything out
+        (pd.NaT,       ValueError, "is missing"),
+    ],
+    ids=["number", "only the year", "January or February", "month", "NaT"]
+)
+def test_keep_dates_does_not_guess(visits, stays, value, error_type, message):
+    for my_filter in [EventsFilter(visits), EpisodesFilter(stays)]:
+        with pytest.raises(error_type, match=f"'start' .*{message}"):
+            my_filter.keep_dates(start=value)
+        with pytest.raises(error_type, match=f"'end' .*{message}"):
+            my_filter.keep_dates(end=value)
 
 
 def test_keep_inside_periods_needs_analysis_periods(visits, stays):

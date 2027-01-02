@@ -7,6 +7,7 @@ from __future__ import annotations
 import pandas as pd
 
 from eventus.data_objects.analysis_periods import AnalysisPeriods
+from eventus.data_objects.analysis_periods_utils import read_one_date
 from eventus.data_objects.dated_records_base import DatedRecords
 
 
@@ -29,8 +30,9 @@ def read_limits(
     """
     Read the first and the last date to keep.
 
-    Raises an error if both are None, if one is not a date, or if the start
-    is after the end.
+    Raises an error if both are None, if one is not written like
+    2022-01-31, or if the start is after the end. If one has a time, it is
+    rounded down to the day, with a warning.
 
     Parameters
     ----------
@@ -49,19 +51,10 @@ def read_limits(
         raise ValueError(
             f"{error_prefix}: at least one of start or end must be given"
         )
-    limits = {"start": start, "end": end}
-    for name, value in limits.items():
-        if value is None:
-            continue
-        try:
-            limits[name] = pd.Timestamp(value)
-        except (TypeError, ValueError) as e:
-            raise ValueError(
-                f"{error_prefix}: {name}={value!r} could not be read as a "
-                f"date"
-            ) from e
-
-    start, end = limits["start"], limits["end"]
+    if start is not None:
+        start = read_one_date(start, "start", error_prefix)
+    if end is not None:
+        end = read_one_date(end, "end", error_prefix)
     if start is not None and end is not None and start > end:
         raise ValueError(
             f"{error_prefix}: start ({start.date()}) must not be after end "
