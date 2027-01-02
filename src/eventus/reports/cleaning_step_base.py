@@ -1,7 +1,7 @@
 """
 cleaning_step_base.py
-CleaningStep — the parent of RejectionStep, MergeStep, ChangeStep, and
-DropColumnsStep.
+CleaningStep — the parent of RejectionStep, MergeStep, ChangeStep,
+DropColumnsStep, and FilterStep.
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class CleaningStep(ABC):
             raise TypeError(
                 f"{_ERROR_PREFIX}: CleaningStep is an abstract class; "
                 f"use one of the child classes: e.g. RejectionStep, "
-                f"MergeStep, ChangeStep, or DropColumnsStep."
+                f"MergeStep, ChangeStep, DropColumnsStep, or FilterStep."
             )
         # the step has a name
         utils.validate_text(self.name, "name", _ERROR_PREFIX)

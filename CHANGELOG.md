@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as a discharge.
 - `RejectionStep`, `MergeStep`, and `ChangeStep`: what one cleaning step did
   to the rows and entities, and why.
+- `FilterStep`: how many rows a filter left out, and why. Nothing is wrong
+  with these rows, so they are apart from the rejected ones.
 - `AnalysisPeriodsCleaner`, with its config and report, for periods that are
   already in the data. `several_periods` says what to do with an entity that
   has more than one: reject them, keep one, or make them one.

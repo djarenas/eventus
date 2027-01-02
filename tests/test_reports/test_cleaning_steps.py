@@ -10,12 +10,15 @@ import yaml
 from eventus.reports import (
     ChangeStep,
     DropColumnsStep,
+    FilterStep,
     MergeStep,
     RejectionStep
 )
 from eventus.reports.cleaning_step_base import CleaningStep
 
-CHILDREN = [RejectionStep, MergeStep, ChangeStep, DropColumnsStep]
+CHILDREN = [
+    RejectionStep, MergeStep, ChangeStep, DropColumnsStep, FilterStep
+]
 
 # What each class needs besides the counts, when nothing was found
 NOTHING_FOUND = {
@@ -27,13 +30,16 @@ all_classes = pytest.mark.parametrize("cls", CHILDREN)
 
 
 @pytest.fixture
-def good(good_rejection, good_merge, good_change, good_drop_columns):
+def good(
+    good_rejection, good_merge, good_change, good_drop_columns, good_filter
+):
     """The good arguments of each class."""
     return {
         RejectionStep: good_rejection,
         MergeStep: good_merge,
         ChangeStep: good_change,
         DropColumnsStep: good_drop_columns,
+        FilterStep: good_filter,
     }
 
 
@@ -189,7 +195,9 @@ def test_a_reason_cannot_have_more_rows_than_were_affected(good, cls):
     assert "'a_reason' (16) must not be more than 'n_rows_affected'" in message
 
 
-@pytest.mark.parametrize("cls", [RejectionStep, MergeStep, ChangeStep])
+@pytest.mark.parametrize(
+    "cls", [RejectionStep, MergeStep, ChangeStep, FilterStep]
+)
 def test_reasons_must_be_given(good, cls):
     del good[cls]["reasons"]
     with pytest.raises(TypeError, match="reasons"):
@@ -276,6 +284,43 @@ def test_every_rejected_row_needs_a_reason(good_rejection, reasons, total):
     )
     assert "in step 'missing_dates'" in message
     assert f"'reasons' explain {total} row(s), but 5 were affected" in message
+
+
+# ── Filters ───────────────────────────────────────────────────────────────
+
+
+def test_rows_left_out_and_lost_entities(good_filter):
+    step = FilterStep(**good_filter)
+    assert step.n_rows_affected == 15
+    assert step.n_entities_lost == 2
+
+
+def test_every_row_can_be_left_out(good_filter):
+    good_filter["n_rows_out"] = 0
+    good_filter["n_entities_out"] = 0
+    good_filter["reasons"] = {"before": 95}
+    step = FilterStep(**good_filter)
+    assert step.n_rows_affected == 95
+    assert step.n_entities_lost == 19
+
+
+@pytest.mark.parametrize(
+    "reasons, total",
+    [
+        ({"before": 9}, 9),               # 6 rows have no reason
+        ({"before": 9, "after": 7}, 16),  # one row has two
+        ({}, 0),
+    ],
+)
+def test_every_row_left_out_has_exactly_one_reason(
+    good_filter, reasons, total
+):
+    message = _fails(ValueError, FilterStep, good_filter, reasons=reasons)
+    assert "in step 'keep_dates'" in message
+    assert (
+        f"'the sum of the reasons' ({total}) must be the same as "
+        f"'n_rows_affected' (15)" in message
+    )
 
 
 # ── Merges ────────────────────────────────────────────────────────────────
@@ -539,6 +584,19 @@ def test_convert_a_rejection_to_dict(good_rejection):
     }
 
 
+def test_convert_a_filter_to_dict(good_filter):
+    assert FilterStep(**good_filter).convert_to_dict() == {
+        "action": "left out",
+        "name": "keep_dates",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 17,
+        "reasons": {"before": 9, "after": 6},
+        "settings": {"start": "2022-01-01", "end": "2022-12-31"},
+    }
+
+
 def test_convert_a_merge_to_dict(good_merge):
     assert MergeStep(**good_merge).convert_to_dict() == {
         "action": "merged",
@@ -646,13 +704,16 @@ def test_repr():
     )
 
 
-def test_repr_says_what_happened(good_merge, good_change):
+def test_repr_says_what_happened(good_merge, good_change, good_filter):
     merge = repr(MergeStep(**good_merge))
     assert merge.startswith("MergeStep(\n")
     assert "  merged   : 15 rows\n" in merge
     change = repr(ChangeStep(**good_change))
     assert change.startswith("ChangeStep(\n")
     assert "  changed  : 7 rows\n" in change
+    left_out = repr(FilterStep(**good_filter))
+    assert left_out.startswith("FilterStep(\n")
+    assert "  left out : 15 rows\n" in left_out
 
 
 def test_repr_of_dropped_columns(good_drop_columns):
@@ -679,6 +740,19 @@ def test_print_a_rejection(good_rejection):
         "    null_end_date: 4\n"
         "    null_start_date: 3\n"
         "  left: 95 rows, 19 patients"
+    )
+
+
+def test_print_a_filter(good_filter):
+    step = FilterStep(**good_filter)
+    assert step.format_for_report(100, "patients") == (
+        "keep_dates\n"
+        "  rule: start = 2022-01-01\n"
+        "  rule: end = 2022-12-31\n"
+        "  left out: 15 rows (15.0% of raw data)\n"
+        "    before: 9\n"
+        "    after: 6\n"
+        "  left: 80 rows, 17 patients"
     )
 
 

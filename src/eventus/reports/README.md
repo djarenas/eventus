@@ -26,15 +26,20 @@ cannot be created.
 
 ### Cleaning steps
 
-There is one class for each thing that a step can do. All four are children
+There is one class for each thing that a step can do. All five are children
 of `CleaningStep`, which is never created directly.
 
-| | `RejectionStep` | `MergeStep` | `ChangeStep` | `DropColumnsStep` |
-|---|---|---|---|---|
-| What it did | removed rows | combined rows into others | changed values | dropped columns |
-| Can lose rows | yes | yes | no | no |
-| Can lose entities | yes | no | no | no |
-| Reasons per row | one or more | exactly one | one or more | none |
+| | `RejectionStep` | `FilterStep` | `MergeStep` | `ChangeStep` | `DropColumnsStep` |
+|---|---|---|---|---|---|
+| What it did | removed rows | left rows out | combined rows into others | changed values | dropped columns |
+| Can lose rows | yes | yes | yes | no | no |
+| Can lose entities | yes | yes | no | no | no |
+| Reasons per row | one or more | exactly one | exactly one | one or more | none |
+
+Both `RejectionStep` and `FilterStep` are about rows that are gone. A rejected
+row has something wrong with it, such as a missing date. A row that was left
+out by a filter has nothing wrong with it; it is just not part of the study.
+They are two steps so that a paper can report them separately.
 
 A name that starts with `n_` is a number, such as `n_rows_out`. The
 `reasons` are a dictionary with the number of rows for each reason. When a

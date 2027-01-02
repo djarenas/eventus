@@ -17,7 +17,7 @@ _ERROR_PREFIX = "[RejectionStep] Error"
 class RejectionStep(CleaningStep):
     """
     I am a cleaning step that removed rows, such as those with no date.
-    I am the only step that can lose entities: those with no rows left.
+    I can lose entities: those with no rows left.
 
     I hold counts, not data.
 

@@ -24,6 +24,20 @@ def good_rejection():
 
 
 @pytest.fixture
+def good_filter():
+    """15 of 95 rows left out, and 2 of 19 entities with them."""
+    return {
+        "name": "keep_dates",
+        "n_rows_in": 95,
+        "n_rows_out": 80,
+        "n_entities_in": 19,
+        "n_entities_out": 17,
+        "reasons": {"before": 9, "after": 6},
+        "settings": {"start": "2022-01-01", "end": "2022-12-31"},
+    }
+
+
+@pytest.fixture
 def good_merge():
     """15 of 95 rows merged into others."""
     return {
